@@ -1,6 +1,6 @@
 # YakRelay — Universal MCP Publisher
 
-**Status: 0.1.0-dev.1 — development bootstrap. Not a working public relay yet.**
+**Status: 0.1.0-dev.2 — development bootstrap. Not a working public relay yet.**
 
 YakRelay is an independent open-source publisher for ordinary MCP servers. Run your existing application, point one YakRelay client at its local MCP endpoint, and (once the relay is implemented) receive a stable HTTPS URL. No application-specific connector, embedded YakRelay SDK or changes to the MCP server's source code should be required. Standard public URL/auth configuration may still be needed.
 
@@ -20,6 +20,10 @@ See [deployment roles](docs/DEPLOYMENT.md).
 
 ## What exists today
 A Go client CLI, a strict local origin validator, and a separate loopback-only development server with liveness and not-ready endpoints. This release does not start a relay, connect an AI client, publish a port, implement OAuth, or deploy a cloud service. Docker, FRP, identity, and database integration are pending.
+
+## Linux server (development only)
+
+[Install, update from GitHub and rollback without changing persistent settings](docs/LINUX_SERVER_UPDATE.md). The development server remains loopback-only; production relay is not ready.
 
 ## Development
 Use a supported Go toolchain; see docs/DEVELOPMENT.md. No third-party Go dependencies in this milestone.

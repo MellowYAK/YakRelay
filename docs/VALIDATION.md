@@ -7,3 +7,7 @@ Local untracked build SHA-256:
 - Linux client: 05787cf9e9fee560b3330bb04e08495c1efb35a519858b9ce45e7ddbfd6e4099
 
 NOT_RUN: FRP/WSS tunnel, identity enrollment, OAuth, real MCP calls, revocation, tenant isolation, streaming, live Linux, installers and public deployment. Docker engine was unavailable and not started. All product acceptance gates remain OPEN.
+
+
+## 0.1.0-dev.2 update fixture - 2026-12-12
+Linux amd64 isolated non-root test using local Git upstream, two Go fixture versions and one deliberately broken commit. Install, update, repeat/no-op, rejection of broken build, rollback and identical SHA256 of dummy administrator and user state files passed. Tested script SHA256 14ee5dd0dfbc537767515a3a229286772a7ef4b3197c969f56087f20be99f65b. Local Windows copy hash matched. Reproduction: bash tests/server-update-fixture.sh (non-root Linux). Systemd restart, real user database/migrations and production deployment NOT_RUN.

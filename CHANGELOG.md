@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-dev.2 - 2026-12-12
+- Add non-root Linux install/update/status/rollback from a clean Git commit snapshot, isolated versioned releases and atomic current pointer.
+- Preserve persistent config and state outside releases; failed builds keep the active release unchanged.
+- Add optional development systemd user service and liveness-checked restart path; actual systemd acceptance pending.
+- Linux fixture verified update/rollback and unchanged dummy config/data hashes; real account database and public relay remain unimplemented.
+- Graceful SIGTERM support for Linux server.
+
 ## 0.1.0-dev.1 — 2026-12-12
 - Initialize the independent YakRelay source repository from the existing GitHub main branch.
 - Establish product contract, component registry, engineering gates, development and security policies.

@@ -15,4 +15,4 @@ go build -o yakrelay-client ./cmd/yakrelay
 go build -o yakrelay-server ./cmd/yakrelay-server
 ```
 
-Release installers, Docker Compose, public endpoint routing and migration are pending acceptance. No production deployment instructions until security gates pass.
+Development-only source installer and updater: see [Linux server update](LINUX_SERVER_UPDATE.md). Production installers, Docker Compose, public endpoint routing and database migration remain pending. No public deployment before security gates pass.

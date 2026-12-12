@@ -1,6 +1,6 @@
 {
     "schema_version":  1,
-    "version":  "0.1.0-dev.1",
+    "version":  "0.1.0-dev.2",
     "design_baseline":  "V3 public component IDs; full research retained separately",
     "status":  "BOOTSTRAP",
     "components":  [
@@ -413,10 +413,13 @@
                                                 "STDIO-01"
                                             ],
                            "actual_files":  [
-
+                                                "scripts/serverctl.sh",
+                                                "deploy/systemd/yakrelay-dev.service",
+                                                "docs/LINUX_SERVER_UPDATE.md",
+                                                "tests/server-update-fixture.sh"
                                             ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "PARTIAL_LINUX_FIXTURE_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },

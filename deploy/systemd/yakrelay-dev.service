@@ -1,0 +1,11 @@
+[Unit]
+Description=YakRelay development server (loopback only)
+[Service]
+Type=simple
+ExecStart=%h/.local/share/yakrelay/current/yakrelay-server serve-dev 127.0.0.1:18776
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+[Install]
+WantedBy=default.target
