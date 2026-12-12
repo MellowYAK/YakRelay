@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.1.0-dev.8 - 2026-12-13
+- Deployment checkpoint: exact dev.8 server verified; existing central services and swap active. Windows Defender FRProxy classification identified; first managed MCP/ChatGPT connection remains blocked and unpublished.
 - Add private MCP OAuth protected-resource discovery, dedicated resource audience/scope verification and central owner/reservation checks.
 - Add distinct bridge credential and TLS-pinned managed adapter that keeps the native MCP bearer local.
 - Add single-device FRP admission hook and mandatory-hook config generators, explicit heartbeat, RunID and exact TCP proxy/port checks.

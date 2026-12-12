@@ -170,6 +170,7 @@
                            "verification_status":  "PARTIAL_UPSTREAM_CONFIG_VERIFIED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "deployment_evidence":  "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
+                           "deployment_blocker": "Windows Defender PUA:Win32/FRProxy (335323); actual Windows managed FRP and ChatGPT acceptance NOT_RUN. See docs/VALIDATION.md dev.8 checkpoint.",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
                        {
