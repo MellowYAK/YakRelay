@@ -12,8 +12,8 @@ import (
 )
 
 type OIDC struct {
-	Issuer, ClientID, Secret, Audience, AuthorizedParty string
-	Client                                              *http.Client
+	Issuer, ClientID, Secret, Audience, AuthorizedParty, RequiredScope string
+	Client                                                             *http.Client
 }
 
 func (o OIDC) Subject(ctx context.Context, token string) (string, error) {
@@ -46,16 +46,29 @@ func (o OIDC) Subject(ctx context.Context, token string) (string, error) {
 		return "", deny
 	}
 	var v struct {
-		Active   bool            `json:"active"`
-		Issuer   string          `json:"iss"`
-		Subject  string          `json:"sub"`
-		AZP      string          `json:"azp"`
-		Audience json.RawMessage `json:"aud"`
-		Expiry   int64           `json:"exp"`
-		Type     string          `json:"typ"`
+		Active    bool            `json:"active"`
+		Issuer    string          `json:"iss"`
+		Subject   string          `json:"sub"`
+		AZP       string          `json:"azp"`
+		Audience  json.RawMessage `json:"aud"`
+		Expiry    int64           `json:"exp"`
+		Scope     string          `json:"scope"`
+		NotBefore int64           `json:"nbf"`
+		Type      string          `json:"typ"`
 	}
-	if json.Unmarshal(b, &v) != nil || !v.Active || v.Issuer != o.Issuer || v.Subject == "" || len(v.Subject) > 255 || v.AZP != o.AuthorizedParty || v.Expiry <= time.Now().Unix() || v.Type != "Bearer" {
+	if json.Unmarshal(b, &v) != nil || !v.Active || v.Issuer != o.Issuer || v.Subject == "" || len(v.Subject) > 255 || v.AZP != o.AuthorizedParty || v.Expiry <= time.Now().Unix() || v.Type != "Bearer" || v.NotBefore > time.Now().Unix() {
 		return "", deny
+	}
+	if o.RequiredScope != "" {
+		found := false
+		for _, scope := range strings.Fields(v.Scope) {
+			if scope == o.RequiredScope {
+				found = true
+			}
+		}
+		if !found {
+			return "", deny
+		}
 	}
 	var s string
 	var aud []string

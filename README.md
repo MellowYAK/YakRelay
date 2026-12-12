@@ -8,7 +8,7 @@ Self-hosted connectivity for Model Context Protocol servers, built for developer
 
 [Getting started](#getting-started) · [Architecture](#how-it-works) · [Windows client](docs/WINDOWS_CLIENT.md) · [Server deployment](docs/LINUX_SERVER_UPDATE.md) · [Roadmap](#development-status)
 
-**Development preview · 0.1.0-dev.7 · Apache-2.0**
+**Development preview · 0.1.0-dev.8 · Apache-2.0**
 
 </div>
 
@@ -50,7 +50,7 @@ flowchart LR
     ACCOUNT --> DB["PostgreSQL"]
 ```
 
-This diagram shows the intended product architecture. In dev.7, the local UI, project reservation API, TLS-pinned adapter and loopback pilot are implemented; public FRP routing is not accepted. The central management API requires separately configured PostgreSQL and Keycloak.
+This diagram shows the intended product architecture. In dev.8, the local UI, project reservation API, TLS-pinned adapter and loopback pilot are implemented; public FRP routing is not accepted. The central management API requires separately configured PostgreSQL and Keycloak.
 
 ## Getting started
 
@@ -62,7 +62,7 @@ Clone the repository on Windows x64 with Go 1.26.12 and .NET Framework 4.x avail
 git clone https://github.com/MellowYAK/YakRelay.git
 cd YakRelay
 .\scripts\build-client-windows.ps1
-.\scripts\install-client-windows.ps1 -PackageDir .\dist\windows-client-0.1.0-dev.7 -Launch
+.\scripts\install-client-windows.ps1 -PackageDir .\dist\windows-client-0.1.0-dev.8 -Launch
 ```
 
 The installer verifies the local package hashes, installs a versioned per-user release and creates **YakRelay** on the desktop. Open the notification-area icon to return to the local dashboard; right-click for About / release history or stop the client and exit. About displays the installed version, installation time and bundled changelog.
@@ -122,3 +122,7 @@ Start with [AGENTS.md](AGENTS.md) and [development instructions](docs/DEVELOPMEN
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
+
+
+## Managed MCP pilot
+Dev.8 implements the private OAuth resource gateway and single-device FRP admission proof. See [managed MCP pilot](docs/MANAGED_MCP_PILOT.md) for deployment and strict acceptance boundaries. Public routing is not verified.

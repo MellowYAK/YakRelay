@@ -92,7 +92,7 @@ func TestOIDCIntrospection(t *testing.T) {
 			http.Error(w, "bad request", 400)
 			return
 		}
-		v := map[string]any{"active": true, "iss": issuer, "sub": "fixture-sub", "azp": "desktop", "aud": []string{"management"}, "exp": time.Now().Add(time.Minute).Unix(), "typ": "Bearer"}
+		v := map[string]any{"active": true, "iss": issuer, "sub": "fixture-sub", "azp": "desktop", "aud": []string{"management"}, "exp": time.Now().Add(time.Minute).Unix(), "typ": "Bearer", "scope": "openid yakrelay.mcp.read"}
 		switch mode {
 		case "inactive":
 			v["active"] = false
@@ -104,6 +104,10 @@ func TestOIDCIntrospection(t *testing.T) {
 			v["azp"] = "bad"
 		case "exp":
 			v["exp"] = time.Now().Add(-time.Minute).Unix()
+		case "scope":
+			v["scope"] = "openid"
+		case "nbf":
+			v["nbf"] = time.Now().Add(time.Minute).Unix()
 		case "type":
 			v["typ"] = "Refresh"
 		}
@@ -111,11 +115,11 @@ func TestOIDCIntrospection(t *testing.T) {
 	}))
 	defer s.Close()
 	issuer = s.URL + "/realms/yakrelay"
-	o := OIDC{Issuer: issuer, ClientID: "management", Secret: "fixture-secret", Audience: "management", AuthorizedParty: "desktop", Client: s.Client()}
+	o := OIDC{Issuer: issuer, ClientID: "management", Secret: "fixture-secret", Audience: "management", AuthorizedParty: "desktop", RequiredScope: "yakrelay.mcp.read", Client: s.Client()}
 	if sub, e := o.Subject(context.Background(), "fixture-token"); e != nil || sub != "fixture-sub" {
 		t.Fatal(sub, e)
 	}
-	for _, v := range []string{"inactive", "issuer", "aud", "azp", "exp", "type"} {
+	for _, v := range []string{"inactive", "issuer", "aud", "azp", "exp", "type", "scope", "nbf"} {
 		mode = v
 		if _, e := o.Subject(context.Background(), "fixture-token"); e == nil {
 			t.Fatal("accepted", v)

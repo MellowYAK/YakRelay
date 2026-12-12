@@ -21,3 +21,6 @@ The current preview has no automatically managed FRP or external origin children
 ## About and browser login
 The dashboard header displays the installed version and links to About / release history. The tray has the same About menu entry. The installer records the first local installation time of each version in installed-at.txt, outside the package checksum manifest; re-running the same installer preserves the timestamp. About embeds CHANGELOG.md from the built source. This is the installed version, not a remote latest-release check. A portable build reports an unavailable installation time rather than guessing.
 The dev.6 browser fix uses same-origin referrer policy for local forms, with a separate nonce-protected sign-in navigation page suppressing external referrers. Null/missing/foreign POST origins remain denied. The isolated Chrome fixture passed on dev.6 and dev.7 with a synthetic identity provider. Actual central sign-in remains pending.
+
+
+Dev.8 builds a managed adapter CLI and mandatory-hook FRP config generator. See MANAGED_MCP_PILOT.md. Do not restart an existing signed-in desktop until the operator is ready; session is memory-only. This release does not yet automate tunnel enrollment or status.

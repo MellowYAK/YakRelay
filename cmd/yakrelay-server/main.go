@@ -82,6 +82,12 @@ func run(args []string, out, errOut io.Writer) int {
 		fmt.Fprintln(out, buildinfo.Version)
 		return 0
 	}
+	if len(args) > 0 && args[0] == "admission-serve" {
+		return admissionCommand(args[1:], out, errOut)
+	}
+	if len(args) > 0 && args[0] == "mcp-serve" {
+		return mcpCommand(args[1:], out, errOut)
+	}
 	if len(args) > 0 && args[0] == "manage" {
 		return managementCommand(args[1:], out, errOut)
 	}

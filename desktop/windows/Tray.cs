@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 
 [assembly: System.Reflection.AssemblyTitle("YakRelay Client")]
 [assembly: System.Reflection.AssemblyProduct("YakRelay")]
-[assembly: System.Reflection.AssemblyVersion("0.1.0.7")]
+[assembly: System.Reflection.AssemblyVersion("0.1.0.8")]
 
 internal sealed class TrayContext : ApplicationContext
 {
@@ -26,7 +26,7 @@ internal sealed class TrayContext : ApplicationContext
     {
         reopen = signal;
         icon = MakeIcon();
-        tray = new NotifyIcon { Icon = icon, Text = "YakRelay 0.1.0-dev.7", Visible = true };
+        tray = new NotifyIcon { Icon = icon, Text = "YakRelay 0.1.0-dev.8", Visible = true };
         var menu = new ContextMenuStrip();
         status = new ToolStripMenuItem("Starting local client") { Enabled = false };
         menu.Items.Add(status);
@@ -89,7 +89,7 @@ internal sealed class TrayContext : ApplicationContext
             if (child.HasExited) throw new InvalidOperationException("Local client exited.");
             url = target.AbsoluteUri;
             status.Text = "Local dashboard running";
-            tray.Text = "YakRelay 0.1.0-dev.7 - running";
+            tray.Text = "YakRelay 0.1.0-dev.8 - running";
         }
         catch (Exception)
         {

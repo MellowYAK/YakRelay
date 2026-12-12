@@ -79,7 +79,7 @@ func runPilot(args []string, out, errOut io.Writer) int {
 		fmt.Fprintln(out, pin)
 		return 0
 	}
-	if len(args) == 6 && args[0] == "adapter" {
+	if len(args) == 6 && args[0] == "adapter" || len(args) == 7 && args[0] == "managed-adapter" {
 		addr, e := adapterAddress(args[1])
 		if e != nil {
 			return fail(e)
@@ -94,7 +94,21 @@ func runPilot(args []string, out, errOut io.Writer) int {
 		if e != nil || len(b) > 128 {
 			return fail(fmt.Errorf("invalid digest file"))
 		}
-		h, e := pilot.Adapter(args[2], strings.TrimSpace(string(b)))
+		var h http.Handler
+		if args[0] == "managed-adapter" {
+			native, e2 := os.Open(args[6])
+			if e2 != nil {
+				return fail(fmt.Errorf("native credential unavailable"))
+			}
+			secret, e2 := io.ReadAll(io.LimitReader(native, 1025))
+			native.Close()
+			if e2 != nil || len(secret) > 1024 {
+				return fail(fmt.Errorf("invalid native credential"))
+			}
+			h, e = pilot.ManagedAdapter(args[2], strings.TrimSpace(string(b)), strings.TrimSpace(string(secret)))
+		} else {
+			h, e = pilot.Adapter(args[2], strings.TrimSpace(string(b)))
+		}
 		if e != nil {
 			return fail(e)
 		}
@@ -129,6 +143,35 @@ func runPilot(args []string, out, errOut io.Writer) int {
 				return fail(e)
 			}
 		}
+		return 0
+	}
+	if len(args) == 5 && args[0] == "managed-frp-config" {
+		cfg, e := pilot.LoadClientConfig(args[1])
+		if e != nil {
+			return fail(e)
+		}
+		f, e := os.Open(args[3])
+		if e != nil {
+			return fail(fmt.Errorf("device proof unavailable"))
+		}
+		b, e := io.ReadAll(io.LimitReader(f, 1025))
+		f.Close()
+		if e != nil || len(b) > 1024 {
+			return fail(fmt.Errorf("invalid device proof"))
+		}
+		// Never print the generated device proof to stdout. Operator must restrict
+		// the enclosing directory ACL; create a new file only.
+		target, e := os.OpenFile(args[4], os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if e != nil {
+			return fail(fmt.Errorf("private FRP config unavailable"))
+		}
+		e = pilot.WriteManagedClientFRP(target, cfg, args[2], strings.TrimSpace(string(b)))
+		closeErr := target.Close()
+		if e != nil || closeErr != nil {
+			os.Remove(args[4])
+			return fail(fmt.Errorf("managed FRP config failed"))
+		}
+		fmt.Fprintln(out, "Private managed FRP client configuration written")
 		return 0
 	}
 	if len(args) == 2 && args[0] == "frp-config" {

@@ -1,6 +1,6 @@
 {
     "schema_version":  1,
-    "version":  "0.1.0-dev.7",
+    "version":  "0.1.0-dev.8",
     "design_baseline":  "V3 public component IDs; full research retained separately",
     "status":  "BOOTSTRAP",
     "components":  [
@@ -61,7 +61,7 @@
                            "verification_status":  "PARTIAL_LIVE_POSTGRES_TESTED",
                            "deployment_status":  "PRIVATE_ALLOWLISTED_DEVELOPMENT",
                            "deployment_blocker":  "Central live acceptance deferred: VPS961 MiB RAM,603-621 MiB available, no swap; PostgreSQL and Keycloak not installed. See docs/VALIDATION.md dev.5 VPS capacity checkpoint.",
-                           "deployment_evidence": "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
+                           "deployment_evidence":  "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
                        {
@@ -79,7 +79,7 @@
                            "implementation_status":  "PARTIAL",
                            "verification_status":  "PARTIAL_REAL_PKCE_TESTED",
                            "deployment_status":  "PRIVATE_ALLOWLISTED_DEVELOPMENT",
-                           "deployment_evidence": "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
+                           "deployment_evidence":  "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
                        {
@@ -128,11 +128,12 @@
                            "actual_files":  [
                                                 "internal/management/api.go",
                                                 "internal/management/db.go",
+                                                "internal/mcpedge/edge.go",
                                                 "internal/pilot/pilot_test.go",
                                                 "internal/pilot/registry.go"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_MOCK_TESTED",
+                           "verification_status":  "PARTIAL_PRIVATE_FIXTURE_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -161,12 +162,14 @@
                            "actual_files":  [
                                                 "build/locks/frp.json",
                                                 "internal/pilot/frp.go",
-                                                "internal/pilot/frp_test.go"
+                                                "internal/pilot/frp_test.go",
+                                                "internal/pilot/managed_frp.go",
+                                                "internal/pilot/managed_frp_test.go"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_LINUX_WSS_TWO_ROUTES_RECONNECT_TLS_DENIAL",
+                           "verification_status":  "PARTIAL_UPSTREAM_CONFIG_VERIFIED",
                            "deployment_status":  "NOT_DEPLOYED",
-                           "deployment_evidence": "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
+                           "deployment_evidence":  "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
                        {
@@ -178,10 +181,12 @@
                                                 "SEC-01"
                                             ],
                            "actual_files":  [
-
+                                                "cmd/yakrelay-server/admission.go",
+                                                "internal/admission/admission.go",
+                                                "internal/admission/admission_test.go"
                                             ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "PARTIAL_CONFIG_VERIFIED_WSS_TRAFFIC_FAILED",
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "PARTIAL_PRIVATE_FIXTURE_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -227,10 +232,11 @@
                                                 "cmd/yakrelay/pilot.go",
                                                 "internal/origin/origin.go",
                                                 "internal/origin/origin_test.go",
-                                                "internal/pilot/edge.go"
+                                                "internal/pilot/edge.go",
+                                                "internal/pilot/managed_frp.go"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_LOOPBACK_PILOT_TESTED",
+                           "verification_status":  "PARTIAL_PRIVATE_FIXTURE_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -260,11 +266,14 @@
                                             ],
                            "actual_files":  [
                                                 "cmd/yakrelay-server/main.go",
+                                                "cmd/yakrelay-server/mcpedge.go",
+                                                "internal/mcpedge/edge.go",
+                                                "internal/mcpedge/edge_test.go",
                                                 "internal/pilot/edge.go",
                                                 "internal/pilot/pilot_test.go"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_LOOPBACK_PILOT_TESTED",
+                           "verification_status":  "PARTIAL_PRIVATE_FIXTURE_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -277,10 +286,11 @@
                                                 "EDGE-01"
                                             ],
                            "actual_files":  [
-
+                                                "internal/management/oidc.go",
+                                                "internal/mcpedge/edge.go"
                                             ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "PARTIAL_PRIVATE_FIXTURE_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -401,7 +411,7 @@
                            "verification_status":  "PARTIAL_LIVE_TWO_SUBJECT_API_TESTED",
                            "deployment_status":  "PRIVATE_ALLOWLISTED_DEVELOPMENT",
                            "deployment_blocker":  "Central live acceptance deferred: VPS961 MiB RAM,603-621 MiB available, no swap; PostgreSQL and Keycloak not installed. See docs/VALIDATION.md dev.5 VPS capacity checkpoint.",
-                           "deployment_evidence": "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
+                           "deployment_evidence":  "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
                            "customer_acceptance":  "NOT_ACCEPTED",
                            "actual_symbols":  [
                                                   "cmd/yakrelay-server/main.go:startAddress",
@@ -491,7 +501,7 @@
                            "implementation_status":  "PARTIAL",
                            "verification_status":  "PARTIAL_LINUX_VPS_HEADLESS_TESTED",
                            "deployment_status":  "DEVELOPMENT_LOOPBACK_ONLY",
-                           "deployment_evidence": "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
+                           "deployment_evidence":  "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
                            "customer_acceptance":  "NOT_ACCEPTED",
                            "actual_symbols":  [
                                                   "scripts/serverctl.sh:verify_release",

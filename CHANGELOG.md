@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-dev.8 - 2026-12-13
+- Add private MCP OAuth protected-resource discovery, dedicated resource audience/scope verification and central owner/reservation checks.
+- Add distinct bridge credential and TLS-pinned managed adapter that keeps the native MCP bearer local.
+- Add single-device FRP admission hook and mandatory-hook config generators, explicit heartbeat, RunID and exact TCP proxy/port checks.
+- Add operator compare-and-set rebind for approved local origins without changing the public URL.
+- Go tests and official frps config syntax verification passed; live admission, real MCP OAuth/FRP/WAN and ChatGPT remain unverified. See docs/MANAGED_MCP_PILOT.md.
+
 ## 0.1.0-dev.7 - 2026-12-12
 - VPS operational checkpoint: persistent 2 GiB swap, constrained PostgreSQL/Keycloak, real MIKE provisioning and isolated live PKCE/API/database tests. First MIKE browser password change/client reservation pending.
 - Isolated Linux FRP WSS two routes, reconnect and wrong-CA denial passed with private Caddy TLS termination; public MCP/admission remain unaccepted. No client reinstall or application code change.

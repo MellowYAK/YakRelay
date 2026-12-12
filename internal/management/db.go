@@ -5,8 +5,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/MellowYAK/YakRelay/internal/origin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
+	"strings"
 	"time"
 )
 
@@ -127,4 +129,40 @@ func (d *DB) Add(ctx context.Context, sub string, p Project) (Project, error) {
 		return Project{}, e
 	}
 	return p, tx.Commit()
+}
+
+// Rebind is an explicit operator compare-and-set on an existing reservation.
+// It does not change a local adapter, launch a service, or publish an endpoint.
+func (d *DB) Rebind(ctx context.Context, subject, project, expected, replacement string) error {
+	if subject == "" || len(subject) > 255 || !ValidSlug(project) {
+		return ErrConflict
+	}
+	for _, raw := range []string{expected, replacement} {
+		v, e := origin.Parse(raw)
+		if e != nil || v.URL != raw || !strings.HasPrefix(raw, "http://") {
+			return fmt.Errorf("invalid canonical loopback origin")
+		}
+	}
+	tx, e := d.conn.BeginTx(ctx, nil)
+	if e != nil {
+		return e
+	}
+	defer tx.Rollback()
+	var current string
+	if e = tx.QueryRowContext(ctx, "SELECT local_url FROM yr_projects WHERE subject=$1 AND slug=$2 FOR UPDATE", subject, project).Scan(&current); e != nil {
+		if errors.Is(e, sql.ErrNoRows) {
+			return ErrMissing
+		}
+		return e
+	}
+	if current == replacement {
+		return tx.Commit()
+	}
+	if current != expected {
+		return ErrConflict
+	}
+	if _, e = tx.ExecContext(ctx, "UPDATE yr_projects SET local_url=$1 WHERE subject=$2 AND slug=$3", replacement, subject, project); e != nil {
+		return e
+	}
+	return tx.Commit()
 }

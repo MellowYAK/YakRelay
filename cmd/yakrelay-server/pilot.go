@@ -18,6 +18,21 @@ func pilotCommand(args []string, in io.Reader, out, errOut io.Writer) int {
 		return fail(fmt.Errorf("usage: pilot init <config> <user> | list <config> | add <config> <user> <project> <device> <local-url> <relay-port> (token and adapter certificate digests on stdin)"))
 	}
 	switch args[0] {
+	case "managed-frp-config":
+		if len(args) != 5 {
+			return fail(fmt.Errorf("pilot managed-frp-config requires registry, token file, bind port and loopback hook address"))
+		}
+		r, e := pilot.Load(args[1])
+		if e != nil {
+			return fail(e)
+		}
+		p, e := strconv.Atoi(args[3])
+		if e != nil {
+			return fail(fmt.Errorf("invalid bind port"))
+		}
+		if e = pilot.WriteManagedServerFRP(out, r, args[2], p, args[4]); e != nil {
+			return fail(e)
+		}
 	case "frp-config":
 		if len(args) != 4 {
 			return fail(fmt.Errorf("pilot frp-config requires registry, token file and bind port"))

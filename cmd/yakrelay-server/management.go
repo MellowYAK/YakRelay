@@ -96,6 +96,14 @@ func managementCommand(args []string, out, errOut io.Writer) int {
 			return fail("provision failed or conflicting identity")
 		}
 		fmt.Fprintln(out, "central account provisioned")
+	case "rebind":
+		if len(args) != 6 {
+			return fail("usage: manage rebind <config> <subject> <project> <expected-local-url> <replacement-local-url>")
+		}
+		if db.Rebind(ctx, args[2], args[3], args[4], args[5]) != nil {
+			return fail("reservation rebind failed or expected origin changed")
+		}
+		fmt.Fprintln(out, "central reservation origin updated; no endpoint published")
 	case "serve":
 		if len(args) != 2 {
 			return fail("invalid serve arguments")

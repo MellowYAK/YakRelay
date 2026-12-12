@@ -76,7 +76,24 @@ func exactRoutes(routes map[string]http.Handler) http.Handler {
 		h.ServeHTTP(w, r)
 	})
 }
+func ManagedAdapter(raw, bridgeDigest, nativeToken string) (http.Handler, error) {
+	o, e := validateOrigin(raw)
+	if e != nil {
+		return nil, e
+	}
+	if !validDigest(bridgeDigest) || len(nativeToken) < 32 || len(nativeToken) > 1024 || strings.ContainsAny(nativeToken, " \r\n\t") || fmt.Sprintf("%x", sha256.Sum256([]byte(nativeToken))) == bridgeDigest {
+		return nil, fmt.Errorf("invalid or reused managed credential")
+	}
+	local, e := url.Parse(o)
+	if e != nil {
+		return nil, e
+	}
+	return exactRoutes(map[string]http.Handler{local.Path: boundedProxyWithNative(local, local.Host, local.Path, bridgeDigest, nil, nativeToken)}), nil
+}
 func boundedProxy(target *url.URL, host, path, tokenDigest string, tlsConfig *tls.Config) http.Handler {
+	return boundedProxyWithNative(target, host, path, tokenDigest, tlsConfig, "")
+}
+func boundedProxyWithNative(target *url.URL, host, path, tokenDigest string, tlsConfig *tls.Config, nativeToken string) http.Handler {
 	digest, _ := hex.DecodeString(tokenDigest)
 	proxy := &httputil.ReverseProxy{
 		Rewrite: func(p *httputil.ProxyRequest) {
@@ -85,6 +102,15 @@ func boundedProxy(target *url.URL, host, path, tokenDigest string, tlsConfig *tl
 			p.Out.URL.RawPath = ""
 			p.Out.URL.RawQuery = ""
 			p.Out.Host = host
+			if nativeToken != "" {
+				p.Out.Header = make(http.Header)
+				for _, h := range []string{"Accept", "Content-Type", "Mcp-Protocol-Version", "Mcp-Session-Id", "Last-Event-Id"} {
+					for _, v := range p.In.Header.Values(h) {
+						p.Out.Header.Add(h, v)
+					}
+				}
+				p.Out.Header.Set("Authorization", "Bearer "+nativeToken)
+			}
 			for _, h := range []string{"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Real-IP", "Idempotency-Key", "X-Idempotency-Key", "Cookie", "Proxy-Authorization"} {
 				p.Out.Header.Del(h)
 			}
@@ -94,6 +120,12 @@ func boundedProxy(target *url.URL, host, path, tokenDigest string, tlsConfig *tl
 		ModifyResponse: func(resp *http.Response) error {
 			if resp.StatusCode >= 300 && resp.StatusCode < 400 {
 				return fmt.Errorf("upstream redirect not supported")
+			}
+			if nativeToken != "" && (resp.StatusCode == 401 || resp.StatusCode == 403) {
+				return fmt.Errorf("native origin denied")
+			}
+			if nativeToken != "" {
+				resp.Header.Del("WWW-Authenticate")
 			}
 			resp.Header.Del("Set-Cookie")
 			resp.Header.Set("Cache-Control", "no-store")
