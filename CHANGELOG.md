@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.3 - 2026-12-12
+- Explicit headless start, default headless, legacy serve-dev alias retained.
+- Development systemd unit uses headless; add CLI service lifecycle, logs, health and configuration summary.
+- Unsupported web UI and connection registry report unavailable rather than fabricated state.
+- Local Windows live headless health and readiness tested; Linux cross-build passed. No VPS deployment or relay readiness.
+
 ## 0.1.0-dev.2 - 2026-12-12
 - Add non-root Linux install/update/status/rollback from a clean Git commit snapshot, isolated versioned releases and atomic current pointer.
 - Preserve persistent config and state outside releases; failed builds keep the active release unchanged.

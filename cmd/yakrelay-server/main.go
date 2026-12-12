@@ -33,22 +33,60 @@ func handler() http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(status)
-		_ = json.NewEncoder(w).Encode(map[string]any{"version": buildinfo.Version, "relay_ready": false, "mode": "development"})
+		_ = json.NewEncoder(w).Encode(map[string]any{"version": buildinfo.Version, "relay_ready": false, "mode": "development", "ui_mode": "headless", "connections_supported": false})
 	}
 	m.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { send(w, 200) })
 	m.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) { send(w, 503) })
 	return m
 }
+
+const defaultListen = "127.0.0.1:18776"
+
+// startAddress preserves the original development command for installed units.
+// Headless is the default. A UI must be implemented before its flag can succeed.
+func startAddress(args []string) (string, error) {
+	if len(args) == 2 && args[0] == "serve-dev" {
+		return args[1], nil
+	}
+	if len(args) == 0 || args[0] != "start" {
+		return "", fmt.Errorf("usage: yakrelay-server version | start [--headless] [--listen loopback-ip:port]")
+	}
+	address := defaultListen
+	modeSet, listenSet := false, false
+	for i := 1; i < len(args); i++ {
+		switch args[i] {
+		case "--headless":
+			if modeSet {
+				return "", fmt.Errorf("duplicate mode")
+			}
+			modeSet = true
+		case "--web-ui":
+			return "", fmt.Errorf("web UI not implemented; use headless")
+		case "--listen":
+			if listenSet || i+1 >= len(args) {
+				return "", fmt.Errorf("invalid --listen")
+			}
+			listenSet = true
+			i++
+			address = args[i]
+		default:
+			return "", fmt.Errorf("unknown start option")
+		}
+	}
+	return address, nil
+}
+
 func run(args []string, out, errOut io.Writer) int {
 	if len(args) == 1 && args[0] == "version" {
 		fmt.Fprintln(out, buildinfo.Version)
 		return 0
 	}
-	if len(args) != 2 || args[0] != "serve-dev" {
-		fmt.Fprintln(errOut, "Usage: yakrelay-server version | serve-dev <loopback-ip:port>")
+	raw, err := startAddress(args)
+	if err != nil {
+		fmt.Fprintln(errOut, err)
 		return 2
 	}
-	addr, err := localListen(args[1])
+	addr, err := localListen(raw)
 	if err != nil {
 		fmt.Fprintln(errOut, err)
 		return 2
@@ -64,7 +102,7 @@ func run(args []string, out, errOut io.Writer) int {
 	defer stop()
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(ln) }()
-	fmt.Fprintln(out, "Development liveness only; relay NOT READY:", ln.Addr())
+	fmt.Fprintln(out, "Headless development server; relay NOT READY:", ln.Addr())
 	select {
 	case err = <-done:
 		if err != http.ErrServerClosed {

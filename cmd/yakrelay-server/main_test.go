@@ -41,3 +41,25 @@ func TestHealth(t *testing.T) {
 		}
 	}
 }
+
+func TestStartAddress(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"start"}, defaultListen},
+		{[]string{"start", "--headless"}, defaultListen},
+		{[]string{"start", "--headless", "--listen", "127.0.0.1:9000"}, "127.0.0.1:9000"},
+		{[]string{"serve-dev", "127.0.0.1:9001"}, "127.0.0.1:9001"},
+	} {
+		got, err := startAddress(tc.args)
+		if err != nil || got != tc.want {
+			t.Fatalf("%v: %s %v", tc.args, got, err)
+		}
+	}
+	for _, args := range [][]string{{"start", "--web-ui"}, {"start", "--headless", "--web-ui"}, {"start", "--listen"}, {"start", "--headless", "--headless"}, {"start", "--other"}} {
+		if _, err := startAddress(args); err == nil {
+			t.Fatalf("accepted %v", args)
+		}
+	}
+}

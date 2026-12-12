@@ -1,6 +1,6 @@
 {
     "schema_version":  1,
-    "version":  "0.1.0-dev.2",
+    "version":  "0.1.0-dev.3",
     "design_baseline":  "V3 public component IDs; full research retained separately",
     "status":  "BOOTSTRAP",
     "components":  [
@@ -315,7 +315,7 @@
                                                 "cmd/yakrelay-server/main_test.go"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_UNIT_TESTED_WINDOWS",
+                           "verification_status":  "PARTIAL_LIVE_LOOPBACK_TESTED_WINDOWS",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -346,7 +346,10 @@
                                             ],
                            "actual_files":  [
                                                 "cmd/yakrelay/main.go",
-                                                "cmd/yakrelay/main_test.go"
+                                                "cmd/yakrelay/main_test.go",
+                                                "scripts/serverctl.sh",
+                                                "cmd/yakrelay-server/main.go",
+                                                "cmd/yakrelay-server/main_test.go"
                                             ],
                            "implementation_status":  "PARTIAL",
                            "verification_status":  "PARTIAL_UNIT_TESTED_WINDOWS",

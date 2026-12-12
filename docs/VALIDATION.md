@@ -11,3 +11,7 @@ NOT_RUN: FRP/WSS tunnel, identity enrollment, OAuth, real MCP calls, revocation,
 
 ## 0.1.0-dev.2 update fixture - 2026-12-12
 Linux amd64 isolated non-root test using local Git upstream, two Go fixture versions and one deliberately broken commit. Install, update, repeat/no-op, rejection of broken build, rollback and identical SHA256 of dummy administrator and user state files passed. Tested script SHA256 14ee5dd0dfbc537767515a3a229286772a7ef4b3197c969f56087f20be99f65b. Local Windows copy hash matched. Reproduction: bash tests/server-update-fixture.sh (non-root Linux). Systemd restart, real user database/migrations and production deployment NOT_RUN.
+
+
+## 0.1.0-dev.3 (2026-12-12)
+Go fmt/vet/test passed on Windows (four packages); Windows and Linux amd64 builds succeeded. Bash syntax check passed. Actual local Windows server process on temporary loopback port returned health: version=0.1.0-dev.3, ui_mode=headless, relay_ready=false, connections_supported=false; readiness HTTP 503. Web UI invocation rejected with exit 2. Test process stopped. Linux systemd commands, updated updater fixture, remote install and real tunnel NOT_RUN.

@@ -1,6 +1,6 @@
 # YakRelay — Universal MCP Publisher
 
-**Status: 0.1.0-dev.2 — development bootstrap. Not a working public relay yet.**
+**Status: 0.1.0-dev.3 — development bootstrap. Not a working public relay yet.**
 
 YakRelay is an independent open-source publisher for ordinary MCP servers. Run your existing application, point one YakRelay client at its local MCP endpoint, and (once the relay is implemented) receive a stable HTTPS URL. No application-specific connector, embedded YakRelay SDK or changes to the MCP server's source code should be required. Standard public URL/auth configuration may still be needed.
 
@@ -49,3 +49,7 @@ The doctor checks only TCP reachability on the explicitly provided loopback targ
 - [Security policy](SECURITY.md)
 
 License: Apache-2.0 (see LICENSE).
+
+
+## Headless server
+One server binary. Default is headless; use yakrelay-server start --headless. The planned web UI is not implemented, and --web-ui explicitly refuses. Service lifecycle, logs, health and configuration summary are available via scripts/serverctl.sh. Connections and writable application settings are not implemented.

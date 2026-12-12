@@ -40,3 +40,19 @@ Update fetches main, builds an exact commit snapshot, tests, checks hashes/versi
 Persistent paths: ~/.config/yakrelay (configuration); ~/.local/state/yakrelay (future user/admin database and state). Code only: ~/.local/share/yakrelay/releases/COMMIT, current, previous. Update/rollback do not write configuration/state. First install creates missing directories only. Future PostgreSQL and identity storage must live outside releases. Database migrations, pre-migration backups, restore and backwards compatibility must be tested before production. Binary rollback is not database rollback. Maintain independent backups. No production signed releases or unattended upgrades yet.
 
 Verification: Linux isolated fixture test passed install, update, no-op, broken build refusal, rollback and unchanged SHA256 of dummy admin configuration and user data. Not a live YakRelay database or systemd acceptance test.
+
+
+## Headless operation (dev.3)
+One binary; no separate headless build. The provided development unit runs start --headless. An existing unit using serve-dev remains compatible; update the unit explicitly if desired and reload systemd. No GUI dependencies.
+
+```bash
+bash scripts/serverctl.sh start
+bash scripts/serverctl.sh stop
+bash scripts/serverctl.sh restart
+bash scripts/serverctl.sh logs
+bash scripts/serverctl.sh health
+bash scripts/serverctl.sh config
+bash scripts/serverctl.sh connections
+```
+
+The connection registry command exits 3 until actual tunnel functionality exists. Config displays fixed development settings and persistent paths; it does not edit settings. The web UI flag refuses with an explicit error. Current service is loopback-only and /readyz returns 503. systemd lifecycle commands require the installed user unit; actual Linux systemd testing remains pending. Existing install/update/rollback separation of persistent config/state remains.

@@ -11,12 +11,38 @@ config="${XDG_CONFIG_HOME:-$HOME/.config}/yakrelay"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/yakrelay"
 unit=yakrelay-dev.service
 health=http://127.0.0.1:18776/healthz
-usage(){ echo 'Usage: serverctl.sh {install|update|rollback|status} [--restart]'; }
+usage(){ echo 'Usage: serverctl.sh {install|update|rollback|status|start|stop|restart|logs|health|connections|config} [--restart]'; }
 action=${1:-}; restart=0
 [[ $# -ge 1 && $# -le 2 ]] || { usage; exit 2; }
 if [[ $# == 2 ]]; then [[ $2 == --restart ]] || fail 'unknown option'; restart=1; fi
-case "$action" in install|update|rollback|status) ;; *) usage; exit 2;; esac
+case "$action" in install|update|rollback|status|start|stop|restart|logs|health|connections|config) ;; *) usage; exit 2;; esac
 [[ $action != status || $restart == 0 ]] || fail 'status cannot restart'
+case "$action" in
+  start|stop|restart|logs|health|connections|config)
+    [[ $restart == 0 ]] || fail '--restart is only for update or rollback'
+    [[ $root == "$HOME/.local/share/yakrelay" ]] || fail 'management commands require default release location'
+    case "$action" in
+      start|stop|restart)
+        systemctl --user "$action" "$unit"
+        ;;
+      logs)
+        journalctl --user-unit="$unit" --no-pager -n 100
+        ;;
+      health)
+        curl --noproxy '*' --fail --silent --show-error --max-time 3 "$health"
+        ;;
+      connections)
+        echo 'Connection registry not implemented; actual connections cannot be listed in this version.' >&2
+        exit 3
+        ;;
+      config)
+        printf 'ui_mode=headless\nlisten=127.0.0.1:18776\nconfig_directory=%s\nstate_directory=%s\n' "$config" "$state"
+        echo 'Development configuration is fixed; account/settings management not implemented.'
+        ;;
+    esac
+    exit 0
+    ;;
+esac
 if [[ $action == status ]]; then
   printf 'code=%s\nconfig=%s\nstate=%s\n' "$root" "$config" "$state"
   for p in current previous; do printf '%s=%s\n' "$p" "$(readlink -- "$root/$p" 2>/dev/null || echo none)"; done
