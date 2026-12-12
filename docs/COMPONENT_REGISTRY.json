@@ -168,7 +168,7 @@
 
                                             ],
                            "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
+                           "verification_status":  "PARTIAL_CONFIG_VERIFIED_WSS_TRAFFIC_FAILED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -340,7 +340,7 @@
                                                   "cmd/yakrelay-server/main.go:localListen"
                                               ],
                            "versions":  {
-                                            "product":  "0.1.0-dev.3",
+                                            "product":  "0.1.0-dev.4",
                                             "go":  "1.26.12"
                                         },
                            "verification_evidence":  [
@@ -392,7 +392,7 @@
                                                   "scripts/serverctl.sh:usage"
                                               ],
                            "versions":  {
-                                            "product":  "0.1.0-dev.3",
+                                            "product":  "0.1.0-dev.4",
                                             "go":  "1.26.12"
                                         },
                            "verification_evidence":  [
@@ -477,7 +477,7 @@
                                                   "deploy/systemd/yakrelay-dev.service:ExecStart"
                                               ],
                            "versions":  {
-                                            "product":  "0.1.0-dev.3",
+                                            "product":  "0.1.0-dev.4",
                                             "go":  "1.26.12"
                                         },
                            "verification_evidence":  [

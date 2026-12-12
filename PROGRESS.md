@@ -12,3 +12,5 @@ Headless process and CLI lifecycle commands implemented; UI and data-plane conne
 
 
 Dev.4: pilot registry, bearer edge, TLS adapter and FRP config generation implemented. Go tests and actual loopback YakIndex MCP fixture passed. FRP server syntax passed; frpc launch denied (no bypass). G0/G1/G2/G3/G4 remain OPEN; no public ingress. Central account DB/login/sync and local UI not started. Next: isolated Linux FRP/WSS proof and authenticated admission before exposing route.
+
+Dev.4 deployment: exact requested commit installed on VPS; MIKE and YakIndex route registered. Dedicated read-only local YakIndex origin and pinned adapter tested directly. Linux FRP verify passed, isolated WSS traffic failed; Windows client denial preserved. FRP/MCP-over-FRP/reconnect NOT_VERIFIED; public503 unchanged. See docs/VALIDATION.md.

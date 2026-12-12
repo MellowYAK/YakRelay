@@ -31,3 +31,7 @@
 - No FRP tunnel, external endpoint, OAuth, dashboard, installer or public deployment implemented.
 
 All future entries must distinguish implementation, actual verification and release/acceptance. Do not label a feature working solely because code exists.
+
+### Subsequent dev.4 deployment evidence
+- Update existing VPS and initialize persistent MIKE/YakIndex pilot configuration; preserve HTTPS503 and prior releases.
+- Dedicated native-authenticated read origin and adapter direct MCP tests pass. Linux FRP configuration verification passes; isolated WSS traffic fails, Windows client restriction remains. No public endpoint acceptance.
