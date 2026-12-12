@@ -1,6 +1,6 @@
 {
     "schema_version":  1,
-    "version":  "0.1.0-dev.3",
+    "version":  "0.1.0-dev.4",
     "design_baseline":  "V3 public component IDs; full research retained separately",
     "status":  "BOOTSTRAP",
     "components":  [
@@ -38,12 +38,12 @@
                            "verification_status":  "PARTIAL_TOOLCHAIN_HASH_VERIFIED_WINDOWS_LINUX",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED",
-                           "versions": {
-                               "go": "1.26.12"
-                           },
-                           "verification_evidence": [
-                               "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
-                           ]
+                           "versions":  {
+                                            "go":  "1.26.12"
+                                        },
+                           "verification_evidence":  [
+                                                         "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
+                                                     ]
                        },
                        {
                            "component_id":  "DB-01",
@@ -84,10 +84,12 @@
                                                 "ID-01"
                                             ],
                            "actual_files":  [
-
+                                                "cmd/yakrelay-server/pilot.go",
+                                                "internal/pilot/pilot_test.go",
+                                                "internal/pilot/registry.go"
                                             ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "PARTIAL_LOOPBACK_PILOT_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -114,10 +116,11 @@
                                                 "DEV-01"
                                             ],
                            "actual_files":  [
-
+                                                "internal/pilot/pilot_test.go",
+                                                "internal/pilot/registry.go"
                                             ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "PARTIAL_LOOPBACK_PILOT_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -144,10 +147,12 @@
                                                 "OPS-01"
                                             ],
                            "actual_files":  [
-
+                                                "build/locks/frp.json",
+                                                "internal/pilot/frp.go",
+                                                "internal/pilot/frp_test.go"
                                             ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "PARTIAL_CONFIG_SYNTAX_TESTED_FRPC_BLOCKED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -206,11 +211,13 @@
                                                 "END-01"
                                             ],
                            "actual_files":  [
+                                                "cmd/yakrelay/pilot.go",
                                                 "internal/origin/origin.go",
-                                                "internal/origin/origin_test.go"
+                                                "internal/origin/origin_test.go",
+                                                "internal/pilot/edge.go"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_UNIT_TESTED_WINDOWS",
+                           "verification_status":  "PARTIAL_LOOPBACK_PILOT_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -239,10 +246,12 @@
                                                 "CLI-02"
                                             ],
                            "actual_files":  [
-
+                                                "cmd/yakrelay-server/main.go",
+                                                "internal/pilot/edge.go",
+                                                "internal/pilot/pilot_test.go"
                                             ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "PARTIAL_LOOPBACK_PILOT_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -302,10 +311,11 @@
                                                 "REV-01"
                                             ],
                            "actual_files":  [
-
+                                                "internal/pilot/edge.go",
+                                                "tests/yakindex-pilot-fixture.py"
                                             ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "PARTIAL_LOOPBACK_PILOT_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -325,18 +335,18 @@
                            "verification_status":  "PARTIAL_LINUX_VPS_HEADLESS_TESTED",
                            "deployment_status":  "DEVELOPMENT_LOOPBACK_ONLY",
                            "customer_acceptance":  "NOT_ACCEPTED",
-                           "actual_symbols": [
-                               "cmd/yakrelay-server/main.go:handler",
-                               "cmd/yakrelay-server/main.go:localListen"
-                           ],
-                           "versions": {
-                               "product": "0.1.0-dev.3",
-                               "go": "1.26.12"
-                           },
-                           "verification_evidence": [
-                               "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
-                           ],
-                           "verification_scope": "Development loopback liveness 200, expected readiness 503 and missing MCP route 404 only; no tunnel/origin/public health acceptance."
+                           "actual_symbols":  [
+                                                  "cmd/yakrelay-server/main.go:handler",
+                                                  "cmd/yakrelay-server/main.go:localListen"
+                                              ],
+                           "versions":  {
+                                            "product":  "0.1.0-dev.3",
+                                            "go":  "1.26.12"
+                                        },
+                           "verification_evidence":  [
+                                                         "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
+                                                     ],
+                           "verification_scope":  "Development loopback liveness 200, expected readiness 503 and missing MCP route 404 only; no tunnel/origin/public health acceptance."
                        },
                        {
                            "component_id":  "AUD-01",
@@ -366,27 +376,29 @@
                            "actual_files":  [
                                                 "cmd/yakrelay/main.go",
                                                 "cmd/yakrelay/main_test.go",
-                                                "scripts/serverctl.sh",
+                                                "cmd/yakrelay/pilot.go",
                                                 "cmd/yakrelay-server/main.go",
-                                                "cmd/yakrelay-server/main_test.go"
+                                                "cmd/yakrelay-server/main_test.go",
+                                                "cmd/yakrelay-server/pilot.go",
+                                                "scripts/serverctl.sh"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_LINUX_VPS_HEADLESS_TESTED",
+                           "verification_status":  "PARTIAL_LOOPBACK_PILOT_TESTED",
                            "deployment_status":  "DEVELOPMENT_LOOPBACK_ONLY",
                            "customer_acceptance":  "NOT_ACCEPTED",
-                           "actual_symbols": [
-                               "cmd/yakrelay-server/main.go:startAddress",
-                               "cmd/yakrelay-server/main.go:run",
-                               "scripts/serverctl.sh:usage"
-                           ],
-                           "versions": {
-                               "product": "0.1.0-dev.3",
-                               "go": "1.26.12"
-                           },
-                           "verification_evidence": [
-                               "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
-                           ],
-                           "verification_scope": "Headless process and development service management only; connections exit 3, writable settings unavailable."
+                           "actual_symbols":  [
+                                                  "cmd/yakrelay-server/main.go:startAddress",
+                                                  "cmd/yakrelay-server/main.go:run",
+                                                  "scripts/serverctl.sh:usage"
+                                              ],
+                           "versions":  {
+                                            "product":  "0.1.0-dev.3",
+                                            "go":  "1.26.12"
+                                        },
+                           "verification_evidence":  [
+                                                         "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
+                                                     ],
+                           "verification_scope":  "Headless process and development service management only; connections exit 3, writable settings unavailable."
                        },
                        {
                            "component_id":  "UI-01",
@@ -457,21 +469,21 @@
                            "verification_status":  "PARTIAL_LINUX_VPS_HEADLESS_TESTED",
                            "deployment_status":  "DEVELOPMENT_LOOPBACK_ONLY",
                            "customer_acceptance":  "NOT_ACCEPTED",
-                           "actual_symbols": [
-                               "scripts/serverctl.sh:verify_release",
-                               "scripts/serverctl.sh:restart_and_check",
-                               "scripts/serverctl.sh:get_pointer",
-                               "scripts/serverctl.sh:set_pointer",
-                               "deploy/systemd/yakrelay-dev.service:ExecStart"
-                           ],
-                           "versions": {
-                               "product": "0.1.0-dev.3",
-                               "go": "1.26.12"
-                           },
-                           "verification_evidence": [
-                               "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
-                           ],
-                           "verification_scope": "Non-root development install, systemd lifecycle/crash recovery and user journal; live GitHub commit update/rollback/re-update/no-op and automatic startup-failure recovery with unchanged synthetic config/state hashes; isolated broken-build fixture; no host reboot, version-number upgrade or real database recovery."
+                           "actual_symbols":  [
+                                                  "scripts/serverctl.sh:verify_release",
+                                                  "scripts/serverctl.sh:restart_and_check",
+                                                  "scripts/serverctl.sh:get_pointer",
+                                                  "scripts/serverctl.sh:set_pointer",
+                                                  "deploy/systemd/yakrelay-dev.service:ExecStart"
+                                              ],
+                           "versions":  {
+                                            "product":  "0.1.0-dev.3",
+                                            "go":  "1.26.12"
+                                        },
+                           "verification_evidence":  [
+                                                         "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
+                                                     ],
+                           "verification_scope":  "Non-root development install, systemd lifecycle/crash recovery and user journal; live GitHub commit update/rollback/re-update/no-op and automatic startup-failure recovery with unchanged synthetic config/state hashes; isolated broken-build fixture; no host reboot, version-number upgrade or real database recovery."
                        },
                        {
                            "component_id":  "OPS-03",

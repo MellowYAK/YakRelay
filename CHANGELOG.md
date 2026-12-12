@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-dev.4 - 2026-12-12
+- Add explicit manual pilot registry, MIKE initialization, stable project routes, unique private ports and digest validation.
+- Add bearer-checked loopback edge, pinned TLS local adapter and FRP client/server configuration generation.
+- Pin FRP 0.72.0 upstream asset digests; actual frps verify passed, frpc launch denied by Windows.
+- Actual YakIndex read-only MCP fixture round trip passed through direct loopback edge/adapter, no FRP or WAN.
+- Record central user/database and local client UI contract; public relay and login remain unimplemented.
+
 ## 0.1.0-dev.3 - 2026-12-12
 - Explicit headless start, default headless, legacy serve-dev alias retained.
 - Development systemd unit uses headless; add CLI service lifecycle, logs, health and configuration summary.

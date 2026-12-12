@@ -1,0 +1,15 @@
+{
+  "version": "0.72.0",
+  "source": "https://github.com/fatedier/frp/releases/tag/v0.72.0",
+  "assets": {
+    "windows-amd64": {
+      "file": "frp_0.72.0_windows_amd64.zip",
+      "sha256": "5197c1b69564089cdc229fc1260a0e25db1e722b1b7db45fe1542c3c43edf9ae"
+    },
+    "linux-amd64": {
+      "file": "frp_0.72.0_linux_amd64.tar.gz",
+      "sha256": "daf719b32ca2778770bb92955e231a07414d754378b9af328aa2642862479804"
+    }
+  },
+  "scope": "upstream release API digests; public admission/security gates not closed"
+}

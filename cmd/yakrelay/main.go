@@ -17,6 +17,9 @@ const version = buildinfo.Version
 type dialFunc func(string, string, time.Duration) (net.Conn, error)
 
 func run(args []string, out, errOut io.Writer, dial dialFunc) int {
+	if len(args) > 0 && args[0] == "pilot" {
+		return runPilot(args[1:], out, errOut)
+	}
 	if len(args) == 1 && args[0] == "version" {
 		fmt.Fprintln(out, version)
 		return 0

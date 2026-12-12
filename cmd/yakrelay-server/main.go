@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/MellowYAK/YakRelay/internal/buildinfo"
+	"github.com/MellowYAK/YakRelay/internal/pilot"
 	"io"
 	"net"
 	"net/http"
@@ -81,6 +82,14 @@ func run(args []string, out, errOut io.Writer) int {
 		fmt.Fprintln(out, buildinfo.Version)
 		return 0
 	}
+	if handled, code := pilotDispatch(args, out, errOut); handled {
+		return code
+	}
+	args, config, err := pilotStart(args)
+	if err != nil {
+		fmt.Fprintln(errOut, err)
+		return 2
+	}
 	raw, err := startAddress(args)
 	if err != nil {
 		fmt.Fprintln(errOut, err)
@@ -91,13 +100,38 @@ func run(args []string, out, errOut io.Writer) int {
 		fmt.Fprintln(errOut, err)
 		return 2
 	}
+	h := handler()
+	if config != "" {
+		reg, e := pilot.Load(config)
+		if e != nil {
+			fmt.Fprintln(errOut, "invalid pilot registry")
+			return 2
+		}
+		edge, e := pilot.Handler(reg)
+		if e != nil {
+			fmt.Fprintln(errOut, "invalid pilot route configuration")
+			return 2
+		}
+		base := h
+		h = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/healthz" || r.URL.Path == "/readyz" {
+				base.ServeHTTP(w, r)
+				return
+			}
+			edge.ServeHTTP(w, r)
+		})
+		fmt.Fprintln(out, "Loopback pilot routes configured:", len(reg.Routes))
+	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		fmt.Fprintln(errOut, err)
 		return 1
 	}
 	defer ln.Close()
-	srv := &http.Server{Handler: handler(), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 15 * time.Second, MaxHeaderBytes: 8192}
+	srv := &http.Server{Handler: h, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 15 * time.Second, MaxHeaderBytes: 8192}
+	if config != "" {
+		srv.WriteTimeout = 0
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	done := make(chan error, 1)
