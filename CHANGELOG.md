@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.1.0-dev.5 - 2026-12-12
+- VPS updated to exact d55ecea with headless liveness and unchanged pilot/HTTPS configuration. Central deployment stopped at the 961 MiB/no-swap capacity gate; live central login and reservation remain NOT_RUN.
 - Windows tray launcher, local browser dashboard, per-user versioned installer and desktop shortcut.
 - Opt-in PostgreSQL management API, Keycloak introspection, explicit account provisioning, owner-scoped project reservations and local PKCE login flow.
 - Actual local dashboard HTTP 200 and owned-child shutdown, installed tray process and shortcut verified. Central live login/database, FRP, public routing and persistent session remain pending.

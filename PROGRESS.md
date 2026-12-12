@@ -13,7 +13,9 @@ Headless process and CLI lifecycle commands implemented; UI and data-plane conne
 
 Dev.4: pilot registry, bearer edge, TLS adapter and FRP config generation implemented. Go tests and actual loopback YakIndex MCP fixture passed. FRP server syntax passed; frpc launch denied (no bypass). G0/G1/G2/G3/G4 remain OPEN; no public ingress. Central account DB/login/sync and local UI not started. Next: isolated Linux FRP/WSS proof and authenticated admission before exposing route.
 
-Dev.4 deployment: exact requested commit installed on VPS; MIKE and YakIndex route registered. Dedicated read-only local YakIndex origin and pinned adapter tested directly. Linux FRP verify passed, isolated WSS traffic failed; Windows client denial preserved. FRP/MCP-over-FRP/reconnect NOT_VERIFIED; public503 unchanged. See docs/VALIDATION.md.
+Dev.4 deployment: exact requested commit installed on VPS; MIKE and YakIndex route registered. Dedicated read-only local YakIndex origin and pinned adapter tested directly. Linux FRP verify passed, isolated WSS traffic failed; Windows client denial preserved. FRP/MCP-over-FRP/reconnect NOT_VERIFIED; public 503 unchanged. See docs/VALIDATION.md.
 
 
 Dev.5: installed Windows desktop tray and local browser UI; account/project reservation API and OIDC/PKCE source implemented. Actual Windows process, shortcut and local HTTP smoke passed; Go tests cover mocked OIDC/tenant isolation/UI guards. Live PostgreSQL, Keycloak, central sign-in, persistent token refresh, device enrollment/FRP and public MCP not accepted. Existing dev.4 VPS and pilot untouched.
+
+Dev.5 VPS: exact d55ecea deployed; existing client package verified without reinstall. PostgreSQL/Keycloak not installed:961 MiB total,603-621 MiB available, no swap. Central MIKE/login/project reservation acceptance blocked on capacity; pilot and public 503 preserved. See dev.5 VPS capacity checkpoint in docs/VALIDATION.md.

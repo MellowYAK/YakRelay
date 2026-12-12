@@ -60,6 +60,7 @@
                            "implementation_status":  "PARTIAL",
                            "verification_status":  "BUILD_ONLY_LIVE_DB_NOT_RUN",
                            "deployment_status":  "NOT_DEPLOYED",
+                           "deployment_blocker": "Central live acceptance deferred: VPS961 MiB RAM,603-621 MiB available, no swap; PostgreSQL and Keycloak not installed. See docs/VALIDATION.md dev.5 VPS capacity checkpoint.",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
                        {
@@ -349,7 +350,7 @@
                                                   "cmd/yakrelay-server/main.go:localListen"
                                               ],
                            "versions":  {
-                                            "product":  "0.1.0-dev.4",
+                                            "product":  "0.1.0-dev.5",
                                             "go":  "1.26.12"
                                         },
                            "verification_evidence":  [
@@ -396,6 +397,7 @@
                            "implementation_status":  "PARTIAL",
                            "verification_status":  "PARTIAL_MOCK_TESTED",
                            "deployment_status":  "DEVELOPMENT_LOOPBACK_ONLY",
+                           "deployment_blocker": "Central live acceptance deferred: VPS961 MiB RAM,603-621 MiB available, no swap; PostgreSQL and Keycloak not installed. See docs/VALIDATION.md dev.5 VPS capacity checkpoint.",
                            "customer_acceptance":  "NOT_ACCEPTED",
                            "actual_symbols":  [
                                                   "cmd/yakrelay-server/main.go:startAddress",
@@ -403,7 +405,7 @@
                                                   "scripts/serverctl.sh:usage"
                                               ],
                            "versions":  {
-                                            "product":  "0.1.0-dev.4",
+                                            "product":  "0.1.0-dev.5",
                                             "go":  "1.26.12"
                                         },
                            "verification_evidence":  [
@@ -490,7 +492,7 @@
                                                   "deploy/systemd/yakrelay-dev.service:ExecStart"
                                               ],
                            "versions":  {
-                                            "product":  "0.1.0-dev.4",
+                                            "product":  "0.1.0-dev.5",
                                             "go":  "1.26.12"
                                         },
                            "verification_evidence":  [
