@@ -1,0 +1,10 @@
+# Optional drop-in for the official caddy.service, for this static TLS edge.
+# Install as /etc/systemd/system/caddy.service.d/yakrelay-edge.conf.
+[Service]
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=true
+AmbientCapabilities=
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE

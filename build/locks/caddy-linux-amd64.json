@@ -1,0 +1,11 @@
+{
+    "tool": "Caddy",
+    "version": "2.11.9",
+    "platform": "linux-amd64",
+    "repository": "https://dl.cloudsmith.io/public/caddy/stable/deb/debian",
+    "archive": "https://dl.cloudsmith.io/public/caddy/stable/deb/debian/pool/any-version/main/c/ca/caddy_2.11.9/caddy_2.11.9_linux_amd64.deb",
+    "sha256": "bbea4aeaadc86b233c168cc33bad9daa1cbce756dc08949b783b45398f8e65cb",
+    "binary_sha256": "a563843e11cbce39c557bd429ebb787d56f49d51d9bbb3292cd9b36b37a60cdf",
+    "signing_key_fingerprint": "65760C51EDEA2017CEA2CA15155B6D79CA56EA34",
+    "verification": "Official HTTPS signing key pinned, APT signed repository metadata verified, downloaded package SHA-256 matched, installed version and binary hash checked on Linux VPS 2026-12-12. Static TLS holding endpoint only; full dependency SBOM and application security gates remain open."
+}
