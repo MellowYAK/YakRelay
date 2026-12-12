@@ -20,8 +20,10 @@ try {
     if ($LASTEXITCODE) { throw 'Tray build failed' }
     Move-Item -LiteralPath (Join-Path $out 'YakRelay.exe.tray.tmp.exe') -Destination (Join-Path $out 'YakRelayTray.exe') -Force
     Copy-Item -LiteralPath 'scripts/install-client-windows.ps1' -Destination (Join-Path $out 'install-client.ps1') -Force
+    Copy-Item -LiteralPath 'scripts/check-windows-transport-security.ps1' -Destination $out -Force
+    Copy-Item -LiteralPath 'docs/WINDOWS_TRANSPORT_SECURITY.md' -Destination $out -Force
     Set-Content -LiteralPath (Join-Path $out 'VERSION') -Value $version -Encoding ASCII
-    $entries = foreach($name in @('yakrelay.exe','YakRelayTray.exe','install-client.ps1','VERSION')){
+    $entries = foreach($name in @('yakrelay.exe','YakRelayTray.exe','install-client.ps1','VERSION','check-windows-transport-security.ps1','WINDOWS_TRANSPORT_SECURITY.md')){
         $hash=(Get-FileHash -LiteralPath (Join-Path $out $name) -Algorithm SHA256).Hash.ToLowerInvariant()
         "$hash  $name"
     }

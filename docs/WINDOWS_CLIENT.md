@@ -24,3 +24,6 @@ The dev.6 browser fix uses same-origin referrer policy for local forms, with a s
 
 
 Dev.8 builds a managed adapter CLI and mandatory-hook FRP config generator. See MANAGED_MCP_PILOT.md. Do not restart an existing signed-in desktop until the operator is ready; session is memory-only. This release does not yet automate tunnel enrollment or status.
+
+
+Dev.9 includes check-windows-transport-security.ps1 and WINDOWS_TRANSPORT_SECURITY.md in the checksum-verified Windows package. Diagnostic is read-only and does not establish transport clearance.

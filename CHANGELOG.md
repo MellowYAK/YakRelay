@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.9 - 2026-12-13
+- Package a read-only Windows FRProxy security diagnostic and vendor-review guide; show the supported resolution in the desktop service status.
+- Preserve antivirus protection and existing transport restrictions. This release does not clear the FRP PUA classification or enable public MCP.
+
 ## 0.1.0-dev.8 - 2026-12-13
 - Deployment checkpoint: exact dev.8 server verified; existing central services and swap active. Windows Defender FRProxy classification identified; first managed MCP/ChatGPT connection remains blocked and unpublished.
 - Add private MCP OAuth protected-resource discovery, dedicated resource audience/scope verification and central owner/reservation checks.

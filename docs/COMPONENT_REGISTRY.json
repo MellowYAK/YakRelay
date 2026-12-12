@@ -1,6 +1,6 @@
 {
     "schema_version":  1,
-    "version":  "0.1.0-dev.8",
+    "version":  "0.1.0-dev.9",
     "design_baseline":  "V3 public component IDs; full research retained separately",
     "status":  "BOOTSTRAP",
     "components":  [
@@ -167,10 +167,10 @@
                                                 "internal/pilot/managed_frp_test.go"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_UPSTREAM_CONFIG_VERIFIED",
+                           "verification_status":  "BLOCKED_SECURITY_POLICY_WINDOWS",
                            "deployment_status":  "NOT_DEPLOYED",
                            "deployment_evidence":  "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
-                           "deployment_blocker": "Windows Defender PUA:Win32/FRProxy (335323); actual Windows managed FRP and ChatGPT acceptance NOT_RUN. See docs/VALIDATION.md dev.8 checkpoint.",
+                           "deployment_blocker":  "Windows Defender PUA:Win32/FRProxy (335323); actual Windows managed FRP and ChatGPT acceptance NOT_RUN. See docs/VALIDATION.md dev.8 checkpoint.",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
                        {
@@ -530,11 +530,13 @@
                                                 "STDIO-01"
                                             ],
                            "actual_files":  [
+                                                "docs/WINDOWS_TRANSPORT_SECURITY.md",
                                                 "scripts/build-client-windows.ps1",
+                                                "scripts/check-windows-transport-security.ps1",
                                                 "scripts/install-client-windows.ps1"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_WINDOWS_INSTALL_HTTP_TESTED",
+                           "verification_status":  "PARTIAL_READONLY_DEFENDER_DIAGNOSTIC_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },

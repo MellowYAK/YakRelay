@@ -29,3 +29,6 @@ Dev.7 VPS checkpoint: exact requested release installed, 2 GiB persistent swap a
 Dev.8: private OAuth MCP resource discovery/owner gate, bridge credential and local native-token adapter, single-device FRP admission and config generators implemented. Actual Go tests and upstream frps verify passed. No real Keycloak MCP client, database rebind, live hook WSS, WAN or ChatGPT acceptance yet. Existing dev.7 central service and desktop session preserved; public ingress must remain gated.
 
 Dev.8 server exact requested release independently verified; central services active and public MCP503. Windows Defender PUA:Win32/FRProxy (335323) blocks frpc; no bypass. Full managed MCP/ChatGPT acceptance NOT_RUN; see latest VALIDATION checkpoint.
+
+
+Dev.9: read-only transport security diagnostic and vendor review guide added. Active FRProxy PUA remains BLOCKED_SECURITY_POLICY. No bypass or public route change.
