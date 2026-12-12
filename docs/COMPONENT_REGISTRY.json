@@ -58,9 +58,10 @@
                                                 "internal/management/db.go"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "BUILD_ONLY_LIVE_DB_NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
+                           "verification_status":  "PARTIAL_LIVE_POSTGRES_TESTED",
+                           "deployment_status":  "PRIVATE_ALLOWLISTED_DEVELOPMENT",
                            "deployment_blocker":  "Central live acceptance deferred: VPS961 MiB RAM,603-621 MiB available, no swap; PostgreSQL and Keycloak not installed. See docs/VALIDATION.md dev.5 VPS capacity checkpoint.",
+                           "deployment_evidence": "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
                        {
@@ -76,8 +77,9 @@
                                                 "internal/management/oidc.go"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_MOCK_TESTED",
-                           "deployment_status":  "NOT_DEPLOYED",
+                           "verification_status":  "PARTIAL_REAL_PKCE_TESTED",
+                           "deployment_status":  "PRIVATE_ALLOWLISTED_DEVELOPMENT",
+                           "deployment_evidence": "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
                        {
@@ -162,8 +164,9 @@
                                                 "internal/pilot/frp_test.go"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_CONFIG_SYNTAX_TESTED_FRPC_BLOCKED",
+                           "verification_status":  "PARTIAL_LINUX_WSS_TWO_ROUTES_RECONNECT_TLS_DENIAL",
                            "deployment_status":  "NOT_DEPLOYED",
+                           "deployment_evidence": "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
                        {
@@ -395,9 +398,10 @@
                                                 "scripts/serverctl.sh"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_MOCK_TESTED",
-                           "deployment_status":  "DEVELOPMENT_LOOPBACK_ONLY",
+                           "verification_status":  "PARTIAL_LIVE_TWO_SUBJECT_API_TESTED",
+                           "deployment_status":  "PRIVATE_ALLOWLISTED_DEVELOPMENT",
                            "deployment_blocker":  "Central live acceptance deferred: VPS961 MiB RAM,603-621 MiB available, no swap; PostgreSQL and Keycloak not installed. See docs/VALIDATION.md dev.5 VPS capacity checkpoint.",
+                           "deployment_evidence": "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
                            "customer_acceptance":  "NOT_ACCEPTED",
                            "actual_symbols":  [
                                                   "cmd/yakrelay-server/main.go:startAddress",
@@ -405,7 +409,7 @@
                                                   "scripts/serverctl.sh:usage"
                                               ],
                            "versions":  {
-                                            "product":  "0.1.0-dev.5",
+                                            "product":  "0.1.0-dev.7",
                                             "go":  "1.26.12"
                                         },
                            "verification_evidence":  [
@@ -487,6 +491,7 @@
                            "implementation_status":  "PARTIAL",
                            "verification_status":  "PARTIAL_LINUX_VPS_HEADLESS_TESTED",
                            "deployment_status":  "DEVELOPMENT_LOOPBACK_ONLY",
+                           "deployment_evidence": "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
                            "customer_acceptance":  "NOT_ACCEPTED",
                            "actual_symbols":  [
                                                   "scripts/serverctl.sh:verify_release",
@@ -496,7 +501,7 @@
                                                   "deploy/systemd/yakrelay-dev.service:ExecStart"
                                               ],
                            "versions":  {
-                                            "product":  "0.1.0-dev.5",
+                                            "product":  "0.1.0-dev.7",
                                             "go":  "1.26.12"
                                         },
                            "verification_evidence":  [

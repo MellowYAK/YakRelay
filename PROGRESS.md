@@ -22,3 +22,5 @@ Dev.5 VPS: exact d55ecea deployed; existing client package verified without rein
 
 
 Dev.6/dev.7: corrected browser login form/handoff, kept strict local origin/PKCE controls. Actual isolated Chrome button regression passed on both versions. Dev.7 installed, About HTTP verification of installed version, release history and actual timestamp passed. Prior pilot remained running. Server is still dev.5 at latest reported deployment; central provider/database capacity gate and FRP WSS failure remain. Swap not configured by this work.
+
+Dev.7 VPS checkpoint: exact requested release installed, 2 GiB persistent swap active. Limited PostgreSQL/Keycloak and management API run privately; real MIKE provisioned. Isolated real PKCE, account isolation, conflict and restart tests passed; installed-client first MIKE login/password change and YakIndex reservation pending manual step. Linux WSS two-route/reconnect/TLS denial passed, public MCP remains503 and full gates OPEN. See latest docs/VALIDATION.md checkpoint.

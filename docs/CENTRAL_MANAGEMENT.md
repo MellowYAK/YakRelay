@@ -46,3 +46,6 @@ API: GET /api/v1/me, GET /api/v1/projects, POST /api/v1/projects with JSON name 
 - Verify existing headless liveness and rollback and external 503 are unchanged. Public authentication ingress needs separate acceptance and security review.
 
 Live PostgreSQL, Keycloak, desktop sign-in, token refresh, persistent login and actual transport synchronization are not verified in dev.5. Shared pilot token is not production admission.
+
+## Constrained dev.7 deployment checkpoint
+The approved2GiB swap allowed measured low-load deployment of PostgreSQL16/Keycloak26.8.2. See docs/VALIDATION.md for exact limits, observed footprint and test scope. Services yakrelay-keycloak and yakrelay-management are enabled; backend sockets remain loopback. Reviewed central paths are operator-source-allowlisted at Caddy with body/concurrency bounds and provider brute-force protection; general public management/MCP acceptance remains open. MIKE is provisioned using the actual provider subject. The first installed-client login requires the owner to replace the temporary password; no central YakIndex reservation is claimed before that test. Preserve the independent pilot registry. Runtime units, DSNs, credentials and certificates remain outside Git.

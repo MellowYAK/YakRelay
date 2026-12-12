@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.1.0-dev.7 - 2026-12-12
+- VPS operational checkpoint: persistent 2 GiB swap, constrained PostgreSQL/Keycloak, real MIKE provisioning and isolated live PKCE/API/database tests. First MIKE browser password change/client reservation pending.
+- Isolated Linux FRP WSS two routes, reconnect and wrong-CA denial passed with private Caddy TLS termination; public MCP/admission remain unaccepted. No client reinstall or application code change.
 - Add About and release history to dashboard and Windows tray.
 - Display installed client version and recorded local installation date/time; embed this Git changelog in the binary.
 - Preserve prior version packages; include dev.6 login correction.
