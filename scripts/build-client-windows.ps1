@@ -1,0 +1,30 @@
+[CmdletBinding()]
+param([string]$GoExe = 'go.exe')
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path -Parent $PSScriptRoot
+Push-Location $repo
+try {
+    $version = (Get-Content -LiteralPath 'VERSION' -Raw).Trim()
+    if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:-[a-z0-9.]+)?$') { throw 'Invalid version' }
+    $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+    if (!(Test-Path -LiteralPath $csc)) { throw 'Windows .NET Framework C# compiler required' }
+    $out = Join-Path $repo "dist\windows-client-$version"
+    New-Item -ItemType Directory -Force -Path $out | Out-Null
+    $env:GOTOOLCHAIN='local'
+    $env:CGO_ENABLED='0'
+    & $GoExe build -trimpath -o (Join-Path $out 'yakrelay.exe') ./cmd/yakrelay
+    if ($LASTEXITCODE) { throw 'Go client build failed' }
+    $actual = (& (Join-Path $out 'yakrelay.exe') version | Out-String).Trim()
+    if ($LASTEXITCODE -or $actual -ne $version) { throw 'Version mismatch' }
+    & $csc /nologo /target:winexe /optimize+ /platform:anycpu "/out:$(Join-Path $out 'YakRelay.exe.tray.tmp.exe')" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll (Join-Path $repo 'desktop\windows\Tray.cs')
+    if ($LASTEXITCODE) { throw 'Tray build failed' }
+    Move-Item -LiteralPath (Join-Path $out 'YakRelay.exe.tray.tmp.exe') -Destination (Join-Path $out 'YakRelayTray.exe') -Force
+    Copy-Item -LiteralPath 'scripts/install-client-windows.ps1' -Destination (Join-Path $out 'install-client.ps1') -Force
+    Set-Content -LiteralPath (Join-Path $out 'VERSION') -Value $version -Encoding ASCII
+    $entries = foreach($name in @('yakrelay.exe','YakRelayTray.exe','install-client.ps1','VERSION')){
+        $hash=(Get-FileHash -LiteralPath (Join-Path $out $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+        "$hash  $name"
+    }
+    Set-Content -LiteralPath (Join-Path $out 'SHA256SUMS') -Value $entries -Encoding ASCII
+    Write-Output "Package: $out"
+} finally { Pop-Location }

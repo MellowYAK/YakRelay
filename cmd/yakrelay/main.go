@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/MellowYAK/YakRelay/internal/buildinfo"
+	"github.com/MellowYAK/YakRelay/internal/desktop"
 	"github.com/MellowYAK/YakRelay/internal/origin"
 )
 
@@ -17,6 +18,13 @@ const version = buildinfo.Version
 type dialFunc func(string, string, time.Duration) (net.Conn, error)
 
 func run(args []string, out, errOut io.Writer, dial dialFunc) int {
+	if len(args) == 1 && args[0] == "desktop" {
+		if e := desktop.Serve(os.Stdin, out); e != nil {
+			fmt.Fprintln(errOut, e)
+			return 1
+		}
+		return 0
+	}
 	if len(args) > 0 && args[0] == "pilot" {
 		return runPilot(args[1:], out, errOut)
 	}

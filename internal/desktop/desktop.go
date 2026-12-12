@@ -1,0 +1,262 @@
+// Package desktop serves the local browser UI. It has no local password database
+// and never starts an unapproved tunnel. Central project reservations are not
+// a claim of active MCP routing.
+package desktop
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"html/template"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/MellowYAK/YakRelay/internal/management"
+	"github.com/MellowYAK/YakRelay/internal/origin"
+)
+
+const Address = "127.0.0.1:18779"
+const DefaultBase = "https://relay.mellowyak.com"
+const Callback = "http://" + Address + "/oauth/callback"
+
+type Session struct {
+	mu                                 sync.Mutex
+	key, base, state, verifier, access string
+	stateUntil, expires                time.Time
+	user                               management.User
+	client                             *http.Client
+}
+
+func random() string {
+	b := make([]byte, 32)
+	if _, e := rand.Read(b); e != nil {
+		panic("secure randomness unavailable")
+	}
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+func New() *Session {
+	return &Session{key: random(), base: DefaultBase, client: &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{Proxy: nil}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+}
+func (s *Session) Path() string { return "/local/" + s.key + "/" }
+func (s *Session) URL() string  { return "http://" + Address + s.Path() }
+func (s *Session) Handler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+		if r.Host != Address || r.URL.RawPath != "" || r.Header.Get("Origin") != "" && r.Header.Get("Origin") != "http://"+Address {
+			http.Error(w, "forbidden", 403)
+			return
+		}
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		switch {
+		case r.Method == "GET" && r.URL.Path == "/oauth/callback":
+			s.callback(w, r)
+		case r.Method == "GET" && r.URL.Path == s.Path():
+			s.page(w, r, "")
+		case r.Method == "POST" && strings.HasPrefix(r.URL.Path, s.Path()):
+			if r.Header.Get("Origin") != "http://"+Address || r.URL.RawQuery != "" {
+				http.Error(w, "forbidden", 403)
+				return
+			}
+			r.Body = http.MaxBytesReader(w, r.Body, 8192)
+			if r.ParseForm() != nil {
+				http.Error(w, "invalid form", 400)
+				return
+			}
+			switch strings.TrimPrefix(r.URL.Path, s.Path()) {
+			case "login":
+				s.login(w, r)
+			case "logout":
+				s.access = ""
+				s.expires = time.Time{}
+				s.user = management.User{}
+				s.state = ""
+				s.verifier = ""
+				http.Redirect(w, r, s.Path(), 303)
+			case "add":
+				s.add(w, r)
+			default:
+				http.NotFound(w, r)
+			}
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+func (s *Session) login(w http.ResponseWriter, r *http.Request) {
+	base := strings.TrimSpace(r.Form.Get("server"))
+	if !management.CanonicalBase(base) {
+		s.page(w, r, "Enter an HTTPS server domain without a path.")
+		return
+	}
+	s.base = base
+	s.access = ""
+	s.user = management.User{}
+	s.state = random()
+	s.verifier = random()
+	s.stateUntil = time.Now().Add(5 * time.Minute)
+	sum := sha256.Sum256([]byte(s.verifier))
+	q := url.Values{"client_id": {"yakrelay-desktop"}, "response_type": {"code"}, "scope": {"openid"}, "redirect_uri": {Callback}, "state": {s.state}, "code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"}}
+	http.Redirect(w, r, base+"/auth/realms/yakrelay/protocol/openid-connect/auth?"+q.Encode(), 303)
+}
+func (s *Session) callback(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	if s.state == "" || time.Now().After(s.stateUntil) || q.Get("state") != s.state {
+		http.Error(w, "invalid login state", 400)
+		return
+	}
+	verifier := s.verifier
+	s.state = ""
+	s.verifier = ""
+	issuer := s.base + "/auth/realms/yakrelay"
+	if q.Get("error") != "" || q.Get("code") == "" || q.Get("iss") != "" && q.Get("iss") != issuer {
+		s.page(w, r, "Login failed. Please sign in again.")
+		return
+	}
+	data := url.Values{"client_id": {"yakrelay-desktop"}, "grant_type": {"authorization_code"}, "redirect_uri": {Callback}, "code": {q.Get("code")}, "code_verifier": {verifier}}
+	req, e := http.NewRequestWithContext(r.Context(), "POST", issuer+"/protocol/openid-connect/token", strings.NewReader(data.Encode()))
+	if e != nil {
+		s.page(w, r, "Login failed.")
+		return
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	var token struct {
+		Access  string `json:"access_token"`
+		Expires int    `json:"expires_in"`
+		Type    string `json:"token_type"`
+	}
+	if e = s.do(req, &token); e != nil || token.Access == "" || token.Expires < 1 || token.Expires > 86400 || !strings.EqualFold(token.Type, "Bearer") {
+		s.page(w, r, "The server rejected login.")
+		return
+	}
+	s.access = token.Access
+	s.expires = time.Now().Add(time.Duration(token.Expires) * time.Second)
+	if e = s.api(r.Context(), "GET", "/api/v1/me", nil, &s.user); e != nil {
+		s.access = ""
+		s.user = management.User{}
+		s.page(w, r, "Account not provisioned or server API unavailable.")
+		return
+	}
+	http.Redirect(w, r, s.Path(), 303)
+}
+func (s *Session) do(req *http.Request, v any) error {
+	resp, e := s.client.Do(req)
+	if e != nil {
+		return fmt.Errorf("server unavailable")
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("server returned HTTP %d", resp.StatusCode)
+	}
+	b, e := io.ReadAll(io.LimitReader(resp.Body, 1048577))
+	if e != nil || len(b) > 1048576 || json.Unmarshal(b, v) != nil {
+		return fmt.Errorf("invalid server response")
+	}
+	return nil
+}
+func (s *Session) api(ctx context.Context, method, path string, body io.Reader, v any) error {
+	if s.access == "" || time.Now().After(s.expires) {
+		s.access = ""
+		s.user = management.User{}
+		return fmt.Errorf("sign in again")
+	}
+	req, e := http.NewRequestWithContext(ctx, method, s.base+path, body)
+	if e != nil {
+		return e
+	}
+	req.Header.Set("Authorization", "Bearer "+s.access)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	return s.do(req, v)
+}
+func (s *Session) add(w http.ResponseWriter, r *http.Request) {
+	name := strings.TrimSpace(r.Form.Get("name"))
+	raw := strings.TrimSpace(r.Form.Get("local_url"))
+	o, e := origin.Parse(raw)
+	if e != nil || !strings.HasPrefix(o.URL, "http://") || !management.ValidSlug(strings.ToLower(name)) {
+		s.page(w, r, "Use a project slug and a loopback HTTP MCP URL with a port.")
+		return
+	}
+	b, _ := json.Marshal(map[string]string{"name": name, "local_url": o.URL})
+	var p management.Project
+	if e = s.api(r.Context(), "POST", "/api/v1/projects", strings.NewReader(string(b)), &p); e != nil {
+		s.page(w, r, e.Error())
+		return
+	}
+	http.Redirect(w, r, s.Path(), 303)
+}
+
+type view struct {
+	Path, Base, Message string
+	User                management.User
+	Projects            []management.Project
+	Logged              bool
+}
+
+func (s *Session) page(w http.ResponseWriter, r *http.Request, msg string) {
+	v := view{Path: s.Path(), Base: s.base, Message: msg, User: s.user, Logged: s.access != "" && time.Now().Before(s.expires)}
+	if v.Logged {
+		if e := s.api(r.Context(), "GET", "/api/v1/projects", nil, &v.Projects); e != nil && v.Message == "" {
+			v.Message = e.Error()
+		}
+	} else {
+		s.access = ""
+		s.user = management.User{}
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_ = page.Execute(w, v)
+}
+
+var page = template.Must(template.New("desktop").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YakRelay Client</title><style>
+:root{font-family:Segoe UI,system-ui,sans-serif;color:#e7edf5;background:#101827;color-scheme:dark}body{max-width:860px;margin:48px auto;padding:0 24px}header{display:flex;align-items:center;gap:14px}h1{font-size:32px;margin:0}.mark{width:46px;height:46px;background:#4ad7b0;color:#10251e;border-radius:13px;display:grid;place-items:center;font-weight:900;font-size:24px}p{color:#9eafc4;line-height:1.6}section{background:#1a2639;border:1px solid #324259;border-radius:14px;padding:24px;margin:22px 0}label{display:block;margin:14px 0 6px;font-weight:600}input{box-sizing:border-box;width:100%;padding:12px;border-radius:8px;border:1px solid #4a5d75;background:#0f1726;color:#fff;font:inherit}button{margin:16px 0 0;border:0;border-radius:8px;background:#4ad7b0;color:#10251e;padding:12px 20px;font:inherit;font-weight:700;cursor:pointer}.muted{color:#99a9bb}.warning{color:#f3cf83}code{overflow-wrap:anywhere;color:#72e3c2;font-size:14px}article{border-top:1px solid #354358;padding:16px 0}.small{font-size:13px}h2{margin-top:0;font-size:20px}</style>
+<header><div class="mark">Y</div><div><h1>YakRelay</h1><span class="muted">Local client · Development preview</span></div></header>
+<p>One client for your local MCP projects. Your server owns the account and reserves each address.</p>
+{{if .Message}}<section class="warning">{{.Message}}</section>{{end}}
+{{if .Logged}}<section><h2>Account: {{.User.Name}}</h2><p>{{.Base}} · Signed in for this session</p><form method="post" action="{{.Path}}logout"><button>Sign out locally</button></form></section>
+<section><h2>Add MCP project</h2><form method="post" action="{{.Path}}add"><label>Project name</label><input name="name" required maxlength="48" placeholder="YakIndex"><label>Local MCP URL</label><input name="local_url" required placeholder="http://127.0.0.1:8766/mcp"><button>Reserve MCP address</button></form><p class="small">A reservation is not an active tunnel. Public access is blocked until transport and authorization pass acceptance.</p></section>
+<section><h2>Your projects</h2>{{range .Projects}}<article><strong>{{.Name}}</strong><p>Local: {{.LocalURL}}</p><code>{{.PublicURL}}</code><p class="warning">Pending transport · not published</p></article>{{else}}<p>No reserved projects.</p>{{end}}</section>
+{{else}}<section><h2>Connect to your server</h2><form method="post" action="{{.Path}}login"><label>YakRelay server</label><input name="server" type="url" required value="{{.Base}}"><button>Sign in through server</button></form><p>Sign in using the server's account page. No password is stored here. Sign-in requires an enabled central API and identity provider.</p></section>{{end}}
+<section><h2>Service status</h2><p>Local management UI: running</p><p class="warning">FRP / public MCP: not verified. This preview does not launch or stop external YakIndex or FRP processes.</p><p class="small">Use the YakRelay tray menu to open this page or stop the client.</p></section></html>`))
+
+func Serve(in io.Reader, out io.Writer) error {
+	s := New()
+	ln, e := net.Listen("tcp", Address)
+	if e != nil {
+		return fmt.Errorf("local management port unavailable")
+	}
+	defer ln.Close()
+	srv := &http.Server{Handler: s.Handler(), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 45 * time.Second, IdleTimeout: 20 * time.Second, MaxHeaderBytes: 8192}
+	done := make(chan error, 1)
+	go func() { done <- srv.Serve(ln) }()
+	fmt.Fprintln(out, s.URL())
+	// The tray owns the child and closes its input to request orderly shutdown.
+	stop := make(chan struct{})
+	go func() { _, _ = io.Copy(io.Discard, in); close(stop) }()
+	select {
+	case e = <-done:
+		if e != http.ErrServerClosed {
+			return e
+		}
+	case <-stop:
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if e = srv.Shutdown(ctx); e != nil {
+			srv.Close()
+			return e
+		}
+	}
+	return nil
+}

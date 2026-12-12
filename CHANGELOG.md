@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.5 - 2026-12-12
+- Windows tray launcher, local browser dashboard, per-user versioned installer and desktop shortcut.
+- Opt-in PostgreSQL management API, Keycloak introspection, explicit account provisioning, owner-scoped project reservations and local PKCE login flow.
+- Actual local dashboard HTTP 200 and owned-child shutdown, installed tray process and shortcut verified. Central live login/database, FRP, public routing and persistent session remain pending.
+
 ## 0.1.0-dev.4 - 2026-12-12
 - Add explicit manual pilot registry, MIKE initialization, stable project routes, unique private ports and digest validation.
 - Add bearer-checked loopback edge, pinned TLS local adapter and FRP client/server configuration generation.

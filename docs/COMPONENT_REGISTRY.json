@@ -1,6 +1,6 @@
 {
     "schema_version":  1,
-    "version":  "0.1.0-dev.4",
+    "version":  "0.1.0-dev.5",
     "design_baseline":  "V3 public component IDs; full research retained separately",
     "status":  "BOOTSTRAP",
     "components":  [
@@ -53,10 +53,12 @@
                                                 "OPS-01"
                                             ],
                            "actual_files":  [
-
+                                                "go.mod",
+                                                "go.sum",
+                                                "internal/management/db.go"
                                             ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "BUILD_ONLY_LIVE_DB_NOT_RUN",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -68,10 +70,12 @@
                                                 "DB-01"
                                             ],
                            "actual_files":  [
-
+                                                "internal/desktop/desktop.go",
+                                                "internal/management/api_test.go",
+                                                "internal/management/oidc.go"
                                             ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "PARTIAL_MOCK_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -85,11 +89,14 @@
                                             ],
                            "actual_files":  [
                                                 "cmd/yakrelay-server/pilot.go",
+                                                "internal/management/api.go",
+                                                "internal/management/api_test.go",
+                                                "internal/management/db.go",
                                                 "internal/pilot/pilot_test.go",
                                                 "internal/pilot/registry.go"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_LOOPBACK_PILOT_TESTED",
+                           "verification_status":  "PARTIAL_MOCK_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -116,11 +123,13 @@
                                                 "DEV-01"
                                             ],
                            "actual_files":  [
+                                                "internal/management/api.go",
+                                                "internal/management/db.go",
                                                 "internal/pilot/pilot_test.go",
                                                 "internal/pilot/registry.go"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_LOOPBACK_PILOT_TESTED",
+                           "verification_status":  "PARTIAL_MOCK_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -379,11 +388,13 @@
                                                 "cmd/yakrelay/pilot.go",
                                                 "cmd/yakrelay-server/main.go",
                                                 "cmd/yakrelay-server/main_test.go",
+                                                "cmd/yakrelay-server/management.go",
                                                 "cmd/yakrelay-server/pilot.go",
+                                                "internal/management/api.go",
                                                 "scripts/serverctl.sh"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_LOOPBACK_PILOT_TESTED",
+                           "verification_status":  "PARTIAL_MOCK_TESTED",
                            "deployment_status":  "DEVELOPMENT_LOOPBACK_ONLY",
                            "customer_acceptance":  "NOT_ACCEPTED",
                            "actual_symbols":  [
@@ -408,10 +419,12 @@
                                                 "API-01"
                                             ],
                            "actual_files":  [
-
+                                                "desktop/windows/Tray.cs",
+                                                "internal/desktop/desktop.go",
+                                                "internal/desktop/desktop_test.go"
                                             ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "PARTIAL_WINDOWS_INSTALL_HTTP_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -495,10 +508,11 @@
                                                 "STDIO-01"
                                             ],
                            "actual_files":  [
-
+                                                "scripts/build-client-windows.ps1",
+                                                "scripts/install-client-windows.ps1"
                                             ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "PARTIAL_WINDOWS_INSTALL_HTTP_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },

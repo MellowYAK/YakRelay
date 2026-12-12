@@ -1,59 +1,124 @@
-# YakRelay — Universal MCP Publisher
+<div align="center">
 
-**Status: 0.1.0-dev.4 — development bootstrap. Not a working public relay yet.**
+# YakRelay
 
-YakRelay is an independent open-source publisher for ordinary MCP servers. Run your existing application, point one YakRelay client at its local MCP endpoint, and (once the relay is implemented) receive a stable HTTPS URL. No application-specific connector, embedded YakRelay SDK or changes to the MCP server's source code should be required. Standard public URL/auth configuration may still be needed.
+**Your local MCP servers. One client. Stable URLs.**
 
-## Product goal
-- One Windows/Linux client, multiple computers and MCP endpoints per account.
-- Cloud and self-hosted deployments use the same code; self-hosting does not require our cloud.
-- Stable endpoint identity independent of home IP, with outbound encrypted tunnels behind NAT/CGNAT.
-- Standard Streamable HTTP first; legacy SSE and STDIO via generic adapters in later milestones.
-- Preserve native MCP authentication or use an explicit managed authentication profile. Never expose unauthenticated local tools.
-- Local approval of each service, tenant isolation, revocation, no general-purpose remote computer access.
+Self-hosted connectivity for Model Context Protocol servers, built for developers who want to keep their tools on their own machines.
 
-## Two installable components (planned release)
+[Getting started](#getting-started) · [Architecture](#how-it-works) · [Windows client](docs/WINDOWS_CLIENT.md) · [Server deployment](docs/LINUX_SERVER_UPDATE.md) · [Roadmap](#development-status)
 
-**YakRelay Server:** Linux VPS / self-hosted server or hosted cloud. **YakRelay Client:** Windows or Linux computer running ordinary MCP servers. The client initiates outbound encrypted connections to the server; no home router port forwarding. One client publishes multiple approved services.
+**Development preview · 0.1.0-dev.5 · Apache-2.0**
 
-See [deployment roles](docs/DEPLOYMENT.md).
+</div>
 
-## What exists today
-A Go client CLI, a strict local origin validator, and a separate loopback-only development server with liveness and not-ready endpoints. This release does not start a relay, connect an AI client, publish a port, implement OAuth, or deploy a cloud service. Docker, FRP, identity, and database integration are pending.
+---
 
-## Linux server (development only)
+## What is YakRelay?
 
-[Install, update from GitHub and rollback without changing persistent settings](docs/LINUX_SERVER_UPDATE.md). The development server remains loopback-only; production relay is not ready.
+An MCP server may run perfectly on your computer, yet an AI client in the cloud cannot reach its loopback address. YakRelay is designed to bridge that gap without requiring a custom relay implementation inside every application.
 
-## Development
-Use a supported Go toolchain; see docs/DEVELOPMENT.md. No third-party Go dependencies in this milestone.
+Install one client on your machine, connect it to your own relay server, and reserve a separate address for each compatible MCP project. The server manages accounts and project addresses; the local client controls which origins are approved.
 
-```sh
-go test ./...
-go run ./cmd/yakrelay version
-go run ./cmd/yakrelay-server version
-go run ./cmd/yakrelay validate-url http://127.0.0.1:8000/mcp
-go run ./cmd/yakrelay doctor http://127.0.0.1:8000/mcp
+| You provide | YakRelay reserves |
+| --- | --- |
+| Project name: YakIndex | Project slug: yakindex |
+| Local MCP: `http://127.0.0.1:8766/mcp` | `https://relay.example.com/mike/yakindex/mcp` |
+
+The example is an address reservation, **not a live endpoint** in the current preview. The public relay transport and authorization must pass acceptance before publication.
+
+## Why YakRelay?
+
+- **One client, many projects.** A separate address for each project, with a single local management application.
+- **Self-hosted by design.** Run the Linux server on your own VPS, with headless operation by default.
+- **Local control.** Explicit loopback origins and native MCP authentication, without exposing the whole local network.
+- **Predictable updates.** Versioned server releases, persistent configuration and state directories, rollback support.
+- **Windows-friendly.** Desktop shortcut, notification-area icon and browser-based local management.
+- **Standards-first.** Streamable HTTP, upstream FRP transport, and central OIDC authentication; no per-app relay SDK required for compatible origins.
+
+## How it works
+
+```mermaid
+flowchart LR
+    AI["Remote MCP client"] --> EDGE["HTTPS relay / VPS"]
+    EDGE --> FRP["FRP transport"]
+    FRP --> AGENT["YakRelay Client"]
+    AGENT --> A["YakIndex MCP"]
+    AGENT --> B["Other MCP project"]
+    UI["Local browser + tray"] --> AGENT
+    UI --> ACCOUNT["Central OIDC / management API"]
+    ACCOUNT --> DB["PostgreSQL"]
 ```
 
-The doctor checks only TCP reachability on the explicitly provided loopback target; it does not verify MCP protocol compatibility, authentication, tunnel, or public reachability. The validator accepts literal loopback addresses and localhost (canonicalized to 127.0.0.1). It requires an explicit port and rejects credentials, queries, fragments, and nonlocal targets in this initial profile.
+This diagram shows the intended product architecture. In dev.5, the local UI, project reservation API, TLS-pinned adapter and loopback pilot are implemented; public FRP routing is not accepted. The central management API requires separately configured PostgreSQL and Keycloak.
 
-## Project records
-- [Architecture and acceptance gates](docs/ARCHITECTURE.md)
-- [Development rules](docs/DEVELOPMENT.md)
-- [Validation evidence](docs/VALIDATION.md)
-- [Two installation targets](docs/DEPLOYMENT.md)
-- [Component registry](docs/COMPONENT_REGISTRY.json)
-- [Version history](CHANGELOG.md)
-- [Current progress](PROGRESS.md)
-- [Security policy](SECURITY.md)
+## Getting started
 
-License: Apache-2.0 (see LICENSE).
+### Windows client
 
+Clone the repository on Windows x64 with Go 1.26.12 and .NET Framework 4.x available.
 
-## Headless server
-One server binary. Default is headless; use yakrelay-server start --headless. The planned web UI is not implemented, and --web-ui explicitly refuses. Service lifecycle, logs, health and configuration summary are available via scripts/serverctl.sh. Connections and writable application settings are not implemented.
+```powershell
+git clone https://github.com/MellowYAK/YakRelay.git
+cd YakRelay
+.\scripts\build-client-windows.ps1
+.\scripts\install-client-windows.ps1 -PackageDir .\dist\windows-client-0.1.0-dev.5 -Launch
+```
 
+The installer verifies the local package hashes, installs a versioned per-user release and creates **YakRelay** on the desktop. Open the notification-area icon to return to the local dashboard; right-click to stop the client and exit.
 
-## Private MCP pilot
-See [YakIndex pilot](docs/PILOT_YAKINDEX.md) and [central account/local client contract](docs/CLIENT_SERVER_CONTRACT.md). Manual registry, TLS-pinned local adapter and bearer-checked loopback edge are implemented. Real YakIndex loopback MCP test passed; FRP/WSS, public ingress and central login are not ready.
+The dashboard can initiate central OIDC login and reserve project URLs when the matching server API and identity provider are configured. Access credentials are session-only in this preview; persistent sign-in and automatic tunnel provisioning are not complete.
+
+[Windows installation and limitations](docs/WINDOWS_CLIENT.md)
+
+### Linux relay server
+
+Use a dedicated non-root account, Linux, Git, Bash and the pinned Go toolchain.
+
+```bash
+git clone https://github.com/MellowYAK/YakRelay.git
+cd YakRelay
+bash scripts/serverctl.sh install
+```
+
+Follow the [Linux deployment guide](docs/LINUX_SERVER_UPDATE.md) for the user systemd unit. The default server is loopback-only and headless. Keep public ingress disabled until the applicable security gates pass.
+
+To update an existing installation:
+
+```bash
+git pull --ff-only
+bash scripts/serverctl.sh update --restart
+```
+
+For development of central accounts, see [central management](docs/CENTRAL_MANAGEMENT.md). The existing private MCP pilot is documented in [YakIndex pilot](docs/PILOT_YAKINDEX.md).
+
+## Development status
+
+| Capability | Current evidence |
+| --- | --- |
+| Linux headless installation, updates, rollback | Verified on development VPS |
+| Windows desktop shortcut, tray process, local dashboard | Installed and process/HTTP smoke-tested |
+| Central OIDC client and project API | Implemented; isolated/mock tests |
+| PostgreSQL persistence | Implementation present; live DB tests pending |
+| Multiple account-scoped project reservations | API isolation tests passed |
+| Local MCP adapter and native bearer checks | Actual YakIndex SDK calls verified |
+| FRP transport through VPS | Not verified; WSS failure under investigation |
+| Public MCP HTTPS endpoints and ChatGPT connection | Not available |
+| Automatic device enrollment / reconnect / revocation | Planned |
+| Persistent login and production installers | Planned |
+
+YakRelay is **not production-ready**. Do not publish an unauthenticated MCP origin or expose the development FRP listener.
+
+## Security and project principles
+
+The relay must never grant arbitrary remote access to the local network. Native MCP authentication remains authoritative for compatible origins. Local origins are explicitly approved. The production design separates device enrollment, account authorization and MCP authorization; TLS termination is not end-to-end encryption.
+
+See [SECURITY.md](SECURITY.md), [architecture](docs/ARCHITECTURE.md), [component registry](docs/COMPONENT_REGISTRY.json), and [validation evidence](docs/VALIDATION.md).
+
+## Contributing
+
+Start with [AGENTS.md](AGENTS.md) and [development instructions](docs/DEVELOPMENT.md). Changes should include tests and truthful evidence. The next priority is isolated FRP admission and live central authentication/database acceptance, not public exposure.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
