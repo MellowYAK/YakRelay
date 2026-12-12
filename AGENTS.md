@@ -1,0 +1,3 @@
+# YakRelay repository rules
+One product, independently deployable Linux server and Windows/Linux client. One shared version, identity model and tunnel engine. Ordinary MCP services must not require application-specific relay code or a mandatory YakRelay SDK. Preserve upstream authorization and fail closed.
+Use stable V3 component IDs in docs/COMPONENT_REGISTRY.json. Map code, symbols, dependencies, versions and evidence. Do not mark a parent capability complete from a bootstrap test. Run gofmt, go vet and go test. No public deployment before security gates. Never commit secrets, private research, runtime config, downloaded dependencies or binaries.

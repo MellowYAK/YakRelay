@@ -1,0 +1,14 @@
+/.tools/
+/.cache/
+/dist/
+/bin/
+*.exe
+*.test
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.log

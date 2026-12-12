@@ -1,0 +1,1 @@
+{"tool":"Go","version":"1.26.12","platform":"windows-amd64","archive":"https://go.dev/dl/go1.26.12.windows-amd64.zip","sha256":"9c7ccefaccc9865cc5493fb02f6eddc053d45acbc6e86f30ab6c400613d7fcf4","verification":"archive hash matched and go version checked; other dependency locks pending"}

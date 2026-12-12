@@ -1,0 +1,529 @@
+{
+    "schema_version":  1,
+    "version":  "0.1.0-dev.1",
+    "design_baseline":  "V3 public component IDs; full research retained separately",
+    "status":  "BOOTSTRAP",
+    "components":  [
+                       {
+                           "component_id":  "MAP-01",
+                           "name":  "Inventory and component map",
+                           "phase":  "P0",
+                           "dependencies":  [
+
+                                            ],
+                           "actual_files":  [
+                                                "AGENTS.md",
+                                                "docs/COMPONENT_REGISTRY.json",
+                                                "VERSION",
+                                                "internal/buildinfo/version.go"
+                                            ],
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "OPS-01",
+                           "name":  "Dependency lock and SBOM",
+                           "phase":  "P0",
+                           "dependencies":  [
+                                                "MAP-01"
+                                            ],
+                           "actual_files":  [
+                                                "go.mod",
+                                                "build/locks/go.json"
+                                            ],
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "DB-01",
+                           "name":  "Persistence",
+                           "phase":  "P1",
+                           "dependencies":  [
+                                                "OPS-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "ID-01",
+                           "name":  "Identity provider",
+                           "phase":  "P1",
+                           "dependencies":  [
+                                                "DB-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "TEN-01",
+                           "name":  "Tenant and membership",
+                           "phase":  "P1",
+                           "dependencies":  [
+                                                "DB-01",
+                                                "ID-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "DEV-01",
+                           "name":  "Device enrollment",
+                           "phase":  "P1",
+                           "dependencies":  [
+                                                "TEN-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "END-01",
+                           "name":  "Endpoint registry",
+                           "phase":  "P1",
+                           "dependencies":  [
+                                                "DEV-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "SEC-01",
+                           "name":  "Policy and grants",
+                           "phase":  "P1",
+                           "dependencies":  [
+                                                "END-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "TUN-01",
+                           "name":  "FRP transport",
+                           "phase":  "P1",
+                           "dependencies":  [
+                                                "OPS-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "TUN-02",
+                           "name":  "FRP server hooks",
+                           "phase":  "P2",
+                           "dependencies":  [
+                                                "TUN-01",
+                                                "SEC-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "TLS-01",
+                           "name":  "Public TLS",
+                           "phase":  "P2",
+                           "dependencies":  [
+                                                "OPS-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "CLI-01",
+                           "name":  "Local agent lifecycle",
+                           "phase":  "P2",
+                           "dependencies":  [
+                                                "TUN-02"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "CLI-02",
+                           "name":  "Local connector and endpoint identity",
+                           "phase":  "P2",
+                           "dependencies":  [
+                                                "CLI-01",
+                                                "END-01"
+                                            ],
+                           "actual_files":  [
+                                                "internal/origin/origin.go",
+                                                "internal/origin/origin_test.go"
+                                            ],
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "PARTIAL_UNIT_TESTED_WINDOWS",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "CLI-03",
+                           "name":  "Credential vault",
+                           "phase":  "P2",
+                           "dependencies":  [
+                                                "DEV-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "EDGE-01",
+                           "name":  "Public MCP router",
+                           "phase":  "P2",
+                           "dependencies":  [
+                                                "TLS-01",
+                                                "TUN-02",
+                                                "CLI-02"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "AUTH-01",
+                           "name":  "Managed MCP OAuth",
+                           "phase":  "P3",
+                           "dependencies":  [
+                                                "SEC-01",
+                                                "EDGE-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "AUTH-02",
+                           "name":  "Native origin OAuth",
+                           "phase":  "P4",
+                           "dependencies":  [
+                                                "AUTH-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "REV-01",
+                           "name":  "Revocation and active streams",
+                           "phase":  "P3",
+                           "dependencies":  [
+                                                "AUTH-01",
+                                                "TUN-02"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "MCP-01",
+                           "name":  "Transport compatibility",
+                           "phase":  "P3",
+                           "dependencies":  [
+                                                "AUTH-01",
+                                                "REV-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "HEALTH-01",
+                           "name":  "Three-plane health",
+                           "phase":  "P3",
+                           "dependencies":  [
+                                                "EDGE-01",
+                                                "CLI-01"
+                                            ],
+                           "actual_files":  [
+                                                "cmd/yakrelay-server/main.go",
+                                                "cmd/yakrelay-server/main_test.go"
+                                            ],
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "PARTIAL_UNIT_TESTED_WINDOWS",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "AUD-01",
+                           "name":  "Audit and quota",
+                           "phase":  "P3",
+                           "dependencies":  [
+                                                "SEC-01",
+                                                "EDGE-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "API-01",
+                           "name":  "Management API and CLI",
+                           "phase":  "P4",
+                           "dependencies":  [
+                                                "REV-01",
+                                                "HEALTH-01",
+                                                "AUD-01"
+                                            ],
+                           "actual_files":  [
+                                                "cmd/yakrelay/main.go",
+                                                "cmd/yakrelay/main_test.go"
+                                            ],
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "PARTIAL_UNIT_TESTED_WINDOWS",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "UI-01",
+                           "name":  "Shared web dashboard",
+                           "phase":  "P4",
+                           "dependencies":  [
+                                                "API-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "UI-02",
+                           "name":  "Local GUI",
+                           "phase":  "P4",
+                           "dependencies":  [
+                                                "API-01",
+                                                "CLI-03"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "STDIO-01",
+                           "name":  "Generic STDIO bridge",
+                           "phase":  "P4",
+                           "dependencies":  [
+                                                "MCP-01",
+                                                "CLI-01",
+                                                "CLI-03"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "OPS-02",
+                           "name":  "Self-host deployment",
+                           "phase":  "P4",
+                           "dependencies":  [
+                                                "UI-01",
+                                                "UI-02",
+                                                "MCP-01",
+                                                "AUTH-02",
+                                                "STDIO-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "OPS-03",
+                           "name":  "Client packages and updates",
+                           "phase":  "P4",
+                           "dependencies":  [
+                                                "UI-02",
+                                                "CLI-03",
+                                                "STDIO-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "MIG-01",
+                           "name":  "Legacy product migration",
+                           "phase":  "P5",
+                           "dependencies":  [
+                                                "OPS-02",
+                                                "OPS-03",
+                                                "AUTH-02"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "CLOUD-01",
+                           "name":  "Hosted registration and abuse ops",
+                           "phase":  "P5",
+                           "dependencies":  [
+                                                "OPS-02",
+                                                "AUD-01",
+                                                "MIG-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "BILL-01",
+                           "name":  "Optional billing",
+                           "phase":  "P6",
+                           "dependencies":  [
+                                                "CLOUD-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       },
+                       {
+                           "component_id":  "SCALE-01",
+                           "name":  "Scale and HA",
+                           "phase":  "P6",
+                           "dependencies":  [
+                                                "CLOUD-01"
+                                            ],
+                           "actual_files":  [
+
+                                            ],
+                           "implementation_status":  "NOT_STARTED",
+                           "verification_status":  "NOT_RUN",
+                           "deployment_status":  "NOT_DEPLOYED",
+                           "customer_acceptance":  "NOT_ACCEPTED"
+                       }
+                   ],
+    "gates":  [
+                  {
+                      "id":  "G0",
+                      "status":  "OPEN"
+                  },
+                  {
+                      "id":  "G1",
+                      "status":  "OPEN"
+                  },
+                  {
+                      "id":  "G2",
+                      "status":  "OPEN"
+                  },
+                  {
+                      "id":  "G3",
+                      "status":  "OPEN"
+                  },
+                  {
+                      "id":  "G4",
+                      "status":  "OPEN"
+                  }
+              ],
+    "evidence":  "docs/VALIDATION.md",
+    "note":  "Partial components are bootstrap only. All full V3 acceptance gates remain open."
+}
