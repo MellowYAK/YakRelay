@@ -6,6 +6,7 @@
 - Unsupported web UI and connection registry report unavailable rather than fabricated state.
 - Local Windows live headless health and readiness tested; Linux cross-build passed. No VPS deployment or relay readiness.
 - Subsequent Linux VPS validation: verified Go archive, non-root source install, existing headless user service, lifecycle/crash recovery, private persistent journal, loopback health 200/readiness 503 and rejected public listener/UI. No relay readiness; see docs/VALIDATION.md. Deployment documentation expanded; application version unchanged.
+- Live GitHub commit update, rollback, re-update and no-op restart passed with unchanged synthetic config/state hashes. A temporary systemd startup failure confirmed automatic restoration of the previous release; test override removed. These are same-version development commits, not real database recovery.
 
 ## 0.1.0-dev.2 - 2026-12-12
 - Add non-root Linux install/update/status/rollback from a clean Git commit snapshot, isolated versioned releases and atomic current pointer.

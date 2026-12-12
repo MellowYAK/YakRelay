@@ -471,7 +471,7 @@
                            "verification_evidence": [
                                "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
                            ],
-                           "verification_scope": "Non-root development install, systemd lifecycle/crash recovery, user journal and isolated update fixture; live GitHub update/rollback pending; no host reboot or real database recovery."
+                           "verification_scope": "Non-root development install, systemd lifecycle/crash recovery and user journal; live GitHub commit update/rollback/re-update/no-op and automatic startup-failure recovery with unchanged synthetic config/state hashes; isolated broken-build fixture; no host reboot, version-number upgrade or real database recovery."
                        },
                        {
                            "component_id":  "OPS-03",
