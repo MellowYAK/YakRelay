@@ -32,17 +32,20 @@
                            "actual_files":  [
                                                 "go.mod",
                                                 "build/locks/go.json",
-                                                "build/locks/go-linux-amd64.json"
+                                                "build/locks/go-linux-amd64.json",
+                                                "build/locks/caddy-linux-amd64.json"
                                             ],
                            "implementation_status":  "PARTIAL",
                            "verification_status":  "PARTIAL_TOOLCHAIN_HASH_VERIFIED_WINDOWS_LINUX",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED",
                            "versions": {
-                               "go": "1.26.12"
+                               "go": "1.26.12",
+                               "caddy": "2.11.9"
                            },
                            "verification_evidence": [
-                               "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
+                               "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3",
+                               "docs/VALIDATION.md#static-https-edge-acceptance-2026-12-12"
                            ]
                        },
                        {
@@ -175,12 +178,28 @@
                                                 "OPS-01"
                                             ],
                            "actual_files":  [
-
+                                                "deploy/caddy/Caddyfile.example",
+                                                "deploy/caddy/yakrelay-edge.service.conf.example",
+                                                "build/locks/caddy-linux-amd64.json",
+                                                "docs/HTTPS_EDGE.md"
                                             ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
+                           "implementation_status":  "PARTIAL",
+                           "verification_status":  "PARTIAL_STATIC_HTTPS_TESTED",
+                           "deployment_status":  "STATIC_TLS_HOLDING_ENDPOINT_ONLY",
+                           "customer_acceptance":  "NOT_ACCEPTED",
+                           "actual_symbols": [
+                               "deploy/caddy/Caddyfile.example:tls issuer acme",
+                               "deploy/caddy/Caddyfile.example:respond 503",
+                               "deploy/caddy/yakrelay-edge.service.conf.example:Service"
+                           ],
+                           "versions": {
+                               "product": "0.1.0-dev.3",
+                               "caddy": "2.11.9"
+                           },
+                           "verification_evidence": [
+                               "docs/VALIDATION.md#static-https-edge-acceptance-2026-12-12"
+                           ],
+                           "verification_scope": "Trusted Lets Encrypt HTTP-01 issuance, external static HTTPS503 and HTTP308 redirect, private backend/admin, persisted certificate after restart/reload. Automatic renewal configured; future scheduled renewal and full application TLS/auth routing not accepted."
                        },
                        {
                            "component_id":  "CLI-01",

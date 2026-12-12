@@ -25,6 +25,8 @@ A Go client CLI, a strict local origin validator, and a separate loopback-only d
 
 [Install, update from GitHub and rollback without changing persistent settings](docs/LINUX_SERVER_UPDATE.md). The development server remains loopback-only; production relay is not ready.
 
+[HTTPS holding endpoint with Let's Encrypt](docs/HTTPS_EDGE.md): the planned Caddy edge can serve a static 503 over trusted HTTPS while YakRelay remains private. This does not publish MCP or expose the development server.
+
 ## Development
 Use a supported Go toolchain; see docs/DEVELOPMENT.md. No third-party Go dependencies in this milestone.
 
