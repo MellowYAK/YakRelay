@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/MellowYAK/YakRelay/internal/buildinfo"
 	"github.com/MellowYAK/YakRelay/internal/management"
 	"github.com/MellowYAK/YakRelay/internal/origin"
 )
@@ -50,7 +51,7 @@ func (s *Session) URL() string  { return "http://" + Address + s.Path() }
 func (s *Session) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("Referrer-Policy", "same-origin")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
@@ -63,6 +64,8 @@ func (s *Session) Handler() http.Handler {
 		switch {
 		case r.Method == "GET" && r.URL.Path == "/oauth/callback":
 			s.callback(w, r)
+		case r.Method == "GET" && r.URL.Path == s.Path()+"about":
+			s.about(w)
 		case r.Method == "GET" && r.URL.Path == s.Path():
 			s.page(w, r, "")
 		case r.Method == "POST" && strings.HasPrefix(r.URL.Path, s.Path()):
@@ -109,8 +112,18 @@ func (s *Session) login(w http.ResponseWriter, r *http.Request) {
 	s.stateUntil = time.Now().Add(5 * time.Minute)
 	sum := sha256.Sum256([]byte(s.verifier))
 	q := url.Values{"client_id": {"yakrelay-desktop"}, "response_type": {"code"}, "scope": {"openid"}, "redirect_uri": {Callback}, "state": {s.state}, "code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"}}
-	http.Redirect(w, r, base+"/auth/realms/yakrelay/protocol/openid-connect/auth?"+q.Encode(), 303)
+	target := base + "/auth/realms/yakrelay/protocol/openid-connect/auth?" + q.Encode()
+	// A cross-origin form redirect may be blocked by Chromium's form-action
+	// policy. Use a separate, nonce-protected top-level navigation document.
+	nonce := random()
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-"+nonce+"'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_ = loginHandoff.Execute(w, struct{ Nonce, Target string }{nonce, target})
 }
+
+var loginHandoff = template.Must(template.New("handoff").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>YakRelay · Sign in</title><p>Opening your server sign-in page...</p><p><a href="{{.Target}}" rel="noreferrer">Continue to sign in</a></p><script nonce="{{.Nonce}}">location.replace({{.Target}});</script></html>`))
+
 func (s *Session) callback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	if s.state == "" || time.Now().After(s.stateUntil) || q.Get("state") != s.state {
@@ -200,14 +213,14 @@ func (s *Session) add(w http.ResponseWriter, r *http.Request) {
 }
 
 type view struct {
-	Path, Base, Message string
-	User                management.User
-	Projects            []management.Project
-	Logged              bool
+	Path, Base, Message, Version string
+	User                         management.User
+	Projects                     []management.Project
+	Logged                       bool
 }
 
 func (s *Session) page(w http.ResponseWriter, r *http.Request, msg string) {
-	v := view{Path: s.Path(), Base: s.base, Message: msg, User: s.user, Logged: s.access != "" && time.Now().Before(s.expires)}
+	v := view{Version: buildinfo.Version, Path: s.Path(), Base: s.base, Message: msg, User: s.user, Logged: s.access != "" && time.Now().Before(s.expires)}
 	if v.Logged {
 		if e := s.api(r.Context(), "GET", "/api/v1/projects", nil, &v.Projects); e != nil && v.Message == "" {
 			v.Message = e.Error()
@@ -222,7 +235,7 @@ func (s *Session) page(w http.ResponseWriter, r *http.Request, msg string) {
 
 var page = template.Must(template.New("desktop").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YakRelay Client</title><style>
 :root{font-family:Segoe UI,system-ui,sans-serif;color:#e7edf5;background:#101827;color-scheme:dark}body{max-width:860px;margin:48px auto;padding:0 24px}header{display:flex;align-items:center;gap:14px}h1{font-size:32px;margin:0}.mark{width:46px;height:46px;background:#4ad7b0;color:#10251e;border-radius:13px;display:grid;place-items:center;font-weight:900;font-size:24px}p{color:#9eafc4;line-height:1.6}section{background:#1a2639;border:1px solid #324259;border-radius:14px;padding:24px;margin:22px 0}label{display:block;margin:14px 0 6px;font-weight:600}input{box-sizing:border-box;width:100%;padding:12px;border-radius:8px;border:1px solid #4a5d75;background:#0f1726;color:#fff;font:inherit}button{margin:16px 0 0;border:0;border-radius:8px;background:#4ad7b0;color:#10251e;padding:12px 20px;font:inherit;font-weight:700;cursor:pointer}.muted{color:#99a9bb}.warning{color:#f3cf83}code{overflow-wrap:anywhere;color:#72e3c2;font-size:14px}article{border-top:1px solid #354358;padding:16px 0}.small{font-size:13px}h2{margin-top:0;font-size:20px}</style>
-<header><div class="mark">Y</div><div><h1>YakRelay</h1><span class="muted">Local client · Development preview</span></div></header>
+<header><div class="mark">Y</div><div><h1>YakRelay</h1><span class="muted">Local client · {{.Version}} · Development preview</span> <a style="color:#72e3c2" href="{{.Path}}about">About / release history</a></div></header>
 <p>One client for your local MCP projects. Your server owns the account and reserves each address.</p>
 {{if .Message}}<section class="warning">{{.Message}}</section>{{end}}
 {{if .Logged}}<section><h2>Account: {{.User.Name}}</h2><p>{{.Base}} · Signed in for this session</p><form method="post" action="{{.Path}}logout"><button>Sign out locally</button></form></section>

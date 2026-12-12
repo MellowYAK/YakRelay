@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 
 [assembly: System.Reflection.AssemblyTitle("YakRelay Client")]
 [assembly: System.Reflection.AssemblyProduct("YakRelay")]
-[assembly: System.Reflection.AssemblyVersion("0.1.0.5")]
+[assembly: System.Reflection.AssemblyVersion("0.1.0.7")]
 
 internal sealed class TrayContext : ApplicationContext
 {
@@ -26,11 +26,12 @@ internal sealed class TrayContext : ApplicationContext
     {
         reopen = signal;
         icon = MakeIcon();
-        tray = new NotifyIcon { Icon = icon, Text = "YakRelay Client", Visible = true };
+        tray = new NotifyIcon { Icon = icon, Text = "YakRelay 0.1.0-dev.7", Visible = true };
         var menu = new ContextMenuStrip();
         status = new ToolStripMenuItem("Starting local client") { Enabled = false };
         menu.Items.Add(status);
         menu.Items.Add("Open YakRelay", null, delegate { Open(); });
+        menu.Items.Add("About / release history", null, delegate { Open("about"); });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Stop client and exit", null, delegate { ExitThread(); });
         tray.ContextMenuStrip = menu;
@@ -88,7 +89,7 @@ internal sealed class TrayContext : ApplicationContext
             if (child.HasExited) throw new InvalidOperationException("Local client exited.");
             url = target.AbsoluteUri;
             status.Text = "Local dashboard running";
-            tray.Text = "YakRelay - local dashboard running";
+            tray.Text = "YakRelay 0.1.0-dev.7 - running";
         }
         catch (Exception)
         {
@@ -98,12 +99,12 @@ internal sealed class TrayContext : ApplicationContext
         }
     }
 
-    private void Open()
+    private void Open(string suffix = "")
     {
         if (closing) return;
         if (url == null && (child == null || child.HasExited)) { StopOwned(); Start(); }
         if (url == null) return;
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        try { Process.Start(new ProcessStartInfo(url + suffix) { UseShellExecute = true }); }
         catch { MessageBox.Show("Could not open the default browser.", "YakRelay"); }
     }
 

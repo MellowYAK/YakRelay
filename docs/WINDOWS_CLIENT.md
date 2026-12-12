@@ -1,10 +1,10 @@
-# Windows client — dev.5
+# Windows client — dev.7
 
 Build on Windows x64 with the pinned Go 1.26.12 toolchain and .NET Framework C# compiler. No administrator elevation, no global service, no startup registry change. Build and install as the signed-in desktop user.
 
 ```powershell
 .\scripts\build-client-windows.ps1 -GoExe <absolute-path-to-go.exe>
-.\scripts\install-client-windows.ps1 -PackageDir .\dist\windows-client-0.1.0-dev.5 -Launch
+.\scripts\install-client-windows.ps1 -PackageDir .\dist\windows-client-0.1.0-dev.7 -Launch
 ```
 
 The build produces yakrelay.exe, YakRelayTray.exe, install-client.ps1, VERSION and SHA256SUMS. The installer verifies the manifest, keeps releases under %LOCALAPPDATA%\YakRelayClient\releases\VERSION, and makes YakRelay.lnk on the actual user desktop. Existing unrelated shortcuts are not overwritten. This is a locally built, unsigned preview package; checksum verification is not publisher signature verification. No GitHub release binary is claimed.
@@ -16,3 +16,8 @@ The dashboard uses a random local capability path and strict host/origin checks,
 After closing the tray, an existing browser tab may remain open but the local dashboard no longer responds. To update a running client, stop it from its tray before installing/launching the new release. For full uninstall, close the tray, remove only its owned shortcut and dedicated YakRelayClient installation directory; do not remove YakIndex or other pilot state.
 
 The current preview has no automatically managed FRP or external origin children. The tray's stop action only stops services it actually owns. Actual visual click/menu and post-restart Windows acceptance remain pending; process/HTTP and owned-child shutdown have been verified.
+
+
+## About and browser login
+The dashboard header displays the installed version and links to About / release history. The tray has the same About menu entry. The installer records the first local installation time of each version in installed-at.txt, outside the package checksum manifest; re-running the same installer preserves the timestamp. About embeds CHANGELOG.md from the built source. This is the installed version, not a remote latest-release check. A portable build reports an unavailable installation time rather than guessing.
+The dev.6 browser fix uses same-origin referrer policy for local forms, with a separate nonce-protected sign-in navigation page suppressing external referrers. Null/missing/foreign POST origins remain denied. The isolated Chrome fixture passed on dev.6 and dev.7 with a synthetic identity provider. Actual central sign-in remains pending.

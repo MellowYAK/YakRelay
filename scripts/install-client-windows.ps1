@@ -34,6 +34,7 @@ if(Test-Path -LiteralPath $release){
     try {
         foreach($name in $files){Copy-Item -LiteralPath (Join-Path $PackageDir $name) -Destination (Join-Path $stage $name)}
         Copy-Item -LiteralPath (Join-Path $PackageDir 'SHA256SUMS') -Destination $stage
+        Set-Content -LiteralPath (Join-Path $stage 'installed-at.txt') -Value ([DateTimeOffset]::UtcNow.ToString("o")) -Encoding ASCII
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $release) | Out-Null
         Move-Item -LiteralPath $stage -Destination $release
     }finally{if(Test-Path -LiteralPath $stage){Remove-Item -LiteralPath $stage -Recurse -Force}}

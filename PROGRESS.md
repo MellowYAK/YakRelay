@@ -19,3 +19,6 @@ Dev.4 deployment: exact requested commit installed on VPS; MIKE and YakIndex rou
 Dev.5: installed Windows desktop tray and local browser UI; account/project reservation API and OIDC/PKCE source implemented. Actual Windows process, shortcut and local HTTP smoke passed; Go tests cover mocked OIDC/tenant isolation/UI guards. Live PostgreSQL, Keycloak, central sign-in, persistent token refresh, device enrollment/FRP and public MCP not accepted. Existing dev.4 VPS and pilot untouched.
 
 Dev.5 VPS: exact d55ecea deployed; existing client package verified without reinstall. PostgreSQL/Keycloak not installed:961 MiB total,603-621 MiB available, no swap. Central MIKE/login/project reservation acceptance blocked on capacity; pilot and public 503 preserved. See dev.5 VPS capacity checkpoint in docs/VALIDATION.md.
+
+
+Dev.6/dev.7: corrected browser login form/handoff, kept strict local origin/PKCE controls. Actual isolated Chrome button regression passed on both versions. Dev.7 installed, About HTTP verification of installed version, release history and actual timestamp passed. Prior pilot remained running. Server is still dev.5 at latest reported deployment; central provider/database capacity gate and FRP WSS failure remain. Swap not configured by this work.

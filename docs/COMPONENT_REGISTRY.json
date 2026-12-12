@@ -1,6 +1,6 @@
 {
     "schema_version":  1,
-    "version":  "0.1.0-dev.5",
+    "version":  "0.1.0-dev.7",
     "design_baseline":  "V3 public component IDs; full research retained separately",
     "status":  "BOOTSTRAP",
     "components":  [
@@ -60,7 +60,7 @@
                            "implementation_status":  "PARTIAL",
                            "verification_status":  "BUILD_ONLY_LIVE_DB_NOT_RUN",
                            "deployment_status":  "NOT_DEPLOYED",
-                           "deployment_blocker": "Central live acceptance deferred: VPS961 MiB RAM,603-621 MiB available, no swap; PostgreSQL and Keycloak not installed. See docs/VALIDATION.md dev.5 VPS capacity checkpoint.",
+                           "deployment_blocker":  "Central live acceptance deferred: VPS961 MiB RAM,603-621 MiB available, no swap; PostgreSQL and Keycloak not installed. See docs/VALIDATION.md dev.5 VPS capacity checkpoint.",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
                        {
@@ -397,7 +397,7 @@
                            "implementation_status":  "PARTIAL",
                            "verification_status":  "PARTIAL_MOCK_TESTED",
                            "deployment_status":  "DEVELOPMENT_LOOPBACK_ONLY",
-                           "deployment_blocker": "Central live acceptance deferred: VPS961 MiB RAM,603-621 MiB available, no swap; PostgreSQL and Keycloak not installed. See docs/VALIDATION.md dev.5 VPS capacity checkpoint.",
+                           "deployment_blocker":  "Central live acceptance deferred: VPS961 MiB RAM,603-621 MiB available, no swap; PostgreSQL and Keycloak not installed. See docs/VALIDATION.md dev.5 VPS capacity checkpoint.",
                            "customer_acceptance":  "NOT_ACCEPTED",
                            "actual_symbols":  [
                                                   "cmd/yakrelay-server/main.go:startAddress",
@@ -422,11 +422,15 @@
                                             ],
                            "actual_files":  [
                                                 "desktop/windows/Tray.cs",
+                                                "internal/desktop/about.go",
+                                                "internal/desktop/about_test.go",
                                                 "internal/desktop/desktop.go",
-                                                "internal/desktop/desktop_test.go"
+                                                "internal/desktop/desktop_test.go",
+                                                "releaseinfo.go",
+                                                "tests/desktop-browser-fixture.py"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_WINDOWS_INSTALL_HTTP_TESTED",
+                           "verification_status":  "PARTIAL_WINDOWS_INSTALL_HTTP_AND_SYNTHETIC_BROWSER_TESTED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },

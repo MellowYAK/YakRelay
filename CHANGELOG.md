@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-dev.7 - 2026-12-12
+- Add About and release history to dashboard and Windows tray.
+- Display installed client version and recorded local installation date/time; embed this Git changelog in the binary.
+- Preserve prior version packages; include dev.6 login correction.
+
+## 0.1.0-dev.6 - 2026-12-12
+- Fix same-origin browser form submission while continuing to reject null, missing and foreign origins.
+- Use a nonce-protected navigation page for OIDC login handoff with no external referrer.
+- Real isolated Chrome click test reached a synthetic identity provider with PKCE; dev.6 installed locally. Live Keycloak login remains unverified.
+
 ## 0.1.0-dev.5 - 2026-12-12
 - VPS updated to exact d55ecea with headless liveness and unchanged pilot/HTTPS configuration. Central deployment stopped at the 961 MiB/no-swap capacity gate; live central login and reservation remain NOT_RUN.
 - Windows tray launcher, local browser dashboard, per-user versioned installer and desktop shortcut.
