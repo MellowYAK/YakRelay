@@ -6,6 +6,6 @@ G3 native OAuth, SSE/STDIO, installation, restore, and UI: NOT_RUN.
 G4 hosted service: NOT_RUN; NO_GO.
 Next: dependency lock and isolated two-tenant FRP admission proof. No existing product or production service migration.
 
-OPS-02 partial: Linux source install/update/rollback, separate state/config paths and fixture-tested preservation. Actual systemd, database backup/migration and production installer remain NOT_RUN.
+OPS-02 partial: Linux source install/update/rollback, separate state/config paths and fixture-tested preservation. Linux VPS source installation and systemd lifecycle/crash recovery passed on 2026-12-12. Actual database backup/migration and production installer remain NOT_RUN.
 
-Headless process and CLI lifecycle commands implemented; UI and data-plane connections remain NOT_STARTED. Actual Linux systemd lifecycle and VPS install NOT_RUN; local live headless HTTP checks passed.
+Headless process and CLI lifecycle commands implemented; UI and data-plane connections remain NOT_STARTED. Windows and Linux VPS live headless HTTP checks passed. The VPS uses the existing user unit, a locked non-root account, linger, persistent user journals and loopback-only listening. Health 200 and expected readiness 503; stop/start/restart and recovery after SIGKILL passed. Host reboot NOT_RUN. Live GitHub commit transition/rollback acceptance is pending; isolated update failure/preservation fixture passed again on Linux. No public deployment, active MCP tunnel or parent capability acceptance.
