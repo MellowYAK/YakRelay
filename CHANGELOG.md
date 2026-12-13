@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.22 - 2026-12-13
+- Add an authenticated, exact-route MCP 2026 tool compatibility path inside the existing gateway for approved legacy origins. `server/discover`, `tools/list` and `tools/call` use a short-lived native MCP session over the existing pinned OpenSSH adapter. OAuth identity, project owner, reservation, write scope and native credentials remain separate.
+- ChatGPT's first request was confirmed as standard `server/discover`; YakIndex 8766 returned400 because it supports the older initialize flow. Live ChatGPT tool and call acceptance is pending deployment.
+
 ## 0.1.0-dev.21 - 2026-12-13
 - Expand secret-free MCP method classification to standard request names and a truncated method fingerprint. This keeps arguments, tokens and arbitrary method text out of logs while diagnosing ChatGPT's native 400.
 - Dev.20 confirmed ChatGPT's first authorized JSON-RPC request is outside initialize/tools/list/initialized; the native origin returned400.

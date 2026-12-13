@@ -105,6 +105,11 @@ func New(c Config) (http.Handler, error) {
 			http.Error(w, "route not approved for this reservation", 403)
 			return
 		}
+		if r.Header.Get("Mcp-Protocol-Version") == modernVersion {
+			log.Print("MCP gateway translating approved modern tools request")
+			modernTools(w, r, upstream, route.Path(), c.BridgeToken)
+			return
+		}
 		// No caller-controlled authentication, cookies, forwarded headers or
 		// arbitrary origin headers cross the trust boundary.
 		q := r.Clone(r.Context())

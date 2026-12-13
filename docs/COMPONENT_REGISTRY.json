@@ -1,6 +1,6 @@
 {
     "schema_version":  1,
-    "version":  "0.1.0-dev.21",
+    "version":  "0.1.0-dev.22",
     "design_baseline":  "V3 public component IDs; full research retained separately",
     "status":  "BOOTSTRAP",
     "components":  [
@@ -301,7 +301,8 @@
                                             ],
                            "actual_files":  [
                                                 "internal/management/oidc.go",
-                                                "internal/mcpedge/edge.go"
+                                                "internal/mcpedge/edge.go",
+                                                "internal/mcpedge/modern.go"
                                             ],
                            "implementation_status":  "PARTIAL",
                            "verification_status":  "PARTIAL_PUBLIC_AUTH_REJECTIONS_AND_CHATGPT_LOGIN_VERIFIED",
