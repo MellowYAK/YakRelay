@@ -104,3 +104,6 @@ Dev.32 deployed on Windows and Linux from 7dac31f; Chrome fixture automatic/manu
 
 
 Dev.33: real dev.32 OAuth consent, callback, PKCE and token issuance succeeded. Authenticated public MCP POST returned 502. Direct loopback port 2000 initialize returned 403 without bearer; YakIndex source requires local client bearer. Do not bypass that protection. Add native preflight and bridge/origin diagnostics. User must configure the existing local MCP client credential if missing.
+
+
+Dev.34 cloud source candidate: native OAuth discovery/registration/callback/refresh, fail-closed native preflight and guided application access. Not built, tested, installed or deployed. Existing dev.33 remains active. Reconcile any interrupted local dev.34 edits before pulling; do not overwrite unrelated local changes. Static bearer apps with no discovery (including observed YakIndex 403 without challenge) still require a user-authorized connection key; no generic automatic extraction exists.

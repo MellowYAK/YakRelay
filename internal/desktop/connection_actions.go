@@ -15,6 +15,8 @@ type projectView struct {
 	management.Project
 	Transport transportView
 	LastTest  string
+	NativeState, NativeIssuer string
+	NativeOAuthReady bool
 }
 
 func (s *Session) transportKey(slug string) string { return s.base + "|" + s.user.Slug + "|" + slug }
@@ -110,13 +112,14 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 		return
 	}
 	credentialKey := key + "|" + rev
-	if native != "" {
-		if len(s.nativeCredentials) >= 32 {
-			s.nativeCredentials = map[string]string{}
+	provided:=strings.TrimSpace(native)
+	if strings.HasPrefix(strings.ToLower(provided),"bearer "){provided=strings.TrimSpace(provided[7:])}
+	native=provided
+	if native==""{
+		native=s.nativeCredentials[credentialKey]
+		if a:=s.nativeOAuth[credentialKey];a!=nil{
+			if v,err:=a.get(r.Context());err==nil{native=v}else{delete(s.nativeOAuth,credentialKey);native=""}
 		}
-		s.nativeCredentials[credentialKey] = native
-	} else {
-		native = s.nativeCredentials[credentialKey]
 	}
 	if action == "test" {
 		local := "Local TCP: unavailable"
@@ -177,20 +180,48 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 		return
 	}
 	if p.Connection.Transport == "https" && p.Connection.Approved {
-		// Check the native origin independently of the public tunnel. A successful
-		// tunnel alone is not proof the selected local application accepts MCP.
-		result := probeLocalMCP(r.Context(), p.LocalURL, native)
-		diagnostic.Local("component=desktop event=native_preflight result=" + result)
-		if len(s.tests) >= 128 {
-			s.tests = map[string]string{}
+		var challenge nativeChallenge
+		result := probeLocalMCPChallenge(r.Context(),p.LocalURL,&challenge,native)
+		diagnostic.Local("component=desktop event=native_preflight result="+result)
+		if len(s.tests)>=128{s.tests=map[string]string{}}
+		s.tests[credentialKey]=result
+		if !nativeProbePassed(result){
+			s.transports.stop(key)
+			delete(s.nativeCredentials,credentialKey)
+			delete(s.nativeOAuth,credentialKey)
+			delete(s.nativePlans,credentialKey)
+			if challenge.Status==401||challenge.Status==403{
+				s.nativeStatus[credentialKey]="key_required"
+				ctx,cancel:=context.WithTimeout(r.Context(),14*time.Second)
+				plan,err:=discoverNative(ctx,p.LocalURL,challenge)
+				cancel()
+				if err==nil{
+					s.nativePlans[credentialKey]=plan
+					s.nativeStatus[credentialKey]="oauth_ready"
+					diagnostic.Local("component=native_oauth event=discovery_success")
+					s.page(w,r,"This application requires approval. Select Sign in to application to continue.")
+					return
+				}
+				diagnostic.Local("component=native_oauth event=connection_key_required")
+				s.page(w,r,"This application requires a connection key or denied access. Open its connection settings. No new connection has been opened.")
+				return
+			}
+			s.nativeStatus[credentialKey]="unavailable"
+			s.page(w,r,result+". No new connection has been opened.")
+			return
 		}
-		s.tests[credentialKey] = result
+		s.nativeStatus[credentialKey]="ready"
+		delete(s.nativePlans,credentialKey)
+		if provided!=""{
+			delete(s.nativeOAuth,credentialKey)
+			s.nativeCredentials[credentialKey]=provided
+		}
 
-		if e = s.startReverse(key, p, native, r.PostForm.Get("auto") == "yes", action == "reconnect"); e != nil {
+		if e = s.startReverse(key, p, native, r.PostForm.Get("auto") == "yes", action == "reconnect" || s.transports.view(key).Active); e != nil {
 			s.page(w, r, e.Error())
 			return
 		}
-		s.page(w, r, "HTTPS connection requested. "+result+". ChatGPT authorization is a separate check.")
+		s.page(w, r, "Application verified. Connecting secure tunnel. ChatGPT authorization is a separate step.")
 		return
 	}
 	if !p.Connection.Approved {

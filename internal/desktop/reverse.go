@@ -34,8 +34,10 @@ func (s *Session) startReverse(key string, p management.Project, native string, 
 	}
 	c := transportConfig{Base: base, Account: user, Project: p.Slug, Revision: p.Revision, LocalURL: p.LocalURL}
 	c.dynamic = true
+	var provider func(context.Context)(string,error)
+	if a:=s.nativeOAuth[key+"|"+p.Revision];a!=nil{provider=a.get}
 	c.customRunner = func(ctx context.Context, _ transportConfig, log func(string, string)) error {
-		return reverse.Run(ctx, base, "/api/v1/projects/"+p.Slug+"/tunnel", p.Revision, p.LocalURL, native, client, token, log)
+		return reverse.RunWithNative(ctx, base, "/api/v1/projects/"+p.Slug+"/tunnel", p.Revision, p.LocalURL, native, provider, client, token, log)
 	}
 	return s.transports.start(key, c, auto, func(ctx context.Context) (bool, error) { _, e := token(ctx); return e == nil, e })
 }

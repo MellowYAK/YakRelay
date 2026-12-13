@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.34 (source candidate; not built or deployed)
+- Discover application OAuth through MCP resource and issuer metadata, with public client registration, browser approval, PKCE and local token refresh.
+- Block new HTTPS tunnel on failed native MCP preflight; reveal connection key only when needed. No application-specific source or secret-file discovery.
+
 ## 0.1.0-dev.33
 - Report native MCP authentication denial separately from public OAuth; log native response status and bridge stages without credentials.
 - Native MCP preflight on HTTPS connect/reconnect with clear guidance for protected applications.

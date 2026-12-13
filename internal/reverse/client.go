@@ -20,6 +20,10 @@ import (
 // Run connects over HTTPS/WSS with an existing desktop account token.
 // The native credential remains on this device and is never sent to relay.
 func Run(ctx context.Context, base, path, revision, local, native string, client *http.Client, token func(context.Context) (string, error), log func(string, string)) error {
+	return RunWithNative(ctx,base,path,revision,local,native,nil,client,token,log)
+}
+
+func RunWithNative(ctx context.Context, base,path,revision,local,native string, provider func(context.Context)(string,error), client *http.Client,token func(context.Context)(string,error),log func(string,string))error{
 	o, e := origin.Parse(local)
 	if e != nil || o.URL != local || !strings.HasPrefix(local, "http://") {
 		return errors.New("unsupported local endpoint")
@@ -98,7 +102,7 @@ func Run(ctx context.Context, base, path, revision, local, native string, client
 			mu.Unlock()
 			go func(f frame) {
 				start := time.Now()
-				diagnostic.Local(fmt.Sprintf("component=reverse_client stream=%d event=origin_request_start method=%s native_bearer_configured=%t", f.ID, f.Method, native != ""))
+				diagnostic.Local(fmt.Sprintf("component=reverse_client stream=%d event=origin_request_start method=%s native_bearer_configured=%t", f.ID, f.Method, native != "" || provider != nil))
 				defer func() {
 					diagnostic.Local(fmt.Sprintf("component=reverse_client stream=%d event=origin_request_end duration_ms=%d", f.ID, time.Since(start).Milliseconds()))
 				}()
@@ -110,9 +114,17 @@ func Run(ctx context.Context, base, path, revision, local, native string, client
 					return
 				}
 				req.Header = headers(f.Header, false)
-				if native != "" {
-					req.Header.Set("Authorization", "Bearer "+native)
+				credential:=native
+				if provider!=nil{
+					var err error
+					credential,err=provider(qctx)
+					if err!=nil||credential==""||len(credential)>8192||strings.ContainsAny(credential,"\r\n"){
+						diagnostic.Local(fmt.Sprintf("component=reverse_client stream=%d event=native_authorization_unavailable",f.ID))
+						if send(frame{Kind:"head",Code:403,Header:http.Header{"Content-Type":{"text/plain"}}}){send(frame{Kind:"data",Body:[]byte("Local application authorization expired. Reconnect in YakRelay.")});send(frame{Kind:"end"})}
+						return
+					}
 				}
+				if credential!=""{req.Header.Set("Authorization","Bearer "+credential)}
 				res, e := localClient.Do(req)
 				if e != nil {
 					reason := "transport_failed"

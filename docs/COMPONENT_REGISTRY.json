@@ -1,670 +1,647 @@
 {
-    "schema_version":  1,
-    "version":  "0.1.0-dev.33",
-    "design_baseline":  "V3 public component IDs; full research retained separately",
-    "status":  "BOOTSTRAP",
-    "components":  [
-                       {
-                           "component_id":  "MAP-01",
-                           "name":  "Inventory and component map",
-                           "phase":  "P0",
-                           "dependencies":  [
-
-                                            ],
-                           "actual_files":  [
-                                                "AGENTS.md",
-                                                "docs/COMPONENT_REGISTRY.json",
-                                                "VERSION",
-                                                "internal/buildinfo/version.go"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "OPS-01",
-                           "name":  "Dependency lock and SBOM",
-                           "phase":  "P0",
-                           "dependencies":  [
-                                                "MAP-01"
-                                            ],
-                           "actual_files":  [
-                                                "go.mod",
-                                                "build/locks/go.json",
-                                                "build/locks/go-linux-amd64.json"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_TOOLCHAIN_HASH_VERIFIED_WINDOWS_LINUX",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED",
-                           "versions":  {
-                                            "go":  "1.26.12"
-                                        },
-                           "verification_evidence":  [
-                                                         "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
-                                                     ]
-                       },
-                       {
-                           "component_id":  "DB-01",
-                           "name":  "Persistence",
-                           "phase":  "P1",
-                           "dependencies":  [
-                                                "OPS-01"
-                                            ],
-                           "actual_files":  [
-                                                "go.mod",
-                                                "go.sum",
-                                                "internal/management/db.go",
-                                                "internal/management/db_edit.go",
-                                                "internal/management/db_edit_integration_test.go"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_LIVE_POSTGRES_CRUD_VERIFIED",
-                           "deployment_status":  "PRIVATE_ALLOWLISTED_DEVELOPMENT",
-                           "deployment_blocker":  "Full transport lifecycle and MCP OAuth acceptance remain pending.",
-                           "deployment_evidence":  "docs/VALIDATION.md#dev12-live-project-management-deployment-2026-12-13",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "ID-01",
-                           "name":  "Identity provider",
-                           "phase":  "P1",
-                           "dependencies":  [
-                                                "DB-01"
-                                            ],
-                           "actual_files":  [
-                                                "internal/desktop/desktop.go",
-                                                "internal/management/api_test.go",
-                                                "internal/management/oidc.go"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_REAL_PKCE_TESTED",
-                           "deployment_status":  "PRIVATE_ALLOWLISTED_DEVELOPMENT",
-                           "deployment_evidence":  "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "TEN-01",
-                           "name":  "Tenant and membership",
-                           "phase":  "P1",
-                           "dependencies":  [
-                                                "DB-01",
-                                                "ID-01"
-                                            ],
-                           "actual_files":  [
-                                                "cmd/yakrelay-server/pilot.go",
-                                                "internal/management/api.go",
-                                                "internal/management/api_test.go",
-                                                "internal/management/db.go",
-                                                "internal/pilot/pilot_test.go",
-                                                "internal/pilot/registry.go"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_MOCK_TESTED",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "DEV-01",
-                           "name":  "Device enrollment",
-                           "phase":  "P1",
-                           "dependencies":  [
-                                                "TEN-01"
-                                            ],
-                           "actual_files":  [
-
-                                            ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "END-01",
-                           "name":  "Endpoint registry",
-                           "phase":  "P1",
-                           "dependencies":  [
-                                                "DEV-01"
-                                            ],
-                           "actual_files":  [
-                                                "internal/management/api.go",
-                                                "internal/management/db.go",
-                                                "internal/management/edit.go",
-                                                "internal/management/edit_test.go",
-                                                "internal/mcpedge/edge.go",
-                                                "internal/pilot/pilot_test.go",
-                                                "internal/pilot/registry.go"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_LIVE_POSTGRES_CRUD_VERIFIED",
-                           "deployment_status":  "PRIVATE_DEVELOPMENT",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "SEC-01",
-                           "name":  "Policy and grants",
-                           "phase":  "P1",
-                           "dependencies":  [
-                                                "END-01"
-                                            ],
-                           "actual_files":  [
-
-                                            ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "TUN-01",
-                           "name":  "FRP transport",
-                           "phase":  "P1",
-                           "dependencies":  [
-                                                "OPS-01"
-                                            ],
-                           "actual_files":  [
-                                                "build/locks/frp.json",
-                                                "docs/CONNECTION_LIFECYCLE.md",
-                                                "internal/desktop/reverse.go",
-                                                "internal/desktop/transport.go",
-                                                "internal/management/reverse.go",
-                                                "internal/pilot/frp.go",
-                                                "internal/pilot/frp_test.go",
-                                                "internal/pilot/managed_frp.go",
-                                                "internal/pilot/managed_frp_test.go",
-                                                "internal/reverse/client.go",
-                                                "internal/reverse/protocol.go",
-                                                "internal/reverse/reverse_test.go"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_CONNECTION_LIFECYCLE_FIXTURE_TESTED_LIVE_PENDING",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "deployment_evidence":  "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
-                           "deployment_blocker":  "Windows Defender PUA:Win32/FRProxy (335323); actual Windows managed FRP and ChatGPT acceptance NOT_RUN. See docs/VALIDATION.md dev.8 checkpoint.",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "TUN-02",
-                           "name":  "FRP server hooks",
-                           "phase":  "P2",
-                           "dependencies":  [
-                                                "TUN-01",
-                                                "SEC-01"
-                                            ],
-                           "actual_files":  [
-                                                "cmd/yakrelay-server/admission.go",
-                                                "internal/admission/admission.go",
-                                                "internal/admission/admission_test.go"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_PUBLIC_AUTH_REJECTIONS_AND_CHATGPT_LOGIN_VERIFIED",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "TLS-01",
-                           "name":  "Public TLS",
-                           "phase":  "P2",
-                           "dependencies":  [
-                                                "OPS-01"
-                                            ],
-                           "actual_files":  [
-
-                                            ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "CLI-01",
-                           "name":  "Local agent lifecycle",
-                           "phase":  "P2",
-                           "dependencies":  [
-                                                "TUN-02"
-                                            ],
-                           "actual_files":  [
-
-                                            ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "ssh_pilot_evidence":  "docs/VALIDATION.md: dev.11 restricted OpenSSH operational checkpoint; actual foreground MCP passed, OAuth/GUI/clean-machine incomplete",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "CLI-02",
-                           "name":  "Local connector and endpoint identity",
-                           "phase":  "P2",
-                           "dependencies":  [
-                                                "CLI-01",
-                                                "END-01"
-                                            ],
-                           "actual_files":  [
-                                                "cmd/yakrelay/pilot.go",
-                                                "docs/WINDOWS_SETUP.md",
-                                                "internal/desktop/transport.go",
-                                                "internal/desktop/transport_windows.go",
-                                                "internal/desktop/transport_windows_test.go",
-                                                "internal/origin/origin.go",
-                                                "internal/origin/origin_test.go",
-                                                "internal/pilot/edge.go",
-                                                "internal/pilot/managed_frp.go",
-                                                "scripts/start-ssh-pilot.ps1"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_CONNECTION_LIFECYCLE_FIXTURE_TESTED_LIVE_PENDING",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "CLI-03",
-                           "name":  "Credential vault",
-                           "phase":  "P2",
-                           "dependencies":  [
-                                                "DEV-01"
-                                            ],
-                           "actual_files":  [
-
-                                            ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "EDGE-01",
-                           "name":  "Public MCP router",
-                           "phase":  "P2",
-                           "dependencies":  [
-                                                "TLS-01",
-                                                "TUN-02",
-                                                "CLI-02"
-                                            ],
-                           "actual_files":  [
-                                                "cmd/yakrelay-server/main.go",
-                                                "cmd/yakrelay-server/mcpedge.go",
-                                                "docs/PROJECT_MANAGEMENT.md",
-                                                "internal/mcpedge/edge.go",
-                                                "internal/mcpedge/edge_test.go",
-                                                "internal/pilot/edge.go",
-                                                "internal/pilot/pilot_test.go"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_CRUD_FIXTURE_TESTED_LIVE_MIGRATION_PENDING",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "AUTH-01",
-                           "name":  "Managed MCP OAuth",
-                           "phase":  "P3",
-                           "dependencies":  [
-                                                "SEC-01",
-                                                "EDGE-01"
-                                            ],
-                           "actual_files":  [
-                                                "internal/management/oidc.go",
-                                                "internal/mcpedge/edge.go",
-                                                "internal/mcpedge/modern.go"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_PUBLIC_AUTH_REJECTIONS_AND_CHATGPT_LOGIN_VERIFIED",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "AUTH-02",
-                           "name":  "Native origin OAuth",
-                           "phase":  "P4",
-                           "dependencies":  [
-                                                "AUTH-01"
-                                            ],
-                           "actual_files":  [
-
-                                            ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "REV-01",
-                           "name":  "Revocation and active streams",
-                           "phase":  "P3",
-                           "dependencies":  [
-                                                "AUTH-01",
-                                                "TUN-02"
-                                            ],
-                           "actual_files":  [
-
-                                            ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "MCP-01",
-                           "name":  "Transport compatibility",
-                           "phase":  "P3",
-                           "dependencies":  [
-                                                "AUTH-01",
-                                                "REV-01"
-                                            ],
-                           "actual_files":  [
-                                                "internal/pilot/edge.go",
-                                                "internal/pilot/pilot_test.go"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_LOOPBACK_PILOT_TESTED",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "HEALTH-01",
-                           "name":  "Three-plane health",
-                           "phase":  "P3",
-                           "dependencies":  [
-                                                "EDGE-01",
-                                                "CLI-01"
-                                            ],
-                           "actual_files":  [
-                                                "cmd/yakrelay-server/main.go",
-                                                "cmd/yakrelay-server/main_test.go"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_LINUX_VPS_HEADLESS_TESTED",
-                           "deployment_status":  "DEVELOPMENT_LOOPBACK_ONLY",
-                           "customer_acceptance":  "NOT_ACCEPTED",
-                           "actual_symbols":  [
-                                                  "cmd/yakrelay-server/main.go:handler",
-                                                  "cmd/yakrelay-server/main.go:localListen"
-                                              ],
-                           "versions":  {
-                                            "product":  "0.1.0-dev.5",
-                                            "go":  "1.26.12"
-                                        },
-                           "verification_evidence":  [
-                                                         "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
-                                                     ],
-                           "verification_scope":  "Development loopback liveness 200, expected readiness 503 and missing MCP route 404 only; no tunnel/origin/public health acceptance."
-                       },
-                       {
-                           "component_id":  "AUD-01",
-                           "name":  "Audit and quota",
-                           "phase":  "P3",
-                           "dependencies":  [
-                                                "SEC-01",
-                                                "EDGE-01"
-                                            ],
-                           "actual_files":  [
-
-                                            ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "API-01",
-                           "name":  "Management API and CLI",
-                           "phase":  "P4",
-                           "dependencies":  [
-                                                "REV-01",
-                                                "HEALTH-01",
-                                                "AUD-01"
-                                            ],
-                           "actual_files":  [
-                                                "cmd/yakrelay/main.go",
-                                                "cmd/yakrelay/main_test.go",
-                                                "cmd/yakrelay/pilot.go",
-                                                "cmd/yakrelay-server/main.go",
-                                                "cmd/yakrelay-server/main_test.go",
-                                                "cmd/yakrelay-server/management.go",
-                                                "cmd/yakrelay-server/pilot.go",
-                                                "internal/management/api.go",
-                                                "internal/management/connection.go",
-                                                "internal/management/connection_test.go",
-                                                "internal/management/edit.go",
-                                                "internal/management/edit_test.go",
-                                                "internal/management/public_oauth.go",
-                                                "internal/management/public_oauth_db.go",
-                                                "internal/management/public_oauth_flow.go",
-                                                "internal/management/public_oauth_test.go",
-                                                "internal/management/public_oauth_tokens.go",
-                                                "scripts/serverctl.sh"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_CONNECTION_LIFECYCLE_FIXTURE_TESTED_LIVE_PENDING",
-                           "deployment_status":  "PRIVATE_ALLOWLISTED_DEVELOPMENT",
-                           "deployment_blocker":  "Full transport lifecycle and MCP OAuth acceptance remain pending.",
-                           "deployment_evidence":  "docs/VALIDATION.md#dev12-live-project-management-deployment-2026-12-13",
-                           "customer_acceptance":  "NOT_ACCEPTED",
-                           "actual_symbols":  [
-                                                  "cmd/yakrelay-server/main.go:startAddress",
-                                                  "cmd/yakrelay-server/main.go:run",
-                                                  "scripts/serverctl.sh:usage"
-                                              ],
-                           "versions":  {
-                                            "product":  "0.1.0-dev.7",
-                                            "go":  "1.26.12"
-                                        },
-                           "verification_evidence":  [
-                                                         "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
-                                                     ],
-                           "verification_scope":  "Headless process and development service management only; connections exit 3, writable settings unavailable."
-                       },
-                       {
-                           "component_id":  "UI-01",
-                           "name":  "Shared web dashboard",
-                           "phase":  "P4",
-                           "dependencies":  [
-                                                "API-01"
-                                            ],
-                           "actual_files":  [
-                                                "desktop/windows/TransportCheck.cs",
-                                                "desktop/windows/Tray.cs",
-                                                "internal/desktop/about.go",
-                                                "internal/desktop/about_test.go",
-                                                "internal/desktop/connection_actions.go",
-                                                "internal/desktop/connection_actions_test.go",
-                                                "internal/desktop/desktop.go",
-                                                "internal/desktop/desktop_test.go",
-                                                "internal/desktop/local_probe.go",
-                                                "internal/desktop/local_probe_test.go",
-                                                "internal/desktop/projects.go",
-                                                "internal/desktop/projects_test.go",
-                                                "releaseinfo.go",
-                                                "tests/desktop-browser-fixture.py"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_CONNECTION_LIFECYCLE_FIXTURE_TESTED_LIVE_PENDING",
-                           "deployment_status":  "PRIVATE_DEVELOPMENT",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "UI-02",
-                           "name":  "Local GUI",
-                           "phase":  "P4",
-                           "dependencies":  [
-                                                "API-01",
-                                                "CLI-03"
-                                            ],
-                           "actual_files":  [
-
-                                            ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "STDIO-01",
-                           "name":  "Generic STDIO bridge",
-                           "phase":  "P4",
-                           "dependencies":  [
-                                                "MCP-01",
-                                                "CLI-01",
-                                                "CLI-03"
-                                            ],
-                           "actual_files":  [
-
-                                            ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "OPS-02",
-                           "name":  "Self-host deployment",
-                           "phase":  "P4",
-                           "dependencies":  [
-                                                "UI-01",
-                                                "UI-02",
-                                                "MCP-01",
-                                                "AUTH-02",
-                                                "STDIO-01"
-                                            ],
-                           "actual_files":  [
-                                                "scripts/serverctl.sh",
-                                                "deploy/systemd/yakrelay-dev.service",
-                                                "docs/LINUX_SERVER_UPDATE.md",
-                                                "tests/server-update-fixture.sh"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_LINUX_VPS_HEADLESS_TESTED",
-                           "deployment_status":  "DEVELOPMENT_LOOPBACK_ONLY",
-                           "deployment_evidence":  "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
-                           "customer_acceptance":  "NOT_ACCEPTED",
-                           "actual_symbols":  [
-                                                  "scripts/serverctl.sh:verify_release",
-                                                  "scripts/serverctl.sh:restart_and_check",
-                                                  "scripts/serverctl.sh:get_pointer",
-                                                  "scripts/serverctl.sh:set_pointer",
-                                                  "deploy/systemd/yakrelay-dev.service:ExecStart"
-                                              ],
-                           "versions":  {
-                                            "product":  "0.1.0-dev.7",
-                                            "go":  "1.26.12"
-                                        },
-                           "verification_evidence":  [
-                                                         "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
-                                                     ],
-                           "verification_scope":  "Non-root development install, systemd lifecycle/crash recovery and user journal; live GitHub commit update/rollback/re-update/no-op and automatic startup-failure recovery with unchanged synthetic config/state hashes; isolated broken-build fixture; no host reboot, version-number upgrade or real database recovery."
-                       },
-                       {
-                           "component_id":  "OPS-03",
-                           "name":  "Client packages and updates",
-                           "phase":  "P4",
-                           "dependencies":  [
-                                                "UI-02",
-                                                "CLI-03",
-                                                "STDIO-01"
-                                            ],
-                           "actual_files":  [
-                                                "docs/WINDOWS_SETUP.md",
-                                                "docs/WINDOWS_TRANSPORT_SECURITY.md",
-                                                "scripts/build-client-windows.ps1",
-                                                "scripts/check-windows-transport-security.ps1",
-                                                "scripts/install-client-windows.ps1",
-                                                "scripts/Install-YakRelay.cmd",
-                                                "scripts/prepare-windows-openssh.ps1"
-                                            ],
-                           "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_READONLY_DEFENDER_DIAGNOSTIC_TESTED",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "MIG-01",
-                           "name":  "Legacy product migration",
-                           "phase":  "P5",
-                           "dependencies":  [
-                                                "OPS-02",
-                                                "OPS-03",
-                                                "AUTH-02"
-                                            ],
-                           "actual_files":  [
-
-                                            ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "CLOUD-01",
-                           "name":  "Hosted registration and abuse ops",
-                           "phase":  "P5",
-                           "dependencies":  [
-                                                "OPS-02",
-                                                "AUD-01",
-                                                "MIG-01"
-                                            ],
-                           "actual_files":  [
-
-                                            ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "BILL-01",
-                           "name":  "Optional billing",
-                           "phase":  "P6",
-                           "dependencies":  [
-                                                "CLOUD-01"
-                                            ],
-                           "actual_files":  [
-
-                                            ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       },
-                       {
-                           "component_id":  "SCALE-01",
-                           "name":  "Scale and HA",
-                           "phase":  "P6",
-                           "dependencies":  [
-                                                "CLOUD-01"
-                                            ],
-                           "actual_files":  [
-
-                                            ],
-                           "implementation_status":  "NOT_STARTED",
-                           "verification_status":  "NOT_RUN",
-                           "deployment_status":  "NOT_DEPLOYED",
-                           "customer_acceptance":  "NOT_ACCEPTED"
-                       }
-                   ],
-    "gates":  [
-                  {
-                      "id":  "G0",
-                      "status":  "OPEN"
-                  },
-                  {
-                      "id":  "G1",
-                      "status":  "OPEN"
-                  },
-                  {
-                      "id":  "G2",
-                      "status":  "OPEN"
-                  },
-                  {
-                      "id":  "G3",
-                      "status":  "OPEN"
-                  },
-                  {
-                      "id":  "G4",
-                      "status":  "OPEN"
-                  }
-              ],
-    "evidence":  "docs/VALIDATION.md",
-    "note":  "Partial components are bootstrap only. All full V3 acceptance gates remain open."
+  "schema_version": 1,
+  "version": "0.1.0-dev.34",
+  "design_baseline": "V3 public component IDs; full research retained separately",
+  "status": "BOOTSTRAP",
+  "components": [
+    {
+      "component_id": "MAP-01",
+      "name": "Inventory and component map",
+      "phase": "P0",
+      "dependencies": [],
+      "actual_files": [
+        "AGENTS.md",
+        "docs/COMPONENT_REGISTRY.json",
+        "VERSION",
+        "internal/buildinfo/version.go"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "NOT_RUN",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "OPS-01",
+      "name": "Dependency lock and SBOM",
+      "phase": "P0",
+      "dependencies": [
+        "MAP-01"
+      ],
+      "actual_files": [
+        "go.mod",
+        "build/locks/go.json",
+        "build/locks/go-linux-amd64.json"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_TOOLCHAIN_HASH_VERIFIED_WINDOWS_LINUX",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED",
+      "versions": {
+        "go": "1.26.12"
+      },
+      "verification_evidence": [
+        "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
+      ]
+    },
+    {
+      "component_id": "DB-01",
+      "name": "Persistence",
+      "phase": "P1",
+      "dependencies": [
+        "OPS-01"
+      ],
+      "actual_files": [
+        "go.mod",
+        "go.sum",
+        "internal/management/db.go",
+        "internal/management/db_edit.go",
+        "internal/management/db_edit_integration_test.go"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_LIVE_POSTGRES_CRUD_VERIFIED",
+      "deployment_status": "PRIVATE_ALLOWLISTED_DEVELOPMENT",
+      "deployment_blocker": "Full transport lifecycle and MCP OAuth acceptance remain pending.",
+      "deployment_evidence": "docs/VALIDATION.md#dev12-live-project-management-deployment-2026-12-13",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "ID-01",
+      "name": "Identity provider",
+      "phase": "P1",
+      "dependencies": [
+        "DB-01"
+      ],
+      "actual_files": [
+        "internal/desktop/desktop.go",
+        "internal/management/api_test.go",
+        "internal/management/oidc.go"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_REAL_PKCE_TESTED",
+      "deployment_status": "PRIVATE_ALLOWLISTED_DEVELOPMENT",
+      "deployment_evidence": "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "TEN-01",
+      "name": "Tenant and membership",
+      "phase": "P1",
+      "dependencies": [
+        "DB-01",
+        "ID-01"
+      ],
+      "actual_files": [
+        "cmd/yakrelay-server/pilot.go",
+        "internal/management/api.go",
+        "internal/management/api_test.go",
+        "internal/management/db.go",
+        "internal/pilot/pilot_test.go",
+        "internal/pilot/registry.go"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_MOCK_TESTED",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "DEV-01",
+      "name": "Device enrollment",
+      "phase": "P1",
+      "dependencies": [
+        "TEN-01"
+      ],
+      "actual_files": [],
+      "implementation_status": "NOT_STARTED",
+      "verification_status": "NOT_RUN",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "END-01",
+      "name": "Endpoint registry",
+      "phase": "P1",
+      "dependencies": [
+        "DEV-01"
+      ],
+      "actual_files": [
+        "internal/management/api.go",
+        "internal/management/db.go",
+        "internal/management/edit.go",
+        "internal/management/edit_test.go",
+        "internal/mcpedge/edge.go",
+        "internal/pilot/pilot_test.go",
+        "internal/pilot/registry.go"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_LIVE_POSTGRES_CRUD_VERIFIED",
+      "deployment_status": "PRIVATE_DEVELOPMENT",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "SEC-01",
+      "name": "Policy and grants",
+      "phase": "P1",
+      "dependencies": [
+        "END-01"
+      ],
+      "actual_files": [],
+      "implementation_status": "NOT_STARTED",
+      "verification_status": "NOT_RUN",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "TUN-01",
+      "name": "FRP transport",
+      "phase": "P1",
+      "dependencies": [
+        "OPS-01"
+      ],
+      "actual_files": [
+        "build/locks/frp.json",
+        "docs/CONNECTION_LIFECYCLE.md",
+        "internal/desktop/reverse.go",
+        "internal/desktop/transport.go",
+        "internal/management/reverse.go",
+        "internal/pilot/frp.go",
+        "internal/pilot/frp_test.go",
+        "internal/pilot/managed_frp.go",
+        "internal/pilot/managed_frp_test.go",
+        "internal/reverse/client.go",
+        "internal/reverse/protocol.go",
+        "internal/reverse/reverse_test.go"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_CONNECTION_LIFECYCLE_FIXTURE_TESTED_LIVE_PENDING",
+      "deployment_status": "NOT_DEPLOYED",
+      "deployment_evidence": "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
+      "deployment_blocker": "Windows Defender PUA:Win32/FRProxy (335323); actual Windows managed FRP and ChatGPT acceptance NOT_RUN. See docs/VALIDATION.md dev.8 checkpoint.",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "TUN-02",
+      "name": "FRP server hooks",
+      "phase": "P2",
+      "dependencies": [
+        "TUN-01",
+        "SEC-01"
+      ],
+      "actual_files": [
+        "cmd/yakrelay-server/admission.go",
+        "internal/admission/admission.go",
+        "internal/admission/admission_test.go"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_PUBLIC_AUTH_REJECTIONS_AND_CHATGPT_LOGIN_VERIFIED",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "TLS-01",
+      "name": "Public TLS",
+      "phase": "P2",
+      "dependencies": [
+        "OPS-01"
+      ],
+      "actual_files": [],
+      "implementation_status": "NOT_STARTED",
+      "verification_status": "NOT_RUN",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "CLI-01",
+      "name": "Local agent lifecycle",
+      "phase": "P2",
+      "dependencies": [
+        "TUN-02"
+      ],
+      "actual_files": [],
+      "implementation_status": "NOT_STARTED",
+      "verification_status": "NOT_RUN",
+      "deployment_status": "NOT_DEPLOYED",
+      "ssh_pilot_evidence": "docs/VALIDATION.md: dev.11 restricted OpenSSH operational checkpoint; actual foreground MCP passed, OAuth/GUI/clean-machine incomplete",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "CLI-02",
+      "name": "Local connector and endpoint identity",
+      "phase": "P2",
+      "dependencies": [
+        "CLI-01",
+        "END-01"
+      ],
+      "actual_files": [
+        "cmd/yakrelay/pilot.go",
+        "docs/WINDOWS_SETUP.md",
+        "internal/desktop/transport.go",
+        "internal/desktop/transport_windows.go",
+        "internal/desktop/transport_windows_test.go",
+        "internal/origin/origin.go",
+        "internal/origin/origin_test.go",
+        "internal/pilot/edge.go",
+        "internal/pilot/managed_frp.go",
+        "scripts/start-ssh-pilot.ps1"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_CONNECTION_LIFECYCLE_FIXTURE_TESTED_LIVE_PENDING",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "CLI-03",
+      "name": "Credential vault",
+      "phase": "P2",
+      "dependencies": [
+        "DEV-01"
+      ],
+      "actual_files": [],
+      "implementation_status": "NOT_STARTED",
+      "verification_status": "NOT_RUN",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "EDGE-01",
+      "name": "Public MCP router",
+      "phase": "P2",
+      "dependencies": [
+        "TLS-01",
+        "TUN-02",
+        "CLI-02"
+      ],
+      "actual_files": [
+        "cmd/yakrelay-server/main.go",
+        "cmd/yakrelay-server/mcpedge.go",
+        "docs/PROJECT_MANAGEMENT.md",
+        "internal/mcpedge/edge.go",
+        "internal/mcpedge/edge_test.go",
+        "internal/pilot/edge.go",
+        "internal/pilot/pilot_test.go"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_CRUD_FIXTURE_TESTED_LIVE_MIGRATION_PENDING",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "AUTH-01",
+      "name": "Managed MCP OAuth",
+      "phase": "P3",
+      "dependencies": [
+        "SEC-01",
+        "EDGE-01"
+      ],
+      "actual_files": [
+        "internal/management/oidc.go",
+        "internal/mcpedge/edge.go",
+        "internal/mcpedge/modern.go"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_PUBLIC_AUTH_REJECTIONS_AND_CHATGPT_LOGIN_VERIFIED",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "AUTH-02",
+      "name": "Native origin OAuth",
+      "phase": "P4",
+      "dependencies": [
+        "AUTH-01"
+      ],
+      "actual_files": [
+        "internal/desktop/native_oauth.go",
+        "internal/desktop/native_setup.go",
+        "internal/desktop/local_probe.go",
+        "internal/desktop/connection_actions.go",
+        "internal/desktop/reverse.go",
+        "internal/reverse/client.go"
+      ],
+      "implementation_status": "PARTIAL_SOURCE_CANDIDATE",
+      "verification_status": "NOT_RUN",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "REV-01",
+      "name": "Revocation and active streams",
+      "phase": "P3",
+      "dependencies": [
+        "AUTH-01",
+        "TUN-02"
+      ],
+      "actual_files": [],
+      "implementation_status": "NOT_STARTED",
+      "verification_status": "NOT_RUN",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "MCP-01",
+      "name": "Transport compatibility",
+      "phase": "P3",
+      "dependencies": [
+        "AUTH-01",
+        "REV-01"
+      ],
+      "actual_files": [
+        "internal/pilot/edge.go",
+        "internal/pilot/pilot_test.go"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_LOOPBACK_PILOT_TESTED",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "HEALTH-01",
+      "name": "Three-plane health",
+      "phase": "P3",
+      "dependencies": [
+        "EDGE-01",
+        "CLI-01"
+      ],
+      "actual_files": [
+        "cmd/yakrelay-server/main.go",
+        "cmd/yakrelay-server/main_test.go"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_LINUX_VPS_HEADLESS_TESTED",
+      "deployment_status": "DEVELOPMENT_LOOPBACK_ONLY",
+      "customer_acceptance": "NOT_ACCEPTED",
+      "actual_symbols": [
+        "cmd/yakrelay-server/main.go:handler",
+        "cmd/yakrelay-server/main.go:localListen"
+      ],
+      "versions": {
+        "product": "0.1.0-dev.5",
+        "go": "1.26.12"
+      },
+      "verification_evidence": [
+        "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
+      ],
+      "verification_scope": "Development loopback liveness 200, expected readiness 503 and missing MCP route 404 only; no tunnel/origin/public health acceptance."
+    },
+    {
+      "component_id": "AUD-01",
+      "name": "Audit and quota",
+      "phase": "P3",
+      "dependencies": [
+        "SEC-01",
+        "EDGE-01"
+      ],
+      "actual_files": [],
+      "implementation_status": "NOT_STARTED",
+      "verification_status": "NOT_RUN",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "API-01",
+      "name": "Management API and CLI",
+      "phase": "P4",
+      "dependencies": [
+        "REV-01",
+        "HEALTH-01",
+        "AUD-01"
+      ],
+      "actual_files": [
+        "cmd/yakrelay/main.go",
+        "cmd/yakrelay/main_test.go",
+        "cmd/yakrelay/pilot.go",
+        "cmd/yakrelay-server/main.go",
+        "cmd/yakrelay-server/main_test.go",
+        "cmd/yakrelay-server/management.go",
+        "cmd/yakrelay-server/pilot.go",
+        "internal/management/api.go",
+        "internal/management/connection.go",
+        "internal/management/connection_test.go",
+        "internal/management/edit.go",
+        "internal/management/edit_test.go",
+        "internal/management/public_oauth.go",
+        "internal/management/public_oauth_db.go",
+        "internal/management/public_oauth_flow.go",
+        "internal/management/public_oauth_test.go",
+        "internal/management/public_oauth_tokens.go",
+        "scripts/serverctl.sh"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_CONNECTION_LIFECYCLE_FIXTURE_TESTED_LIVE_PENDING",
+      "deployment_status": "PRIVATE_ALLOWLISTED_DEVELOPMENT",
+      "deployment_blocker": "Full transport lifecycle and MCP OAuth acceptance remain pending.",
+      "deployment_evidence": "docs/VALIDATION.md#dev12-live-project-management-deployment-2026-12-13",
+      "customer_acceptance": "NOT_ACCEPTED",
+      "actual_symbols": [
+        "cmd/yakrelay-server/main.go:startAddress",
+        "cmd/yakrelay-server/main.go:run",
+        "scripts/serverctl.sh:usage"
+      ],
+      "versions": {
+        "product": "0.1.0-dev.7",
+        "go": "1.26.12"
+      },
+      "verification_evidence": [
+        "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
+      ],
+      "verification_scope": "Headless process and development service management only; connections exit 3, writable settings unavailable."
+    },
+    {
+      "component_id": "UI-01",
+      "name": "Shared web dashboard",
+      "phase": "P4",
+      "dependencies": [
+        "API-01"
+      ],
+      "actual_files": [
+        "desktop/windows/TransportCheck.cs",
+        "desktop/windows/Tray.cs",
+        "internal/desktop/about.go",
+        "internal/desktop/about_test.go",
+        "internal/desktop/connection_actions.go",
+        "internal/desktop/connection_actions_test.go",
+        "internal/desktop/desktop.go",
+        "internal/desktop/desktop_test.go",
+        "internal/desktop/local_probe.go",
+        "internal/desktop/local_probe_test.go",
+        "internal/desktop/projects.go",
+        "internal/desktop/projects_test.go",
+        "releaseinfo.go",
+        "tests/desktop-browser-fixture.py"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_CONNECTION_LIFECYCLE_FIXTURE_TESTED_LIVE_PENDING",
+      "deployment_status": "PRIVATE_DEVELOPMENT",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "UI-02",
+      "name": "Local GUI",
+      "phase": "P4",
+      "dependencies": [
+        "API-01",
+        "CLI-03"
+      ],
+      "actual_files": [],
+      "implementation_status": "NOT_STARTED",
+      "verification_status": "NOT_RUN",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "STDIO-01",
+      "name": "Generic STDIO bridge",
+      "phase": "P4",
+      "dependencies": [
+        "MCP-01",
+        "CLI-01",
+        "CLI-03"
+      ],
+      "actual_files": [],
+      "implementation_status": "NOT_STARTED",
+      "verification_status": "NOT_RUN",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "OPS-02",
+      "name": "Self-host deployment",
+      "phase": "P4",
+      "dependencies": [
+        "UI-01",
+        "UI-02",
+        "MCP-01",
+        "AUTH-02",
+        "STDIO-01"
+      ],
+      "actual_files": [
+        "scripts/serverctl.sh",
+        "deploy/systemd/yakrelay-dev.service",
+        "docs/LINUX_SERVER_UPDATE.md",
+        "tests/server-update-fixture.sh"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_LINUX_VPS_HEADLESS_TESTED",
+      "deployment_status": "DEVELOPMENT_LOOPBACK_ONLY",
+      "deployment_evidence": "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
+      "customer_acceptance": "NOT_ACCEPTED",
+      "actual_symbols": [
+        "scripts/serverctl.sh:verify_release",
+        "scripts/serverctl.sh:restart_and_check",
+        "scripts/serverctl.sh:get_pointer",
+        "scripts/serverctl.sh:set_pointer",
+        "deploy/systemd/yakrelay-dev.service:ExecStart"
+      ],
+      "versions": {
+        "product": "0.1.0-dev.7",
+        "go": "1.26.12"
+      },
+      "verification_evidence": [
+        "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
+      ],
+      "verification_scope": "Non-root development install, systemd lifecycle/crash recovery and user journal; live GitHub commit update/rollback/re-update/no-op and automatic startup-failure recovery with unchanged synthetic config/state hashes; isolated broken-build fixture; no host reboot, version-number upgrade or real database recovery."
+    },
+    {
+      "component_id": "OPS-03",
+      "name": "Client packages and updates",
+      "phase": "P4",
+      "dependencies": [
+        "UI-02",
+        "CLI-03",
+        "STDIO-01"
+      ],
+      "actual_files": [
+        "docs/WINDOWS_SETUP.md",
+        "docs/WINDOWS_TRANSPORT_SECURITY.md",
+        "scripts/build-client-windows.ps1",
+        "scripts/check-windows-transport-security.ps1",
+        "scripts/install-client-windows.ps1",
+        "scripts/Install-YakRelay.cmd",
+        "scripts/prepare-windows-openssh.ps1"
+      ],
+      "implementation_status": "PARTIAL",
+      "verification_status": "PARTIAL_READONLY_DEFENDER_DIAGNOSTIC_TESTED",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "MIG-01",
+      "name": "Legacy product migration",
+      "phase": "P5",
+      "dependencies": [
+        "OPS-02",
+        "OPS-03",
+        "AUTH-02"
+      ],
+      "actual_files": [],
+      "implementation_status": "NOT_STARTED",
+      "verification_status": "NOT_RUN",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "CLOUD-01",
+      "name": "Hosted registration and abuse ops",
+      "phase": "P5",
+      "dependencies": [
+        "OPS-02",
+        "AUD-01",
+        "MIG-01"
+      ],
+      "actual_files": [],
+      "implementation_status": "NOT_STARTED",
+      "verification_status": "NOT_RUN",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "BILL-01",
+      "name": "Optional billing",
+      "phase": "P6",
+      "dependencies": [
+        "CLOUD-01"
+      ],
+      "actual_files": [],
+      "implementation_status": "NOT_STARTED",
+      "verification_status": "NOT_RUN",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "SCALE-01",
+      "name": "Scale and HA",
+      "phase": "P6",
+      "dependencies": [
+        "CLOUD-01"
+      ],
+      "actual_files": [],
+      "implementation_status": "NOT_STARTED",
+      "verification_status": "NOT_RUN",
+      "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    }
+  ],
+  "gates": [
+    {
+      "id": "G0",
+      "status": "OPEN"
+    },
+    {
+      "id": "G1",
+      "status": "OPEN"
+    },
+    {
+      "id": "G2",
+      "status": "OPEN"
+    },
+    {
+      "id": "G3",
+      "status": "OPEN"
+    },
+    {
+      "id": "G4",
+      "status": "OPEN"
+    }
+  ],
+  "evidence": "docs/VALIDATION.md",
+  "note": "Partial components are bootstrap only. All full V3 acceptance gates remain open."
 }

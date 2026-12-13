@@ -16,6 +16,15 @@ import (
 // Probe the exact user-selected HTTP endpoint without inspecting application
 // processes, source, files or credentials. Never follow redirects or call tools.
 func probeLocalMCP(ctx context.Context, raw string, credentials ...string) string {
+	return probeLocalMCPChallenge(ctx, raw, nil, credentials...)
+}
+
+type nativeChallenge struct {
+	Status int
+	Header string
+}
+
+func probeLocalMCPChallenge(ctx context.Context, raw string, challenge *nativeChallenge, credentials ...string) string {
 	native := ""
 	if len(credentials) > 0 {
 		native = credentials[0]
@@ -46,6 +55,7 @@ func probeLocalMCP(ctx context.Context, raw string, credentials ...string) strin
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == 401 || resp.StatusCode == 403 {
+		if challenge != nil { challenge.Status = resp.StatusCode; challenge.Header = resp.Header.Get("WWW-Authenticate") }
 		return "Local MCP: authentication required or access denied (use the service's existing credentials)"
 	}
 	if resp.StatusCode != 200 {

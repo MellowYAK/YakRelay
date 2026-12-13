@@ -24,3 +24,6 @@ Dev.32 diagnostics: journalctl -u yakrelay-management.service records classified
 
 
 Dev.33: local MCP client bearer and public OAuth bearer are separate credentials. A local 401/403 is reported as a native authorization denial, not a fresh public OAuth challenge. Connect/reconnect checks native initialize; bridge and reverse client record status without payloads or token values.
+
+
+Dev.34 native authorization candidate: separate from public ChatGPT OAuth. Native protected-resource metadata must match exact selected origin; one issuer, PKCE S256, dynamic public registration and same-issuer endpoints. External HTTPS metadata and exchanges restrict dialled addresses to public IPs, no redirects or proxy. Native authorization tokens stay in desktop memory, refresh per request, and are not sent to relay. Unsupported providers fall back to app-supplied connection key. Build/security verification pending; not deployed.
