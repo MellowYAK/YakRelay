@@ -17,7 +17,7 @@ func (s *Session) editProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.LocalURL = o.URL
-	delete(s.nativeCredentials, s.transportKey(old)+"|"+in.Revision)
+	s.clearNativeProject(old,in.Revision)
 	if !s.transports.stop(s.transportKey(old)) {
 		s.page(w, r, "Owned connection still stopping; retry edit.")
 		return
@@ -37,7 +37,7 @@ func (s *Session) deleteProject(w http.ResponseWriter, r *http.Request) {
 		s.page(w, r, "Deletion not confirmed. Type the exact project URL name.")
 		return
 	}
-	delete(s.nativeCredentials, s.transportKey(slug)+"|"+rev)
+	s.clearNativeProject(slug,rev)
 	if !s.transports.stop(s.transportKey(slug)) {
 		s.page(w, r, "Owned connection still stopping; retry deletion.")
 		return

@@ -92,6 +92,7 @@ func hasNative(v []string,s string)bool{for _,x:=range v{if x==s{return true}};r
 func discoverNative(ctx context.Context,resource string,ch nativeChallenge)(nativePlan,error){
 	local,e:=url.Parse(resource);if e!=nil{return nativePlan{},errNative}
 	if ch.Status!=401&&ch.Status!=403{return nativePlan{},errNative}
+	if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(ch.Header)),"bearer"){return nativePlan{},errNative}
 	m:=challengeMetadata.FindStringSubmatch(ch.Header)
 	if ch.Status==403&&len(m)==0{return nativePlan{},errNative}
 	candidates:=[]string{}
@@ -121,6 +122,7 @@ func discoverNative(ctx context.Context,resource string,ch nativeChallenge)(nati
 	}
 	if nativeJSON(ctx,c,"GET",meta.String(),"",nil,&a)!=nil||a.Issuer!=pr.Servers[0]||!hasNative(a.PKCE,"S256")||!hasNative(a.Methods,"none"){return nativePlan{},errNative}
 	for _,raw:=range []string{a.Auth,a.Token,a.Register}{u,e:=nativeURL(raw,local);if e!=nil||!sameNativeOrigin(u,issuer){return nativePlan{},errNative}}
+	if !sameNativeOrigin(issuer,local){ips,e:=net.DefaultResolver.LookupNetIP(ctx,"ip",issuer.Hostname());if e!=nil||len(ips)==0{return nativePlan{},errNative};for _,ip:=range ips{if !publicNativeIP(ip){return nativePlan{},errNative}}}
 	scope:="";if v:=challengeScope.FindStringSubmatch(ch.Header);len(v)==2&&len(v[1])<=1024{scope=v[1]}
 	return nativePlan{Resource:resource,Issuer:a.Issuer,Authorize:a.Auth,Token:a.Token,Register:a.Register,Scope:scope},nil
 }

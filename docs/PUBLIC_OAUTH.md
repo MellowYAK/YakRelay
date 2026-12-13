@@ -27,3 +27,5 @@ Dev.33: local MCP client bearer and public OAuth bearer are separate credentials
 
 
 Dev.34 native authorization candidate: separate from public ChatGPT OAuth. Native protected-resource metadata must match exact selected origin; one issuer, PKCE S256, dynamic public registration and same-issuer endpoints. External HTTPS metadata and exchanges restrict dialled addresses to public IPs, no redirects or proxy. Native authorization tokens stay in desktop memory, refresh per request, and are not sent to relay. Unsupported providers fall back to app-supplied connection key. Build/security verification pending; not deployed.
+
+Dev.34 configuration import supports explicit user-selected JSON with matching endpoint and Bearer header/token, or an explicitly selected local configuration containing matching port and token. No file upload or disk discovery. Cancel pending browser authorization on project disconnect/edit/delete. Tests added, execution pending.

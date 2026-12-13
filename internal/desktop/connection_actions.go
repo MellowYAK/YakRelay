@@ -92,6 +92,7 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 	}
 	key := s.transportKey(slug)
 	if action == "disconnect" {
+		s.cancelNativePending(slug)
 		if !s.transports.stop(key) {
 			diagnostic.Local("component=desktop event=connection_action_failed reason=stop_pending")
 			s.page(w, r, "Disconnect requested; owned process has not exited yet.")
@@ -112,6 +113,7 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 		return
 	}
 	credentialKey := key + "|" + rev
+	if action=="connect"||action=="reconnect"{s.cancelNativePending(slug)}
 	provided:=strings.TrimSpace(native)
 	if strings.HasPrefix(strings.ToLower(provided),"bearer "){provided=strings.TrimSpace(provided[7:])}
 	native=provided
@@ -186,10 +188,11 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 		if len(s.tests)>=128{s.tests=map[string]string{}}
 		s.tests[credentialKey]=result
 		if !nativeProbePassed(result){
-			s.transports.stop(key)
+			stopped:=s.transports.stop(key)
 			delete(s.nativeCredentials,credentialKey)
 			delete(s.nativeOAuth,credentialKey)
 			delete(s.nativePlans,credentialKey)
+			if !stopped{s.nativeStatus[credentialKey]="unavailable";s.page(w,r,"Previous connection is still stopping. Connect again after it stops.");return}
 			if challenge.Status==401||challenge.Status==403{
 				s.nativeStatus[credentialKey]="key_required"
 				ctx,cancel:=context.WithTimeout(r.Context(),14*time.Second)
@@ -213,6 +216,7 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 		s.nativeStatus[credentialKey]="ready"
 		delete(s.nativePlans,credentialKey)
 		if provided!=""{
+			if len(s.nativeCredentials)>=32{s.nativeCredentials=map[string]string{}}
 			delete(s.nativeOAuth,credentialKey)
 			s.nativeCredentials[credentialKey]=provided
 		}

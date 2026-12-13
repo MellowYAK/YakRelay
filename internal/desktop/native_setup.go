@@ -17,6 +17,14 @@ func(s *Session)resetNative(){
 	s.nativeOAuth=map[string]*nativeAccess{}
 	s.nativePending=nil
 }
+func(s *Session)cancelNativePending(slug string){
+	if s.nativePending!=nil&&s.nativePending.Slug==slug{s.nativePending=nil}
+}
+func(s *Session)clearNativeProject(slug,rev string){
+	s.cancelNativePending(slug)
+	key:=s.transportKey(slug)+"|"+rev
+	delete(s.nativeCredentials,key);delete(s.nativePlans,key);delete(s.nativeStatus,key);delete(s.nativeOAuth,key);delete(s.tests,key)
+}
 func(s *Session)nativeLogin(w http.ResponseWriter,r *http.Request){
 	if _,e:=s.accessTokenLocked(r.Context());e!=nil{s.page(w,r,"Sign in to YakRelay first.");return}
 	p,e:=s.currentProject(r.Context(),r.PostForm.Get("slug"),r.PostForm.Get("revision"))
@@ -25,6 +33,7 @@ func(s *Session)nativeLogin(w http.ResponseWriter,r *http.Request){
 	plan,ok:=s.nativePlans[key]
 	if !ok||plan.Resource!=p.LocalURL||p.Connection==nil||!p.Connection.Approved||p.Connection.Transport!="https"{s.page(w,r,"Connect first to check the application sign-in.");return}
 	ctx,cancel:=context.WithTimeout(r.Context(),10*time.Second);defer cancel()
+	s.nativePending=nil
 	clientID,e:=registerNative(ctx,plan)
 	if e!=nil{s.nativeStatus[key]="key_required";delete(s.nativePlans,key);diagnostic.Local("component=native_oauth event=registration_failed");s.page(w,r,"The application could not register a sign-in client. Use a connection key from the application.");return}
 	f:=nativeFlow{Plan:plan,State:random(),Verifier:random(),ClientID:clientID,Slug:p.Slug,Revision:p.Revision,Account:s.user.Slug,Base:s.base,Until:time.Now().Add(5*time.Minute),Auto:r.PostForm.Get("auto")=="yes"}
@@ -53,6 +62,7 @@ func(s *Session)nativeCallback(w http.ResponseWriter,r *http.Request){
 	if e!=nil{fail("The application's sign-in could not be completed. Connect again.","exchange_failed");return}
 	result:=probeLocalMCP(r.Context(),p.LocalURL,t.Access)
 	if !nativeProbePassed(result){fail("The application did not accept this authorization. Check its permissions.","probe_rejected");return}
+	if len(s.nativeOAuth)>=32{s.nativeOAuth=map[string]*nativeAccess{}}
 	s.nativeOAuth[key]=&nativeAccess{Plan:f.Plan,ClientID:f.ClientID,Access:t.Access,Refresh:t.Refresh,Until:time.Now().Add(time.Duration(t.Expires)*time.Second)}
 	delete(s.nativeCredentials,key);delete(s.nativePlans,key)
 	s.nativeStatus[key]="ready";s.tests[key]=result
