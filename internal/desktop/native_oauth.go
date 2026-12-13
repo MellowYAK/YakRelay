@@ -14,6 +14,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/MellowYAK/YakRelay/internal/diagnostic"
@@ -35,6 +36,7 @@ type nativeFlow struct {
 }
 type nativeAccess struct {
 	mu sync.Mutex
+	failed atomic.Bool
 	Plan nativePlan
 	ClientID, Access, Refresh string
 	Until time.Time
@@ -142,15 +144,16 @@ func (f nativeFlow) target()string{
 func nativeExchange(ctx context.Context,p nativePlan,form url.Values)(nativeToken,error){
 	local,_:=url.Parse(p.Resource);c:=nativeClient(local);defer c.CloseIdleConnections();form.Set("resource",p.Resource)
 	var t nativeToken
-	if nativeJSON(ctx,c,"POST",p.Token,"application/x-www-form-urlencoded",strings.NewReader(form.Encode()),&t)!=nil||t.Access==""||len(t.Access)>8192||strings.ContainsAny(t.Access,"\r\n")||len(t.Refresh)>16384||!strings.EqualFold(t.Type,"Bearer")||t.Expires<0||t.Expires>86400{return nativeToken{},errNative}
+	if nativeJSON(ctx,c,"POST",p.Token,"application/x-www-form-urlencoded",strings.NewReader(form.Encode()),&t)!=nil||t.Access==""||len(t.Access)>8192||strings.ContainsAny(t.Access,"\r\n")||len(t.Refresh)>16384||strings.ContainsAny(t.Refresh,"\r\n")||!strings.EqualFold(t.Type,"Bearer")||t.Expires<0||t.Expires>86400{return nativeToken{},errNative}
 	if t.Expires==0{t.Expires=300};return t,nil
 }
 func (a *nativeAccess) get(ctx context.Context)(string,error){
 	a.mu.Lock();defer a.mu.Unlock()
 	if time.Until(a.Until)>20*time.Second{return a.Access,nil}
-	if a.Refresh==""{return "",errNative}
+	if a.Refresh==""{a.failed.Store(true);return "",errNative}
 	t,e:=nativeExchange(ctx,a.Plan,url.Values{"grant_type":{"refresh_token"},"client_id":{a.ClientID},"refresh_token":{a.Refresh}})
-	if e!=nil{diagnostic.Local("component=native_oauth event=refresh_failed");return "",e}
+	if e!=nil{a.failed.Store(true);diagnostic.Local("component=native_oauth event=refresh_failed");return "",e}
 	a.Access=t.Access;a.Until=time.Now().Add(time.Duration(t.Expires)*time.Second);if t.Refresh!=""{a.Refresh=t.Refresh}
+	a.failed.Store(false)
 	diagnostic.Local("component=native_oauth event=refresh_success");return a.Access,nil
 }

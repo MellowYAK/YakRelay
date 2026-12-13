@@ -10,6 +10,12 @@ import (
 	"github.com/MellowYAK/YakRelay/internal/diagnostic"
 )
 func nativeProbePassed(result string)bool{return strings.HasPrefix(result,"Local MCP: initialize passed")}
+
+// A failed native refresh invalidates the readiness indication immediately.
+func (s *Session) nativeState(key string) string {
+	if a:=s.nativeOAuth[key]; a!=nil && a.failed.Load(){return "reauth_required"}
+	return s.nativeStatus[key]
+}
 func(s *Session)resetNative(){
 	s.nativeCredentials=map[string]string{}
 	s.nativeStatus=map[string]string{}
@@ -49,6 +55,7 @@ var nativeLoginPage=template.Must(template.New("nativeLogin").Parse(`<!doctype h
 func(s *Session)nativeCallback(w http.ResponseWriter,r *http.Request){
 	f:=s.nativePending
 	q:=r.URL.Query()
+	w.Header().Set("Referrer-Policy","no-referrer")
 	for _,v:=range q{if len(v)!=1{http.Error(w,"Invalid application sign-in response",400);return}}
 	if f==nil||q.Get("state")!=f.State||time.Now().After(f.Until)||s.base!=f.Base||s.user.Slug!=f.Account{http.Error(w,"Application sign-in expired. Return to YakRelay and connect again.",400);return}
 	s.nativePending=nil
