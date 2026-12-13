@@ -100,10 +100,24 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 		s.page(w, r, e.Error())
 		return
 	}
+	native := r.PostForm.Get("native_token")
+	if len(native) > 8192 || strings.ContainsAny(native, "\r\n") {
+		s.page(w, r, "Invalid local bearer token")
+		return
+	}
+	credentialKey := key + "|" + rev
+	if native != "" {
+		if len(s.nativeCredentials) >= 32 {
+			s.nativeCredentials = map[string]string{}
+		}
+		s.nativeCredentials[credentialKey] = native
+	} else {
+		native = s.nativeCredentials[credentialKey]
+	}
 	if action == "test" {
 		local := "Local TCP: unavailable"
 		if localReachable(p.LocalURL) {
-			local = "Local TCP: reachable | " + probeLocalMCP(r.Context(), p.LocalURL)
+			local = "Local TCP: reachable | " + probeLocalMCP(r.Context(), p.LocalURL, native)
 		}
 		var st management.ConnectionStatus
 		remote := "Private MCP test unavailable"
@@ -115,6 +129,10 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 				remote = "Private MCP: binding differs from approval"
 			case "approval_required":
 				remote = "Private MCP: approval required"
+			case "native_auth_required":
+				remote = "Private MCP: local authentication required"
+			case "dynamic_ready":
+				remote = "Private MCP: connect the HTTPS tunnel first"
 			case "offline":
 				remote = "Private MCP: offline or TLS pin not verified"
 			default:
@@ -150,6 +168,14 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 	}
 	if p.Connection == nil {
 		s.page(w, r, "Update the relay server to enable connection approval and status.")
+		return
+	}
+	if p.Connection.Transport == "https" && p.Connection.Approved {
+		if e = s.startReverse(key, p, native, r.PostForm.Get("auto") == "yes", action == "reconnect"); e != nil {
+			s.page(w, r, e.Error())
+			return
+		}
+		s.page(w, r, "HTTPS connection requested. Refresh to see live tunnel status.")
 		return
 	}
 	if !p.Connection.Approved {

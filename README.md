@@ -148,3 +148,6 @@ Dev.14 checkpoint: actual operator-approved8766 private MCP and owned dashboard 
 Dev.15 adds dedicated resource-client introspection for Keycloak's enforced audience checks. Real isolated OAuth resource binding passed; full owner gateway and ChatGPT round trip remain pending.
 
 The approved8766 write origin uses yakrelay.mcp.write for MCP OAuth. Public exposure is still gated on end-to-end authorization tests.
+
+
+Dev.26 adds opt-in self-service private HTTPS tunnels without SSH provisioning. The public OAuth gateway is still a separate deployment feature; arbitrary reservations are not yet automatically public. See docs/CONNECTION_LIFECYCLE.md.

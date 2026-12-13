@@ -198,3 +198,7 @@ Production dashboard placeholders generalized, application-specific test fixture
 
 ## dev.25 generic endpoint diagnostics (2026-12-13)
 Actual Windows vet and all nine Go test packages passed. Generic local HTTP fixture with arbitrary port and nonstandard path accepted JSON and SSE initialize responses, detected auth requirement, denied redirect, rejected malformed response and nonloopback URL. No tools invoked, no actual application source modified. Windows package built; ZIP SHA256 ec166c90573166e491a547daf5f5b4257dd879444e20da51e93549ebff651533 (9711337 bytes). New UI feedback compiled; visual interaction acceptance and self-service enrollment remain pending.
+
+
+## dev.26 authenticated HTTPS transport
+Windows module verification, vet and ten Go package tests passed. Actual TLS WebSocket test with two independent HTTP origins passed, native bearer and cloud credential isolation, response headers, independent revocation and offline denial. Actual management-authenticated private MCP initialize and cross-owner denial passed. Windows package and Linux server cross-build succeeded. ZIP SHA256 f968fbf0c9dc074f98db66f96d7530b3355d4d1969096fadfd538f8102663676 (9855159 bytes). No actual user reservation was created or modified. Generic public OAuth and production WAN tests remain pending.

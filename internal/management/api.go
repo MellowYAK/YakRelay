@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/MellowYAK/YakRelay/internal/origin"
+	"github.com/MellowYAK/YakRelay/internal/reverse"
 )
 
 var ErrMissing = errors.New("not found")
@@ -45,6 +46,7 @@ type API struct {
 	Auth       Authenticator
 	Base       string
 	Connection *ConnectionApproval
+	Dynamic    *reverse.Hub
 }
 
 func ValidSlug(s string) bool { return slug.MatchString(s) }
@@ -56,6 +58,7 @@ func (a API) Handler() http.Handler {
 	m := http.NewServeMux()
 	a.registerEdits(m)
 	a.registerConnections(m)
+	a.registerReverse(m)
 	m.HandleFunc("GET /api/v1/me", a.withUser(func(w http.ResponseWriter, r *http.Request, u User, _ string) { send(w, 200, u) }))
 	m.HandleFunc("GET /api/v1/projects", a.withUser(func(w http.ResponseWriter, r *http.Request, u User, sub string) {
 		p, e := a.Store.List(r.Context(), sub)
@@ -68,7 +71,7 @@ func (a API) Handler() http.Handler {
 		}
 		for i := range p {
 			a.decorate(u, &p[i])
-			st := a.Connection.status(r.Context(), u, p[i], false)
+			st := a.connectionStatus(r.Context(), u, sub, p[i], false)
 			p[i].Connection = &st
 		}
 		send(w, 200, p)

@@ -15,7 +15,14 @@ import (
 
 // Probe the exact user-selected HTTP endpoint without inspecting application
 // processes, source, files or credentials. Never follow redirects or call tools.
-func probeLocalMCP(ctx context.Context, raw string) string {
+func probeLocalMCP(ctx context.Context, raw string, credentials ...string) string {
+	native := ""
+	if len(credentials) > 0 {
+		native = credentials[0]
+	}
+	if len(native) > 8192 || strings.ContainsAny(native, "\r\n") {
+		return "Local MCP: invalid bearer token"
+	}
 	o, e := origin.Parse(raw)
 	if e != nil || !strings.HasPrefix(o.URL, "http://") {
 		return "Local MCP: unsupported URL"
@@ -30,6 +37,9 @@ func probeLocalMCP(ctx context.Context, raw string) string {
 	}
 	q.Header.Set("Accept", "application/json, text/event-stream")
 	q.Header.Set("Content-Type", "application/json")
+	if native != "" {
+		q.Header.Set("Authorization", "Bearer "+native)
+	}
 	resp, e := c.Do(q)
 	if e != nil {
 		return "Local MCP: no response or timed out"
@@ -81,10 +91,16 @@ func probeLocalMCP(ctx context.Context, raw string) string {
 		if req, e := http.NewRequestWithContext(ctx, "DELETE", o.URL, nil); e == nil {
 			req.Header.Set("Mcp-Session-Id", session)
 			req.Header.Set("Mcp-Protocol-Version", result.Result.Protocol)
+			if native != "" {
+				req.Header.Set("Authorization", "Bearer "+native)
+			}
 			if res, e := c.Do(req); e == nil {
 				res.Body.Close()
 			}
 		}
+	}
+	if native != "" {
+		return "Local MCP: initialize passed with local bearer"
 	}
 	return "Local MCP: initialize passed (no native authentication required)"
 }

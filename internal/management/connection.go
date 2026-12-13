@@ -27,6 +27,7 @@ type ConnectionApproval struct {
 	Revision, SSHAccount, BridgeToken string
 }
 type ConnectionStatus struct {
+	Transport    string `json:"transport,omitempty"`
 	State        string `json:"state"`
 	Approved     bool   `json:"approved"`
 	RelayPort    int    `json:"relay_port,omitempty"`
@@ -167,7 +168,7 @@ func (a API) registerConnections(m *http.ServeMux) {
 			}
 			for _, p := range list {
 				if p.Slug == slug {
-					send(w, 200, a.Connection.status(r.Context(), u, p, r.Method == "POST"))
+					send(w, 200, a.connectionStatus(r.Context(), u, sub, p, r.Method == "POST"))
 					return
 				}
 			}

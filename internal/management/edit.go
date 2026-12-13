@@ -73,6 +73,9 @@ func (a API) registerEdits(m *http.ServeMux) {
 			editError(w, e)
 			return
 		}
+		if a.Dynamic != nil && (old != p.Slug || in.Revision != p.Revision) {
+			a.Dynamic.Revoke(reverseKey(sub, old))
+		}
 		a.decorate(u, &p)
 		send(w, 200, p)
 	}))
@@ -93,6 +96,9 @@ func (a API) registerEdits(m *http.ServeMux) {
 		if e := store.Delete(r.Context(), sub, old, in.Revision); e != nil {
 			editError(w, e)
 			return
+		}
+		if a.Dynamic != nil {
+			a.Dynamic.Revoke(reverseKey(sub, old))
 		}
 		send(w, 200, map[string]bool{"deleted": true})
 	}))

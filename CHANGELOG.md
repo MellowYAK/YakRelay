@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.26 - 2026-12-13
+- Add authenticated outbound HTTPS/WebSocket reverse transport for saved local HTTP MCP endpoints without SSH enrollment.
+- Support independent simultaneous routes, bounded streams, account/owner and reservation revision checks, lease renewal and revocation.
+- Keep optional local MCP bearer in client memory during sign-in; authenticate local tests without sending native credentials to the relay.
+- Make OpenSSH preparation optional. This preview provides private self-service transport; automatic public resource OAuth provisioning remains open.
+
 ## 0.1.0-dev.25 - 2026-12-13
 - Probe the existing local HTTP MCP endpoint with an actual initialize request, independently of relay approval and without source/PID access.
 - Distinguish native authentication requirements, unsupported endpoints, and invalid MCP responses.

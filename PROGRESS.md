@@ -77,3 +77,6 @@ Dev.24: product-independent examples and test fixtures; original pilot evidence 
 
 
 Dev.25: generic endpoint diagnostic and immediate/inline action feedback. Self-service dynamic device enrollment, multiple active routes and resource OAuth provisioning still require implementation; no existing reservation changed.
+
+
+Dev.26: self-service private HTTPS transport implemented, real two-route TLS fixtures and owner-authenticated MCP initialize passed. Public resource OAuth and production WAN acceptance remain separate. Existing public route authorization unchanged.

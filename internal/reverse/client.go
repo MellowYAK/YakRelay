@@ -1,0 +1,138 @@
+package reverse
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/MellowYAK/YakRelay/internal/origin"
+	"github.com/coder/websocket"
+)
+
+// Run connects over HTTPS/WSS with an existing desktop account token.
+// The native credential remains on this device and is never sent to relay.
+func Run(ctx context.Context, base, path, revision, local, native string, client *http.Client, token func(context.Context) (string, error), log func(string, string)) error {
+	o, e := origin.Parse(local)
+	if e != nil || o.URL != local || !strings.HasPrefix(local, "http://") {
+		return errors.New("unsupported local endpoint")
+	}
+	if len(native) > 8192 || strings.ContainsAny(native, "\r\n") {
+		return errors.New("invalid native bearer")
+	}
+	access, e := token(ctx)
+	if e != nil {
+		return e
+	}
+	h := http.Header{"Authorization": {"Bearer " + access}, "X-YakRelay-Revision": {revision}}
+	c, resp, e := websocket.Dial(ctx, base+path, &websocket.DialOptions{HTTPClient: client, HTTPHeader: h})
+	if e != nil {
+		if resp != nil && resp.Body != nil {
+			resp.Body.Close()
+		}
+		return errors.New("relay refused tunnel")
+	}
+	defer c.CloseNow()
+	c.SetReadLimit(maxFrame)
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	localClient := &http.Client{Transport: &http.Transport{Proxy: nil, DialContext: (&net.Dialer{Timeout: 3 * time.Second}).DialContext, DisableKeepAlives: true, ResponseHeaderTimeout: 15 * time.Second, MaxResponseHeaderBytes: 65536}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	defer localClient.CloseIdleConnections()
+	log("tunnel_connected", "Authenticated outbound HTTPS tunnel connected. Public OAuth is a separate check.")
+	var mu sync.Mutex
+	active := map[uint64]context.CancelFunc{}
+	defer func() {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, stop := range active {
+			stop()
+		}
+	}()
+	go func() {
+		t := time.NewTicker(20 * time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				access, e := token(ctx)
+				if e != nil || write(ctx, c, frame{Kind: "renew", Token: access}) != nil {
+					cancel()
+					return
+				}
+			}
+		}
+	}()
+	for {
+		f, e := read(ctx, c)
+		if e != nil {
+			return e
+		}
+		switch f.Kind {
+		case "renewed":
+		case "cancel":
+			mu.Lock()
+			if stop := active[f.ID]; stop != nil {
+				stop()
+			}
+			mu.Unlock()
+		case "request":
+			if f.ID == 0 || len(f.Body) > MaxBody || (f.Method != "GET" && f.Method != "POST" && f.Method != "DELETE") {
+				return errors.New("invalid request frame")
+			}
+			mu.Lock()
+			if len(active) >= maxStreams || active[f.ID] != nil {
+				mu.Unlock()
+				return errors.New("relay stream limit")
+			}
+			qctx, stop := context.WithCancel(ctx)
+			active[f.ID] = stop
+			mu.Unlock()
+			go func(f frame) {
+				defer func() { stop(); mu.Lock(); delete(active, f.ID); mu.Unlock() }()
+				send := func(v frame) bool { v.ID = f.ID; return write(qctx, c, v) == nil }
+				req, e := http.NewRequestWithContext(qctx, f.Method, local, bytes.NewReader(f.Body))
+				if e != nil {
+					send(frame{Kind: "error"})
+					return
+				}
+				req.Header = headers(f.Header, false)
+				if native != "" {
+					req.Header.Set("Authorization", "Bearer "+native)
+				}
+				res, e := localClient.Do(req)
+				if e != nil {
+					send(frame{Kind: "error"})
+					return
+				}
+				defer res.Body.Close()
+				if !send(frame{Kind: "head", Code: res.StatusCode, Header: headers(res.Header, true)}) {
+					return
+				}
+				buf := make([]byte, 32768)
+				for {
+					n, e := res.Body.Read(buf)
+					if n > 0 && !send(frame{Kind: "data", Body: buf[:n]}) {
+						return
+					}
+					if e == io.EOF {
+						send(frame{Kind: "end"})
+						return
+					}
+					if e != nil {
+						send(frame{Kind: "error"})
+						return
+					}
+				}
+			}(f)
+		default:
+			return errors.New("unexpected relay frame")
+		}
+	}
+}

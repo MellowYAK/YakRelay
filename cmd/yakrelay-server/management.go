@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/MellowYAK/YakRelay/internal/management"
 	"github.com/MellowYAK/YakRelay/internal/pilot"
+	"github.com/MellowYAK/YakRelay/internal/reverse"
 	"io"
 	"net"
 	"net/http"
@@ -17,6 +18,7 @@ import (
 )
 
 type managementConfig struct {
+	DynamicTransport     bool   `json:"dynamic_transport,omitempty"`
 	PublicBase           string `json:"public_base"`
 	Issuer               string `json:"issuer"`
 	DSNFile              string `json:"dsn_file"`
@@ -131,6 +133,10 @@ func managementCommand(args []string, out, errOut io.Writer) int {
 			if a.Connection.Validate() != nil {
 				return fail("invalid connection approval")
 			}
+		}
+		if c.DynamicTransport {
+			a.Dynamic = reverse.New()
+			defer a.Dynamic.Close()
 		}
 		ln, e := net.Listen("tcp", c.Listen)
 		if e != nil {

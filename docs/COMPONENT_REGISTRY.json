@@ -1,6 +1,6 @@
 {
     "schema_version":  1,
-    "version":  "0.1.0-dev.25",
+    "version":  "0.1.0-dev.26",
     "design_baseline":  "V3 public component IDs; full research retained separately",
     "status":  "BOOTSTRAP",
     "components":  [
@@ -166,11 +166,16 @@
                            "actual_files":  [
                                                 "build/locks/frp.json",
                                                 "docs/CONNECTION_LIFECYCLE.md",
+                                                "internal/desktop/reverse.go",
                                                 "internal/desktop/transport.go",
+                                                "internal/management/reverse.go",
                                                 "internal/pilot/frp.go",
                                                 "internal/pilot/frp_test.go",
                                                 "internal/pilot/managed_frp.go",
-                                                "internal/pilot/managed_frp_test.go"
+                                                "internal/pilot/managed_frp_test.go",
+                                                "internal/reverse/client.go",
+                                                "internal/reverse/protocol.go",
+                                                "internal/reverse/reverse_test.go"
                                             ],
                            "implementation_status":  "PARTIAL",
                            "verification_status":  "PARTIAL_CONNECTION_LIFECYCLE_FIXTURE_TESTED_LIVE_PENDING",

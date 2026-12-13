@@ -4,7 +4,10 @@ go 1.26.0
 
 toolchain go1.26.12
 
-require github.com/jackc/pgx/v5 v5.12.0
+require (
+	github.com/coder/websocket v1.8.14
+	github.com/jackc/pgx/v5 v5.12.0
+)
 
 require (
 	github.com/jackc/pgpassfile v1.0.0 // indirect

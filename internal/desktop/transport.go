@@ -24,14 +24,16 @@ import (
 )
 
 type transportConfig struct {
-	Base        string `json:"base"`
-	Account     string `json:"account"`
-	Project     string `json:"project"`
-	Revision    string `json:"revision"`
-	LocalURL    string `json:"local_url"`
-	AdapterPort int    `json:"adapter_port"`
-	dir         string
-	approval    management.ConnectionStatus
+	dynamic      bool
+	customRunner func(context.Context, transportConfig, func(string, string)) error
+	Base         string `json:"base"`
+	Account      string `json:"account"`
+	Project      string `json:"project"`
+	Revision     string `json:"revision"`
+	LocalURL     string `json:"local_url"`
+	AdapterPort  int    `json:"adapter_port"`
+	dir          string
+	approval     management.ConnectionStatus
 }
 
 var dnsName = regexp.MustCompile("^[a-zA-Z0-9][a-zA-Z0-9.-]{0,251}[a-zA-Z0-9]$")
@@ -193,7 +195,7 @@ func (t *transportSupervisor) start(key string, c transportConfig, auto bool, au
 	// One independently provisioned pilot per desktop. Never open multiple
 	// copies of an approved remote listening port.
 	for _, w := range t.workers {
-		if w.view().Active {
+		if !c.dynamic && w.view().Active {
 			return fmt.Errorf("Only one approved pilot can run in this preview.")
 		}
 	}
@@ -240,7 +242,11 @@ func (t *transportSupervisor) start(key string, c transportConfig, auto bool, au
 					}
 				}()
 				started := time.Now()
-				e = t.runner(attempt, c, w.log)
+				runner := t.runner
+				if c.customRunner != nil {
+					runner = c.customRunner
+				}
+				e = runner(attempt, c, w.log)
 				stop()
 				<-checked
 				select {
