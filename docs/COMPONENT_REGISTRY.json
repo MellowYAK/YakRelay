@@ -62,7 +62,7 @@
                            "implementation_status":  "PARTIAL",
                            "verification_status":  "PARTIAL_LIVE_POSTGRES_CRUD_VERIFIED",
                            "deployment_status":  "PRIVATE_ALLOWLISTED_DEVELOPMENT",
-                           "deployment_blocker":  "Full transport, MCP OAuth and signed-in desktop acceptance remain pending.",
+                           "deployment_blocker":  "Full transport lifecycle and MCP OAuth acceptance remain pending.",
                            "deployment_evidence":  "docs/VALIDATION.md#dev12-live-project-management-deployment-2026-12-13",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -421,7 +421,7 @@
                            "implementation_status":  "PARTIAL",
                            "verification_status":  "PARTIAL_LIVE_POSTGRES_CRUD_VERIFIED",
                            "deployment_status":  "PRIVATE_ALLOWLISTED_DEVELOPMENT",
-                           "deployment_blocker":  "Full transport, MCP OAuth and signed-in desktop acceptance remain pending.",
+                           "deployment_blocker":  "Full transport lifecycle and MCP OAuth acceptance remain pending.",
                            "deployment_evidence":  "docs/VALIDATION.md#dev12-live-project-management-deployment-2026-12-13",
                            "customer_acceptance":  "NOT_ACCEPTED",
                            "actual_symbols":  [
@@ -457,7 +457,7 @@
                                                 "tests/desktop-browser-fixture.py"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_LIVE_CRUD_VERIFIED_UI_SIGNIN_PENDING",
+                           "verification_status":  "PARTIAL_SIGNED_IN_WINDOWS_CRUD_VERIFIED",
                            "deployment_status":  "PRIVATE_DEVELOPMENT",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },

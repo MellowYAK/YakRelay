@@ -4,7 +4,7 @@
 - Add project edit and confirmed delete in the desktop dashboard and owner-scoped central API.
 - Separate display name from URL name; allow local MCP URL changes and refresh of reservations.
 - Add additive PostgreSQL revision migration and enforce explicit approved binding revision in the MCP gateway.
-- Live VPS migration and isolated authenticated HTTPS CRUD verified; existing MIKE/YakIndex preserved. Windows dev.12 sign-in page verified; signed-in dashboard acceptance pending.
+- Live VPS migration and isolated authenticated HTTPS CRUD verified; existing MIKE/YakIndex preserved. Windows dev.12 MIKE sign-in and disposable dashboard create/edit/reload/delete verified.
 - Private SSH MCP and manual reconnect verified; public MCP OAuth and automatic lifecycle remain pending.
 
 ## 0.1.0-dev.11 - 2026-12-13

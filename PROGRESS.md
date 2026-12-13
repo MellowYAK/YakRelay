@@ -45,3 +45,5 @@ Dev.11 VPS and restricted device identity provisioned. Foreground Windows OpenSS
 Dev.12: project management UI and owner-scoped PUT/DELETE implemented. Revision pin prevents reuse of stale route approvals. Mock API/UI/gateway tests passed. Live migration, deployed CRUD, SSH lifecycle and OAuth remain unverified.
 
 Dev.12 deployed exact3bdea48: private backups, disposable live PostgreSQL migration test, production additive migration and authenticated HTTPS CRUD/isolation/restart/delete passed. Existing MIKE/YakIndex/pilot/SSH preserved. Installed dev.12 interface reaches Keycloak; actual MIKE sign-in/dashboard CRUD pending. Private SSH MCP/manual reconnect passed; central8766 versus approved read8767 blocks unchanged YakIndex gateway approval. No public MCP or automatic reconnect claimed. See live dev.12 VALIDATION checkpoint.
+
+Dev.12 follow-up: actual MIKE-signed-in installed Windows interface passed disposable reservation creation, display/slug/origin editing, reload persistence and confirmed deletion. Existing YakIndex remains unchanged at8766; pending transport displayed accurately. OAuth MCP/public and automatic SSH lifecycle remain open.
