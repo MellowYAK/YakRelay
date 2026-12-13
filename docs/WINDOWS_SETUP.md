@@ -16,3 +16,5 @@ Server acceptance requires a dedicated non-root SSH account with exact loopback 
 
 Official Windows feature setup: https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse
 OpenSSH server policy: https://man.openbsd.org/sshd_config.5
+
+Operational checkpoint: the restricted server Match additionally sets AllowStreamLocalForwarding no and PermitOpen none. Actual foreground SSH MCP succeeded; hidden/captured subprocess behavior and GUI lifecycle still need implementation/acceptance. See latest VALIDATION evidence.

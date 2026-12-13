@@ -219,6 +219,7 @@
                            "implementation_status":  "NOT_STARTED",
                            "verification_status":  "NOT_RUN",
                            "deployment_status":  "NOT_DEPLOYED",
+                           "ssh_pilot_evidence": "docs/VALIDATION.md: dev.11 restricted OpenSSH operational checkpoint; actual foreground MCP passed, OAuth/GUI/clean-machine incomplete",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
                        {

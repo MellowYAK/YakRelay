@@ -73,3 +73,8 @@ All future entries must distinguish implementation, actual verification and rele
 ### Subsequent dev.4 deployment evidence
 - Update existing VPS and initialize persistent MIKE/YakIndex pilot configuration; preserve HTTPS503 and prior releases.
 - Dedicated native-authenticated read origin and adapter direct MCP tests pass. Linux FRP configuration verification passes; isolated WSS traffic fails, Windows client restriction remains. No public endpoint acceptance.
+
+### Dev.11 operational evidence — 2026-12-13
+- Deploy exact dev.11 and provision a dedicated restricted SSH identity; verify actual read-only MCP through foreground OpenSSH.
+- Replace only incompatible read-only YakIndex8767 runtime with installed0.1.0a8. Preserve native credentials and8766.
+- Full OAuth gateway, clean Windows and GUI lifecycle not accepted; no application version/binary changes in this checkpoint.

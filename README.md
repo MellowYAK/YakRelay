@@ -134,3 +134,5 @@ Windows FRP transport is blocked by the active FRProxy classification on the pil
 
 
 For a prebuilt Windows package, use Install-YakRelay.cmd. The optional official Windows OpenSSH Client feature can be installed during setup with consent. See [Windows setup](docs/WINDOWS_SETUP.md). This is a private pilot, not an available public transport or a published signed installer.
+
+Latest SSH checkpoint: actual YakIndex MCP initialize/tools-list/project-status crossed restricted Windows OpenSSH after updating only the8767 read origin to installed YakIndex0.1.0a8. OAuth gateway/public MCP, GUI enrollment/lifecycle and clean-machine acceptance remain incomplete.
