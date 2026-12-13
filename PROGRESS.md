@@ -83,3 +83,6 @@ Dev.26: self-service private HTTPS transport implemented, real two-route TLS fix
 
 
 Dev.27 implements automatic OAuth publication for generic owner-connected HTTP MCP projects, delegated identity, project-bound tokens and existing compatibility bridge. Live deployment evidence recorded separately.
+
+
+Dev.28: consent HTML uses same-origin referrer policy; callback and all other OAuth responses retain no-referrer. Regression checks verify valid same-origin consent and reject null or untrusted Origin.

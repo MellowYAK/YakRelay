@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.0-dev.28 - 2026-12-13
+- Fix browser consent POST rejected by the no-referrer policy. Preserve strict cross-origin denial, state, cookie and PKCE checks.
+
 ## 0.1.0-dev.27 - 2026-12-13
 - Add a resource-bound OAuth authorization broker for owner-connected HTTPS tunnels, using delegated Keycloak identity and explicit project consent.
 - Add protected-resource metadata, S256 authorization code exchange, hashed PostgreSQL grants, refresh rotation and public MCP forwarding.

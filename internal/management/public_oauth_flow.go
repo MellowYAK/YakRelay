@@ -118,6 +118,8 @@ func (o *OAuthBroker) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	flowCookie(w, consent, f.Browser, 300)
+	// Preserve same-origin form POST Origin without leaking callback URL cross-origin.
+	w.Header().Set("Referrer-Policy", "same-origin")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_ = consentPage.Execute(w, map[string]string{"Resource": o.resource(f.Grant.User, f.Grant.Project), "Key": consent})
 }

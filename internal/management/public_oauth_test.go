@@ -149,6 +149,9 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	w := req("GET", "/oauth/callback?state="+key+"&code=owner", "", "", nil, 400)
 	_ = w
 	w = req("GET", "/oauth/callback?state="+key+"&code=owner", "", "", cookie, 200)
+	if w.Header().Get("Referrer-Policy") != "same-origin" {
+		t.Fatal("consent page must preserve same-origin POST Origin")
+	}
 	var consent string
 	for k := range o.consent {
 		consent = k
@@ -163,7 +166,27 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	if c == nil {
 		t.Fatal("missing consent binding")
 	}
-	w = req("POST", "/oauth/consent", url.Values{"key": {consent}, "decision": {"allow"}}.Encode(), "", c, 303)
+	formBody := url.Values{"key": {consent}, "decision": {"allow"}}.Encode()
+	for _, origin := range []string{"null", "https://untrusted.example"} {
+		request := httptest.NewRequest("POST", base+"/oauth/consent", strings.NewReader(formBody))
+		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		request.Header.Set("Origin", origin)
+		request.AddCookie(c)
+		denied := httptest.NewRecorder()
+		h.ServeHTTP(denied, request)
+		if denied.Code != 403 {
+			t.Fatal("untrusted consent Origin accepted", origin)
+		}
+	}
+	request := httptest.NewRequest("POST", base+"/oauth/consent", strings.NewReader(formBody))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	request.Header.Set("Origin", base)
+	request.AddCookie(c)
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, request)
+	if w.Code != 303 {
+		t.Fatal("same-origin consent denied", w.Code, w.Body.String())
+	}
 	u, _ := url.Parse(w.Header().Get("Location"))
 	code := u.Query().Get("code")
 	form := url.Values{"grant_type": {"authorization_code"}, "client_id": {oauthClientID}, "resource": {res}, "redirect_uri": {chatGPTCallback}, "code": {code}, "code_verifier": {randomOAuth()}}

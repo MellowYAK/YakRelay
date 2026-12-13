@@ -206,3 +206,6 @@ Windows module verification, vet and ten Go package tests passed. Actual TLS Web
 
 ## dev.27 public OAuth implementation
 TestPublicOAuthProjectFlow passed with a real TLS WebSocket/native HTTP fixture and synthetic identity/store: owner consent, missing cookie, incorrect PKCE, wrong resource and account, single-use code, refresh rotation, revocation, disconnect and stale revision denial. Actual provider and public ingress acceptance not yet recorded.
+
+
+Dev.28: consent HTML uses same-origin referrer policy; callback and all other OAuth responses retain no-referrer. Regression checks verify valid same-origin consent and reject null or untrusted Origin.

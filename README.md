@@ -154,3 +154,6 @@ Dev.26 adds opt-in self-service private HTTPS tunnels without SSH provisioning. 
 
 
 Dev.27 introduces a resource-bound OAuth broker for owner-connected HTTPS tunnels. No per-project Keycloak client or SSH setup is required. See docs/PUBLIC_OAUTH.md for exact deployment and scope.
+
+
+Dev.28: consent HTML uses same-origin referrer policy; callback and all other OAuth responses retain no-referrer. Regression checks verify valid same-origin consent and reject null or untrusted Origin.
