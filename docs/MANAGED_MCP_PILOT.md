@@ -100,3 +100,5 @@ Current desktop status remains pending_transport by design; it does not observe 
 
 
 Dev.12 compatibility: see PROJECT_MANAGEMENT.md. Run additive management migration before restarting API. The mcp-serve config now requires approved_revision (actual generation of an independently approved reservation). Stop older gateways before enabling edits. Do not treat a new reservation generation as automatic approval. Existing private OpenSSH proof is documented in VALIDATION.md.
+
+Dev.15 Keycloak resource-indicators: resource_secret_file optionally selects a private resource-client secret for mcp-serve. Its introspection client ID is derived from the exact public MCP URL; the resource client must have that exact client ID and resource_url attribute. Never disable Keycloak's introspection audience checks. The dedicated ChatGPT RP remains oauth_client with mandatory PKCE and exact callback. Management's existing client/secret remain unchanged.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.15 - 2026-12-13
+- Allow the private MCP gateway to use a dedicated resource secret for introspection as its exact public MCP URL client ID, preserving Keycloak audience checks. Existing management authentication remains unchanged.
+- Real isolated OAuth PKCE issued exact resource audience; dedicated introspection active=true and wrong resource token request400 invalid_target verified. Full public/ChatGPT acceptance remains pending.
+
 ## 0.1.0-dev.14 - 2026-12-13
 - Replace runtime PowerShell script preflight with compiled private-file ACL validation and the built-in Authenticode cmdlet (including Windows catalog signatures). No script execution-policy override.
 - Verify effective official OpenSSH options directly; preserve strict host-key verification and owned Job Object lifecycle.

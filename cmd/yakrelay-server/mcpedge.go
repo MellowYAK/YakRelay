@@ -17,12 +17,13 @@ import (
 )
 
 type mcpConfig struct {
-	ManagementConfig string `json:"management_config"`
-	Registry         string `json:"registry"`
-	BridgeTokenFile  string `json:"bridge_token_file"`
-	Listen           string `json:"listen"`
-	ApprovedRevision string `json:"approved_revision"`
-	OAuthClient      string `json:"oauth_client"`
+	ResourceSecretFile string `json:"resource_secret_file,omitempty"`
+	ManagementConfig   string `json:"management_config"`
+	Registry           string `json:"registry"`
+	BridgeTokenFile    string `json:"bridge_token_file"`
+	Listen             string `json:"listen"`
+	ApprovedRevision   string `json:"approved_revision"`
+	OAuthClient        string `json:"oauth_client"`
 }
 
 func mcpCommand(args []string, out, errOut io.Writer) int {
@@ -65,7 +66,13 @@ func mcpCommand(args []string, out, errOut io.Writer) int {
 	if e != nil {
 		return fail("database configuration unavailable")
 	}
-	secret, e := readPrivate(c.SecretFile)
+	secretPath := c.SecretFile
+	introspectionClient := "yakrelay-management"
+	if cfg.ResourceSecretFile != "" {
+		secretPath = cfg.ResourceSecretFile
+		introspectionClient = c.PublicBase + reg.Routes[0].Path()
+	}
+	secret, e := readPrivate(secretPath)
 	if e != nil {
 		return fail("OIDC introspection configuration unavailable")
 	}
@@ -74,7 +81,7 @@ func mcpCommand(args []string, out, errOut io.Writer) int {
 		return fail("database configuration invalid")
 	}
 	defer db.Close()
-	a := management.OIDC{Issuer: c.Issuer, ClientID: "yakrelay-management", Secret: secret, Audience: c.PublicBase + reg.Routes[0].Path(), AuthorizedParty: cfg.OAuthClient, RequiredScope: mcpedge.Scope}
+	a := management.OIDC{Issuer: c.Issuer, ClientID: introspectionClient, Secret: secret, Audience: c.PublicBase + reg.Routes[0].Path(), AuthorizedParty: cfg.OAuthClient, RequiredScope: mcpedge.Scope}
 	h, e := mcpedge.New(mcpedge.Config{Base: c.PublicBase, Issuer: c.Issuer, BridgeToken: token, ApprovedRevision: cfg.ApprovedRevision, Registry: reg, Store: db, Auth: a})
 	if e != nil {
 		return fail("MCP gateway configuration invalid")
