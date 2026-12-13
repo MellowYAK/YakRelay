@@ -98,3 +98,6 @@ Dev.31: live dev.30 server recorded consent approval but Chromium blocked its ex
 
 
 Dev.32: add operational logging for desktop, connection state, management API and public OAuth/MCP; includes dev.31 browser fix. Successful periodic status polls are intentionally suppressed. Live acceptance pending.
+
+
+Dev.32 deployed on Windows and Linux from 7dac31f; Chrome fixture automatic/manual callback and operational logging checks passed. See docs/VALIDATION.md. Real ChatGPT authorization and MCP acceptance pending.
