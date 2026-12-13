@@ -144,7 +144,7 @@ func TestDashboardConnectionControls(t *testing.T) {
 		t.Fatal("mismatch started worker")
 	}
 }
-func TestSupervisorReconnectAndExpiry(t *testing.T) {
+func TestSupervisorReconnectAndStop(t *testing.T) {
 	sup := newSupervisor()
 	sup.retryDelay = 5 * time.Millisecond
 	calls := make(chan int, 4)
@@ -158,7 +158,7 @@ func TestSupervisorReconnectAndExpiry(t *testing.T) {
 		<-ctx.Done()
 		return ctx.Err()
 	}
-	if e := sup.start("fixture", transportConfig{}, time.Now().Add(400*time.Millisecond), true, func(context.Context) (bool, error) { return true, nil }); e != nil {
+	if e := sup.start("fixture", transportConfig{}, true, func(context.Context) (bool, error) { return true, nil }); e != nil {
 		t.Fatal(e)
 	}
 	for i := 1; i <= 2; i++ {
@@ -171,14 +171,10 @@ func TestSupervisorReconnectAndExpiry(t *testing.T) {
 			t.Fatal("retry missing")
 		}
 	}
-	deadline := time.Now().Add(2 * time.Second)
-	for sup.view("fixture").Active && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
+	if !sup.stop("fixture") || sup.view("fixture").Active {
+		t.Fatal("owned worker did not stop")
 	}
-	if sup.view("fixture").Active {
-		t.Fatal("expiry did not stop worker")
-	}
-	if e := sup.start("denied", transportConfig{}, time.Now().Add(time.Second), true, func(context.Context) (bool, error) { return false, nil }); e != nil {
+	if e := sup.start("denied", transportConfig{}, true, func(context.Context) (bool, error) { return false, nil }); e != nil {
 		t.Fatal(e)
 	}
 	time.Sleep(30 * time.Millisecond)

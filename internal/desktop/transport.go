@@ -166,7 +166,25 @@ func (t *transportSupervisor) stopAll() {
 		w.cancel()
 	}
 }
-func (t *transportSupervisor) start(key string, c transportConfig, expiry time.Time, auto bool, authorize func(context.Context) (bool, error)) error {
+func (t *transportSupervisor) shutdown() {
+	t.mu.Lock()
+	all := make([]*managedRun, 0, len(t.workers))
+	for _, w := range t.workers {
+		all = append(all, w)
+		w.cancel()
+	}
+	t.mu.Unlock()
+	deadline := time.NewTimer(3 * time.Second)
+	defer deadline.Stop()
+	for _, w := range all {
+		select {
+		case <-w.done:
+		case <-deadline.C:
+			return
+		}
+	}
+}
+func (t *transportSupervisor) start(key string, c transportConfig, auto bool, authorize func(context.Context) (bool, error)) error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if old := t.workers[key]; old != nil && old.view().Active {
@@ -179,7 +197,7 @@ func (t *transportSupervisor) start(key string, c transportConfig, expiry time.T
 			return fmt.Errorf("Only one approved pilot can run in this preview.")
 		}
 	}
-	ctx, cancel := context.WithDeadline(context.Background(), expiry)
+	ctx, cancel := context.WithCancel(context.Background())
 	w := &managedRun{state: "starting", auto: auto, cancel: cancel, done: make(chan struct{})}
 	t.workers[key] = w
 	go func() {
@@ -187,7 +205,7 @@ func (t *transportSupervisor) start(key string, c transportConfig, expiry time.T
 		defer cancel()
 		defer func() {
 			if ctx.Err() != nil {
-				w.log("disconnected", "Connection stopped or sign-in expired.")
+				w.log("disconnected", "Connection stopped.")
 			}
 		}()
 		for failures := 0; ctx.Err() == nil; {

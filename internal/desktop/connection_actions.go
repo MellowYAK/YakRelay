@@ -34,10 +34,26 @@ func (s *Session) currentProject(ctx context.Context, slug, revision string) (ma
 }
 func (s *Session) authorizeTransport(c transportConfig) func(context.Context) (bool, error) {
 	client := s.client
-	access := s.access
+	user := s.user.Slug
 	return func(ctx context.Context) (bool, error) {
 		ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 		defer cancel()
+		for !s.mu.TryLock() {
+			select {
+			case <-ctx.Done():
+				return false, ctx.Err()
+			case <-time.After(20 * time.Millisecond):
+			}
+		}
+		if s.base != c.Base || s.user.Slug != user {
+			s.mu.Unlock()
+			return false, nil
+		}
+		access, authErr := s.accessTokenLocked(ctx)
+		s.mu.Unlock()
+		if authErr != nil {
+			return false, nil
+		}
 		q, e := http.NewRequestWithContext(ctx, "GET", c.Base+"/api/v1/projects/"+c.Project+"/connection", nil)
 		if e != nil {
 			return false, e
@@ -65,7 +81,7 @@ func (s *Session) authorizeTransport(c transportConfig) func(context.Context) (b
 func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action string) {
 	slug := r.PostForm.Get("slug")
 	rev := r.PostForm.Get("revision")
-	if !management.ValidSlug(slug) || s.access == "" || time.Now().After(s.expires) {
+	if _, err := s.accessTokenLocked(r.Context()); !management.ValidSlug(slug) || err != nil {
 		s.transports.stopAll()
 		s.page(w, r, "Sign in before managing connections.")
 		return
@@ -153,7 +169,7 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 		s.page(w, r, "Previous owned connection is still stopping.")
 		return
 	}
-	if e = s.transports.start(key, c, s.expires, r.PostForm.Get("auto") == "yes", s.authorizeTransport(c)); e != nil {
+	if e = s.transports.start(key, c, r.PostForm.Get("auto") == "yes", s.authorizeTransport(c)); e != nil {
 		s.page(w, r, e.Error())
 		return
 	}

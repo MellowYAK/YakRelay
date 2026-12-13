@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.23 - 2026-12-13
+- Refresh desktop access tokens in memory and retain authorized transport across token rotation.
+- Bind background authorization to the active server/account; stop owned workers on dashboard shutdown.
+- Contain the tray-owned dashboard process tree in a Windows Job Object, require startup handshake, and avoid duplicate startup attempts.
+
 ## 0.1.0-dev.22 - 2026-12-13
 - Add an authenticated, exact-route MCP 2026 tool compatibility path inside the existing gateway for approved legacy origins. `server/discover`, `tools/list` and `tools/call` use a short-lived native MCP session over the existing pinned OpenSSH adapter. OAuth identity, project owner, reservation, write scope and native credentials remain separate.
 - ChatGPT's first request was confirmed as standard `server/discover`; YakIndex 8766 returned400 because it supports the older initialize flow. Live ChatGPT tool and call acceptance is pending deployment.

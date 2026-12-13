@@ -68,3 +68,6 @@ Dev.19 live: authorized ChatGPT POST included JSON, event-stream Accept and MCP 
 Dev.20 live: exact commit c1ef068d2914f06e1b4db57f4ce37d27ca669dae installed; ChatGPT's first authorized JSON-RPC request was not initialize, tools/list or initialized and native YakIndex returned400 while the SSH loopback listener was active. Dev.21 broadens safe method classification; no public MCP tool call accepted yet.
 
 Dev.21 live: exact commit39a4db90338131b8b2a6f163cf55b99918e485f2 installed. Request fingerprint identified standard MCP server/discover; the approved YakIndex origin supports the legacy initialize protocol. Dev.22 adds a bounded generic tool compatibility path inside the existing authenticated gateway. Actual ChatGPT acceptance still pending.
+
+
+Dev.23: desktop refresh and tray lifetime repair. Live deployment evidence recorded separately after verification.

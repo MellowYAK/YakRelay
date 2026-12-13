@@ -15,6 +15,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -29,13 +30,13 @@ const DefaultBase = "https://relay.mellowyak.com"
 const Callback = "http://" + Address + "/oauth/callback"
 
 type Session struct {
-	mu                                 sync.Mutex
-	key, base, state, verifier, access string
-	stateUntil, expires                time.Time
-	user                               management.User
-	client                             *http.Client
-	transports                         *transportSupervisor
-	tests                              map[string]string
+	mu                                          sync.Mutex
+	key, base, state, verifier, access, refresh string
+	stateUntil, expires                         time.Time
+	user                                        management.User
+	client                                      *http.Client
+	transports                                  *transportSupervisor
+	tests                                       map[string]string
 }
 
 func random() string {
@@ -87,6 +88,7 @@ func (s *Session) Handler() http.Handler {
 				s.transports.stopAll()
 				s.tests = map[string]string{}
 				s.access = ""
+				s.refresh = ""
 				s.expires = time.Time{}
 				s.user = management.User{}
 				s.state = ""
@@ -118,6 +120,7 @@ func (s *Session) login(w http.ResponseWriter, r *http.Request) {
 	s.tests = map[string]string{}
 	s.base = base
 	s.access = ""
+	s.refresh = ""
 	s.user = management.User{}
 	s.state = random()
 	s.verifier = random()
@@ -159,6 +162,7 @@ func (s *Session) callback(w http.ResponseWriter, r *http.Request) {
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	var token struct {
 		Access  string `json:"access_token"`
+		Refresh string `json:"refresh_token"`
 		Expires int    `json:"expires_in"`
 		Type    string `json:"token_type"`
 	}
@@ -167,9 +171,11 @@ func (s *Session) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.access = token.Access
+	s.refresh = token.Refresh
 	s.expires = time.Now().Add(time.Duration(token.Expires) * time.Second)
 	if e = s.api(r.Context(), "GET", "/api/v1/me", nil, &s.user); e != nil {
 		s.access = ""
+		s.refresh = ""
 		s.user = management.User{}
 		s.page(w, r, "Account not provisioned or server API unavailable.")
 		return
@@ -192,21 +198,58 @@ func (s *Session) do(req *http.Request, v any) error {
 	return nil
 }
 func (s *Session) api(ctx context.Context, method, path string, body io.Reader, v any) error {
-	if s.access == "" || time.Now().After(s.expires) {
+	access, err := s.accessTokenLocked(ctx)
+	if err != nil {
 		s.transports.stopAll()
 		s.access = ""
+		s.refresh = ""
 		s.user = management.User{}
-		return fmt.Errorf("sign in again")
+		return err
 	}
 	req, e := http.NewRequestWithContext(ctx, method, s.base+path, body)
 	if e != nil {
 		return e
 	}
-	req.Header.Set("Authorization", "Bearer "+s.access)
+	req.Header.Set("Authorization", "Bearer "+access)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	return s.do(req, v)
+}
+
+// accessTokenLocked is called with Session.mu held. The refresh token is kept
+// only in this process and is never sent to the MCP origin or SSH transport.
+func (s *Session) accessTokenLocked(ctx context.Context) (string, error) {
+	if s.access == "" {
+		return "", fmt.Errorf("sign in again")
+	}
+	if time.Until(s.expires) > 30*time.Second {
+		return s.access, nil
+	}
+	if s.refresh == "" {
+		return "", fmt.Errorf("sign in again")
+	}
+	data := url.Values{"client_id": {"yakrelay-desktop"}, "grant_type": {"refresh_token"}, "refresh_token": {s.refresh}}
+	req, err := http.NewRequestWithContext(ctx, "POST", s.base+"/auth/realms/yakrelay/protocol/openid-connect/token", strings.NewReader(data.Encode()))
+	if err != nil {
+		return "", fmt.Errorf("sign in again")
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	var token struct {
+		Access  string `json:"access_token"`
+		Refresh string `json:"refresh_token"`
+		Expires int    `json:"expires_in"`
+		Type    string `json:"token_type"`
+	}
+	if err = s.do(req, &token); err != nil || token.Access == "" || token.Expires < 1 || token.Expires > 86400 || !strings.EqualFold(token.Type, "Bearer") {
+		return "", fmt.Errorf("sign in again")
+	}
+	s.access = token.Access
+	if token.Refresh != "" {
+		s.refresh = token.Refresh
+	}
+	s.expires = time.Now().Add(time.Duration(token.Expires) * time.Second)
+	return s.access, nil
 }
 func (s *Session) add(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.Form.Get("name"))
@@ -233,7 +276,8 @@ type view struct {
 }
 
 func (s *Session) page(w http.ResponseWriter, r *http.Request, msg string) {
-	v := view{Version: buildinfo.Version, Path: s.Path(), Base: s.base, Message: msg, User: s.user, Nonce: random(), Logged: s.access != "" && time.Now().Before(s.expires)}
+	_, authErr := s.accessTokenLocked(r.Context())
+	v := view{Version: buildinfo.Version, Path: s.Path(), Base: s.base, Message: msg, User: s.user, Nonce: random(), Logged: authErr == nil}
 	if v.Logged {
 		var projects []management.Project
 		if e := s.api(r.Context(), "GET", "/api/v1/projects", nil, &projects); e != nil {
@@ -249,6 +293,7 @@ func (s *Session) page(w http.ResponseWriter, r *http.Request, msg string) {
 	} else {
 		s.transports.stopAll()
 		s.access = ""
+		s.refresh = ""
 		s.user = management.User{}
 	}
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+v.Nonce+"'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
@@ -268,8 +313,16 @@ var page = template.Must(template.New("desktop").Parse(`<!doctype html><html lan
 <section><h2>Service status</h2><p>Local management UI: running</p><p class="warning">OpenSSH is managed for an explicitly approved device binding. Public MCP requires separate OAuth acceptance. External YakIndex and FRP processes are not adopted or stopped.</p><p class="small">Windows transport security: if FRProxy is blocked, keep antivirus enabled. The installed release includes check-windows-transport-security.ps1 and WINDOWS_TRANSPORT_SECURITY.md for read-only diagnosis and vendor review. A reserved address is not an active tunnel.</p><p class="small">Use the YakRelay tray menu to open this page or stop the client.</p></section><script nonce="{{.Nonce}}">document.querySelectorAll("[data-copy]").forEach(function(b){b.addEventListener("click",async function(){const input=b.previousElementSibling,out=b.nextElementSibling;try{await navigator.clipboard.writeText(input.value);out.textContent=" Copied";}catch(e){input.focus();input.select();out.textContent=document.execCommand("copy")?" Copied":" Select and copy the URL manually";}});});</script></html>`))
 
 func Serve(in io.Reader, out io.Writer) error {
+	// The tray must first attach the dashboard to its lifetime job. If it
+	// exits before assignment, EOF prevents an uncontained listener.
+	if os.Getenv("YAKRELAY_TRAY_HANDSHAKE") == "1" {
+		var ready [1]byte
+		if _, e := io.ReadFull(in, ready[:]); e != nil || ready[0] != 'Y' {
+			return fmt.Errorf("tray lifetime handshake failed")
+		}
+	}
 	s := New()
-	defer s.transports.stopAll()
+	defer s.transports.shutdown()
 	ln, e := net.Listen("tcp", Address)
 	if e != nil {
 		return fmt.Errorf("local management port unavailable")
