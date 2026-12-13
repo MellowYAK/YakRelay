@@ -118,35 +118,58 @@ func (o *OAuthBroker) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	flowCookie(w, consent, f.Browser, 300)
-	// Preserve same-origin form POST Origin without leaking callback URL cross-origin.
-	w.Header().Set("Referrer-Policy", "same-origin")
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_ = consentPage.Execute(w, map[string]string{"Resource": o.resource(f.Grant.User, f.Grant.Project), "Key": consent})
+	// Finish the provider callback before rendering a fresh same-origin document.
+	http.Redirect(w, r, "/oauth/consent?"+url.Values{"key": {consent}}.Encode(), http.StatusSeeOther)
 }
 
-var consentPage = template.Must(template.New("consent").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>YakRelay project authorization</title><h1>Authorize ChatGPT</h1><p>Project: {{.Resource}}</p><p>This grants access to the MCP capabilities exposed by your application, including any write or destructive tools it permits. The application's own permissions still apply.</p><form method="post" action="/oauth/consent"><input type="hidden" name="key" value="{{.Key}}"><button name="decision" value="allow">Allow project access</button> <button name="decision" value="deny">Deny</button></form></html>`))
+func consentFailure(w http.ResponseWriter, status int) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	_, _ = io.WriteString(w, `<!doctype html><html lang="en"><meta charset="utf-8"><title>YakRelay authorization expired or rejected</title><h1>Authorization could not be completed</h1><p>Return to ChatGPT and start a new connection. Make sure the project is connected in YakRelay. Do not reuse an old authorization page.</p></html>`)
+}
+
+func (o *OAuthBroker) showConsent(w http.ResponseWriter, r *http.Request) {
+	key := r.URL.Query().Get("key")
+	cookie := browserCookie(r, key)
+	if !validChallenge(key) || len(r.URL.Query()) != 1 || cookie == "" {
+		consentFailure(w, http.StatusBadRequest)
+		return
+	}
+	o.mu.Lock()
+	f, ok := o.consent[key]
+	o.mu.Unlock()
+	if !ok || !f.Until.After(time.Now()) || !equalOAuth(cookie, f.Browser) || !o.current(r.Context(), f.Grant) || !o.online(f.Grant) {
+		consentFailure(w, http.StatusBadRequest)
+		return
+	}
+	w.Header().Set("Referrer-Policy", "same-origin")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_ = consentPage.Execute(w, map[string]string{"Resource": o.resource(f.Grant.User, f.Grant.Project), "Key": key})
+}
+
+var consentPage = template.Must(template.New("consent").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="referrer" content="same-origin"><title>YakRelay project authorization</title><h1>Authorize ChatGPT</h1><p>Project: {{.Resource}}</p><p>This grants access to the MCP capabilities exposed by your application, including any write or destructive tools it permits. The application's own permissions still apply.</p><form method="post" action="/oauth/consent"><input type="hidden" name="key" value="{{.Key}}"><button name="decision" value="allow">Allow project access</button> <button name="decision" value="deny">Deny</button></form></html>`))
 
 func (o *OAuthBroker) approve(w http.ResponseWriter, r *http.Request) {
 	if !oauthForm(w, r) {
 		return
 	}
-	if r.Header.Get("Origin") != "" && r.Header.Get("Origin") != o.Base {
-		oauthError(w, 403, "access_denied")
+	if r.Header.Get("Origin") != o.Base {
+		consentFailure(w, http.StatusForbidden)
 		return
 	}
 	key := r.PostForm.Get("key")
 	if !validChallenge(key) {
-		oauthError(w, 400, "invalid_request")
+		consentFailure(w, http.StatusBadRequest)
 		return
 	}
 	cookie := browserCookie(r, key)
 	if cookie == "" {
-		oauthError(w, 400, "invalid_request")
+		consentFailure(w, http.StatusBadRequest)
 		return
 	}
 	f, ok := o.take(o.consent, key, cookie, func(oauthFlow) bool { return true })
 	if !ok {
-		oauthError(w, 400, "invalid_request")
+		consentFailure(w, http.StatusBadRequest)
 		return
 	}
 	flowCookie(w, key, "", -1)

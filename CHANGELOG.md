@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.0-dev.29 - 2026-12-13
+- Redirect provider callback to a fresh browser-bound consent document; reject missing, null and foreign POST Origin. Show recovery guidance for expired or rejected consent. No change to native permissions, PKCE or explicit owner approval.
+
 ## 0.1.0-dev.28 - 2026-12-13
 - Fix browser consent POST rejected by the no-referrer policy. Preserve strict cross-origin denial, state, cookie and PKCE checks.
 

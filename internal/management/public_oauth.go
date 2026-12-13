@@ -199,7 +199,11 @@ func (o *OAuthBroker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		o.callback(w, r)
 		return
 	case "/oauth/consent":
-		o.approve(w, r)
+		if r.Method == "GET" {
+			o.showConsent(w, r)
+		} else {
+			o.approve(w, r)
+		}
 		return
 	case "/oauth/token":
 		o.token(w, r)

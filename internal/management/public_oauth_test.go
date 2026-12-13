@@ -148,14 +148,15 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	key, cookie = begin()
 	w := req("GET", "/oauth/callback?state="+key+"&code=owner", "", "", nil, 400)
 	_ = w
-	w = req("GET", "/oauth/callback?state="+key+"&code=owner", "", "", cookie, 200)
-	if w.Header().Get("Referrer-Policy") != "same-origin" {
-		t.Fatal("consent page must preserve same-origin POST Origin")
+	w = req("GET", "/oauth/callback?state="+key+"&code=owner", "", "", cookie, 303)
+	if w.Header().Get("Referrer-Policy") != "no-referrer" {
+		t.Fatal("provider callback must not leak its URL")
 	}
-	var consent string
-	for k := range o.consent {
-		consent = k
+	consentURL, err := url.Parse(w.Header().Get("Location"))
+	if err != nil || consentURL.IsAbs() || consentURL.Path != "/oauth/consent" || len(consentURL.Query()) != 1 {
+		t.Fatal("expected a fresh same-origin consent page")
 	}
+	consent := consentURL.Query().Get("key")
 	cookies := w.Result().Cookies()
 	var c *http.Cookie
 	for _, x := range cookies {
@@ -166,8 +167,13 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	if c == nil {
 		t.Fatal("missing consent binding")
 	}
+	req("GET", consentURL.String(), "", "", nil, 400)
+	w = req("GET", consentURL.String(), "", "", c, 200)
+	if w.Header().Get("Referrer-Policy") != "same-origin" || !strings.Contains(w.Body.String(), "Allow project access") {
+		t.Fatal("consent page must preserve same-origin POST Origin")
+	}
 	formBody := url.Values{"key": {consent}, "decision": {"allow"}}.Encode()
-	for _, origin := range []string{"null", "https://untrusted.example"} {
+	for _, origin := range []string{"", "null", "https://untrusted.example"} {
 		request := httptest.NewRequest("POST", base+"/oauth/consent", strings.NewReader(formBody))
 		request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		request.Header.Set("Origin", origin)
@@ -189,6 +195,7 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	}
 	u, _ := url.Parse(w.Header().Get("Location"))
 	code := u.Query().Get("code")
+	req("GET", consentURL.String(), "", "", c, 400)
 	form := url.Values{"grant_type": {"authorization_code"}, "client_id": {oauthClientID}, "resource": {res}, "redirect_uri": {chatGPTCallback}, "code": {code}, "code_verifier": {randomOAuth()}}
 	req("POST", "/oauth/token", form.Encode(), "", nil, 400)
 	form.Set("code_verifier", verifier)

@@ -10,3 +10,5 @@ The existing modern tools compatibility bridge is retained for legacy MCP origin
 
 
 Dev.28: consent HTML uses same-origin referrer policy; callback and all other OAuth responses retain no-referrer. Regression checks verify valid same-origin consent and reject null or untrusted Origin.
+
+Dev.29: the identity callback redirects to a separate same-origin consent GET, with a short-lived browser-bound key. The callback retains no-referrer; the consent page sets same-origin in both header and document metadata. POST requires the exact public Origin. Expired or rejected consent displays reconnect instructions. Restarting the service invalidates in-flight browser flows; start a new connection in ChatGPT.

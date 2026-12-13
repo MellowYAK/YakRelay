@@ -8,7 +8,7 @@ Self-hosted connectivity for Model Context Protocol servers, built for developer
 
 [Getting started](#getting-started) · [Architecture](#how-it-works) · [Windows client](docs/WINDOWS_CLIENT.md) · [Server deployment](docs/LINUX_SERVER_UPDATE.md) · [Roadmap](#development-status)
 
-**Development preview · 0.1.0-dev.22 · Apache-2.0**
+**Development preview · 0.1.0-dev.29 · Apache-2.0**
 
 </div>
 
@@ -157,3 +157,5 @@ Dev.27 introduces a resource-bound OAuth broker for owner-connected HTTPS tunnel
 
 
 Dev.28: consent HTML uses same-origin referrer policy; callback and all other OAuth responses retain no-referrer. Regression checks verify valid same-origin consent and reject null or untrusted Origin.
+
+Dev.29 separates the identity callback from a fresh browser-bound consent document and shows reconnect guidance on expired or rejected consent. Full live ChatGPT acceptance remains pending.
