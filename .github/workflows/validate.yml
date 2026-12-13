@@ -1,0 +1,46 @@
+name: Build and validate (no deployment)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Format build checkout
+        shell: bash
+        run: git ls-files -z '*.go' | xargs -0 gofmt -w
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -count=1 ./...
+      - name: Build server and client
+        run: go build ./cmd/yakrelay ./cmd/yakrelay-server
+      - name: Build Windows package
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: .\scripts\build-client-windows.ps1 -GoExe (Get-Command go.exe).Source
+      - name: Retain Windows package
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: yakrelay-windows-client
+          path: dist/windows-client-*/
+          if-no-files-found: error
+          retention-days: 7
