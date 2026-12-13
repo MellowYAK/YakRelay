@@ -209,3 +209,10 @@ TestPublicOAuthProjectFlow passed with a real TLS WebSocket/native HTTP fixture 
 
 
 Dev.28: consent HTML uses same-origin referrer policy; callback and all other OAuth responses retain no-referrer. Regression checks verify valid same-origin consent and reject null or untrusted Origin.
+
+
+## Dev.29 OAuth consent recovery deployment — 2026-12-13
+
+- Exact server commit `b3ddf43f3ebea382e3a764b4e6afcb19afb438f9`: Go 1.26.12 Linux, gofmt clean, go vet and uncached tests passed in all ten test packages; official updater rebuilt and installed it. Management and private MCP gateway restarted and running from the exact release. Public OAuth metadata returned HTTP 200; consent GET without a valid flow returned HTTP 400 with recovery guidance; null Origin POST returned HTTP 403. Development health reported dev.29 and relay_ready=false (not full acceptance).
+- Windows commit `7d371a71d23e2e534364be7e81d815477176b6e4` differs only in tray version strings. Go 1.26.12 Windows, vet and all ten test packages passed. Official build and installer verified package hashes, shortcut, Go client dev.29 and tray assembly 0.1.0.29. Old dashboard/tray replaced; new tray and dashboard running, loopback listener verified. Separate historical pilot left untouched.
+- The fixture tests cover browser-bound consent GET, valid same-origin POST, missing/null/foreign Origin rejection, single-use flow, PKCE, refresh and cross-project denial. Actual browser owner login, ChatGPT callback/token exchange and real remote tool call after this deployment remain NOT_RUN. No auth bypass, database migration or Caddy change.
