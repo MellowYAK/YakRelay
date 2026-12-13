@@ -21,6 +21,7 @@ type mcpConfig struct {
 	Registry         string `json:"registry"`
 	BridgeTokenFile  string `json:"bridge_token_file"`
 	Listen           string `json:"listen"`
+	ApprovedRevision string `json:"approved_revision"`
 	OAuthClient      string `json:"oauth_client"`
 }
 
@@ -74,7 +75,7 @@ func mcpCommand(args []string, out, errOut io.Writer) int {
 	}
 	defer db.Close()
 	a := management.OIDC{Issuer: c.Issuer, ClientID: "yakrelay-management", Secret: secret, Audience: c.PublicBase + reg.Routes[0].Path(), AuthorizedParty: cfg.OAuthClient, RequiredScope: mcpedge.Scope}
-	h, e := mcpedge.New(mcpedge.Config{Base: c.PublicBase, Issuer: c.Issuer, BridgeToken: token, Registry: reg, Store: db, Auth: a})
+	h, e := mcpedge.New(mcpedge.Config{Base: c.PublicBase, Issuer: c.Issuer, BridgeToken: token, ApprovedRevision: cfg.ApprovedRevision, Registry: reg, Store: db, Auth: a})
 	if e != nil {
 		return fail("MCP gateway configuration invalid")
 	}

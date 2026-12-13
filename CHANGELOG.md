@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.12 - 2026-12-13
+- Add project edit and confirmed delete in the desktop dashboard and owner-scoped central API.
+- Separate display name from URL name; allow local MCP URL changes and refresh of reservations.
+- Add additive PostgreSQL revision migration and enforce explicit approved binding revision in the MCP gateway.
+- Existing transport remains pending until verified. Live migration and deployed API acceptance required.
+
 ## 0.1.0-dev.11 - 2026-12-13
 - Correct Windows double-click setup command line endings before publishing the first prebuilt preview package.
 - Preserve dev.10 prerequisite and restricted SSH pilot behavior.
@@ -74,7 +80,7 @@ All future entries must distinguish implementation, actual verification and rele
 - Update existing VPS and initialize persistent MIKE/YakIndex pilot configuration; preserve HTTPS503 and prior releases.
 - Dedicated native-authenticated read origin and adapter direct MCP tests pass. Linux FRP configuration verification passes; isolated WSS traffic fails, Windows client restriction remains. No public endpoint acceptance.
 
-### Dev.11 operational evidence — 2026-12-13
+### Dev.11 operational evidence ï¿½ 2026-12-13
 - Deploy exact dev.11 and provision a dedicated restricted SSH identity; verify actual read-only MCP through foreground OpenSSH.
 - Replace only incompatible read-only YakIndex8767 runtime with installed0.1.0a8. Preserve native credentials and8766.
 - Full OAuth gateway, clean Windows and GUI lifecycle not accepted; no application version/binary changes in this checkpoint.

@@ -27,3 +27,6 @@ Dev.8 builds a managed adapter CLI and mandatory-hook FRP config generator. See 
 
 
 Dev.9 includes check-windows-transport-security.ps1 and WINDOWS_TRANSPORT_SECURITY.md in the checksum-verified Windows package. Diagnostic is read-only and does not establish transport clearance.
+
+
+Dev.12 adds Edit project and Delete project, editable display name, public URL slug and local MCP URL. Requires server dev.12 migration/API. See PROJECT_MANAGEMENT.md. Current status remains pending until transport/OAuth are verified.

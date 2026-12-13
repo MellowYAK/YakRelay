@@ -40,3 +40,6 @@ Dev.10 adds optional Windows-native OpenSSH prerequisites and restricted SSH pil
 Dev.11 supersedes unpublished dev.10: correct double-click setup batch line endings; rebuild and revalidate immutable release.
 
 Dev.11 VPS and restricted device identity provisioned. Foreground Windows OpenSSH carried actual managed-adapter MCP calls; shell/wrong-port denied. YakIndex8767 schema compatibility repaired using already installed0.1.0a8;8766 preserved. Full OAuth/public, GUI lifecycle and clean Windows acceptance remain pending. See latest VALIDATION checkpoint.
+
+
+Dev.12: project management UI and owner-scoped PUT/DELETE implemented. Revision pin prevents reuse of stale route approvals. Mock API/UI/gateway tests passed. Live migration, deployed CRUD, SSH lifecycle and OAuth remain unverified.

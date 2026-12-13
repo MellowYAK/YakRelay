@@ -32,6 +32,7 @@ func (auth) Subject(_ context.Context, t string) (string, error) {
 type store struct {
 	origin   string
 	mismatch bool
+	revision string
 }
 
 func (s *store) User(_ context.Context, id string) (management.User, error) {
@@ -44,7 +45,7 @@ func (s *store) List(_ context.Context, id string) ([]management.Project, error)
 	if id != "owner" || s.mismatch {
 		return nil, nil
 	}
-	return []management.Project{{Slug: "yakindex", Name: "YakIndex", LocalURL: s.origin}}, nil
+	return []management.Project{{Slug: "yakindex", Name: "YakIndex", LocalURL: s.origin, Revision: s.revision}}, nil
 }
 func (s *store) Add(context.Context, string, management.Project) (management.Project, error) {
 	panic("not used")
@@ -87,8 +88,8 @@ func TestOAuthGateway(t *testing.T) {
 	defer tls.Close()
 	r := pilot.Route{User: "mike", Project: "yakindex", Device: "desktop", Origin: raw, RelayPort: port, TokenSHA256: hash(bridge), AdapterCertSHA256: fmt.Sprintf("%x", sha256.Sum256(tls.Certificate().Raw))}
 	reg := pilot.Registry{Schema: 1, Users: []pilot.User{{ID: "mike", Name: "MIKE"}}, Routes: []pilot.Route{r}}
-	s := &store{origin: raw}
-	cfg := Config{Base: "https://relay.example.invalid", Issuer: "https://relay.example.invalid/auth/realms/yakrelay", Registry: reg, BridgeToken: bridge, Store: s, Auth: auth{}}
+	s := &store{origin: raw, revision: strings.Repeat("a", 32)}
+	cfg := Config{Base: "https://relay.example.invalid", Issuer: "https://relay.example.invalid/auth/realms/yakrelay", Registry: reg, BridgeToken: bridge, ApprovedRevision: s.revision, Store: s, Auth: auth{}}
 	h, e := New(cfg)
 	if e != nil {
 		t.Fatal(e)
@@ -129,6 +130,11 @@ func TestOAuthGateway(t *testing.T) {
 	w = request("POST", r.Path(), "owner-oauth", 200)
 	if w.Header().Get("Mcp-Session-Id") != "fixture" || called.Load() != 1 {
 		t.Fatal("session or isolation failed")
+	}
+	s.revision = strings.Repeat("b", 32)
+	request("POST", r.Path(), "owner-oauth", 403)
+	if called.Load() != 1 {
+		t.Fatal("stale approval reached origin")
 	}
 	cfg.BridgeToken = native
 	if _, e = New(cfg); e == nil {

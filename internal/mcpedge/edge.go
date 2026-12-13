@@ -18,16 +18,16 @@ import (
 const Scope = "yakrelay.mcp.read"
 
 type Config struct {
-	Base, Issuer, BridgeToken string
-	Registry                  pilot.Registry
-	Store                     management.Store
-	Auth                      management.Authenticator
+	Base, Issuer, BridgeToken, ApprovedRevision string
+	Registry                                    pilot.Registry
+	Store                                       management.Store
+	Auth                                        management.Authenticator
 }
 
 // The first isolated pilot has exactly one operator-approved route.
 // Central reservations alone never authorize publication.
 func New(c Config) (http.Handler, error) {
-	if !management.CanonicalBase(c.Base) || c.Issuer != c.Base+"/auth/realms/yakrelay" || c.Store == nil || c.Auth == nil || len(c.Registry.Routes) != 1 {
+	if !management.CanonicalBase(c.Base) || c.Issuer != c.Base+"/auth/realms/yakrelay" || c.Store == nil || c.Auth == nil || len(c.Registry.Routes) != 1 || !management.ValidRevision(c.ApprovedRevision) {
 		return nil, fmt.Errorf("invalid private MCP gateway configuration")
 	}
 	if err := c.Registry.Validate(); err != nil {
@@ -84,7 +84,7 @@ func New(c Config) (http.Handler, error) {
 			http.Error(w, "project access denied", 403)
 			return
 		}
-		if !reserved(r.Context(), c.Store, sub, route) {
+		if !reserved(r.Context(), c.Store, sub, route, c.ApprovedRevision) {
 			http.Error(w, "route not approved for this reservation", 403)
 			return
 		}
@@ -101,13 +101,13 @@ func New(c Config) (http.Handler, error) {
 		upstream.ServeHTTP(w, q)
 	}), nil
 }
-func reserved(ctx context.Context, s management.Store, sub string, r pilot.Route) bool {
+func reserved(ctx context.Context, s management.Store, sub string, r pilot.Route, revision string) bool {
 	list, e := s.List(ctx, sub)
 	if e != nil {
 		return false
 	}
 	for _, p := range list {
-		if p.Slug == r.Project && p.LocalURL == r.Origin {
+		if p.Slug == r.Project && p.LocalURL == r.Origin && p.Revision == revision {
 			return true
 		}
 	}

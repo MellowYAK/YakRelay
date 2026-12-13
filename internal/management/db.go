@@ -42,6 +42,7 @@ func (d *DB) Migrate(ctx context.Context) error {
 	for _, q := range []string{
 		"CREATE TABLE IF NOT EXISTS yr_accounts (subject text PRIMARY KEY, slug text NOT NULL UNIQUE, name text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())",
 		"CREATE TABLE IF NOT EXISTS yr_projects (subject text NOT NULL REFERENCES yr_accounts(subject), slug text NOT NULL, name text NOT NULL, local_url text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(subject,slug))",
+		"ALTER TABLE yr_projects ADD COLUMN IF NOT EXISTS revision text NOT NULL DEFAULT replace(gen_random_uuid()::text,'-','')",
 	} {
 		if _, e = tx.ExecContext(ctx, q); e != nil {
 			return e
@@ -82,7 +83,7 @@ func (d *DB) User(ctx context.Context, sub string) (User, error) {
 	return u, e
 }
 func (d *DB) List(ctx context.Context, sub string) ([]Project, error) {
-	rows, e := d.conn.QueryContext(ctx, "SELECT name,slug,local_url FROM yr_projects WHERE subject=$1 ORDER BY slug LIMIT 129", sub)
+	rows, e := d.conn.QueryContext(ctx, "SELECT name,slug,local_url,revision FROM yr_projects WHERE subject=$1 ORDER BY slug LIMIT 129", sub)
 	if e != nil {
 		return nil, e
 	}
@@ -90,7 +91,7 @@ func (d *DB) List(ctx context.Context, sub string) ([]Project, error) {
 	var p []Project
 	for rows.Next() {
 		var x Project
-		if e = rows.Scan(&x.Name, &x.Slug, &x.LocalURL); e != nil {
+		if e = rows.Scan(&x.Name, &x.Slug, &x.LocalURL, &x.Revision); e != nil {
 			return nil, e
 		}
 		p = append(p, x)
@@ -108,7 +109,7 @@ func (d *DB) Add(ctx context.Context, sub string, p Project) (Project, error) {
 		return Project{}, e
 	}
 	var old Project
-	e = tx.QueryRowContext(ctx, "SELECT name,slug,local_url FROM yr_projects WHERE subject=$1 AND slug=$2", sub, p.Slug).Scan(&old.Name, &old.Slug, &old.LocalURL)
+	e = tx.QueryRowContext(ctx, "SELECT name,slug,local_url,revision FROM yr_projects WHERE subject=$1 AND slug=$2", sub, p.Slug).Scan(&old.Name, &old.Slug, &old.LocalURL, &old.Revision)
 	if e == nil {
 		if old.LocalURL != p.LocalURL {
 			return Project{}, ErrConflict
@@ -125,7 +126,7 @@ func (d *DB) Add(ctx context.Context, sub string, p Project) (Project, error) {
 	if count >= 128 {
 		return Project{}, fmt.Errorf("project quota reached")
 	}
-	if _, e = tx.ExecContext(ctx, "INSERT INTO yr_projects(subject,slug,name,local_url) VALUES($1,$2,$3,$4)", sub, p.Slug, p.Name, p.LocalURL); e != nil {
+	if e = tx.QueryRowContext(ctx, "INSERT INTO yr_projects(subject,slug,name,local_url) VALUES($1,$2,$3,$4) RETURNING revision", sub, p.Slug, p.Name, p.LocalURL).Scan(&p.Revision); e != nil {
 		return Project{}, e
 	}
 	return p, tx.Commit()
@@ -161,7 +162,7 @@ func (d *DB) Rebind(ctx context.Context, subject, project, expected, replacement
 	if current != expected {
 		return ErrConflict
 	}
-	if _, e = tx.ExecContext(ctx, "UPDATE yr_projects SET local_url=$1 WHERE subject=$2 AND slug=$3", replacement, subject, project); e != nil {
+	if _, e = tx.ExecContext(ctx, "UPDATE yr_projects SET local_url=$1,revision=replace(gen_random_uuid()::text,'-','') WHERE subject=$2 AND slug=$3", replacement, subject, project); e != nil {
 		return e
 	}
 	return tx.Commit()

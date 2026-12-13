@@ -28,6 +28,7 @@ type Project struct {
 	Slug      string `json:"slug"`
 	LocalURL  string `json:"local_url"`
 	PublicURL string `json:"public_url"`
+	Revision  string `json:"revision"`
 	State     string `json:"state"`
 }
 type Store interface {
@@ -51,6 +52,7 @@ func CanonicalBase(raw string) bool {
 }
 func (a API) Handler() http.Handler {
 	m := http.NewServeMux()
+	a.registerEdits(m)
 	m.HandleFunc("GET /api/v1/me", a.withUser(func(w http.ResponseWriter, r *http.Request, u User, _ string) { send(w, 200, u) }))
 	m.HandleFunc("GET /api/v1/projects", a.withUser(func(w http.ResponseWriter, r *http.Request, u User, sub string) {
 		p, e := a.Store.List(r.Context(), sub)

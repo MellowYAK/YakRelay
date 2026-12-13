@@ -8,7 +8,7 @@ Self-hosted connectivity for Model Context Protocol servers, built for developer
 
 [Getting started](#getting-started) · [Architecture](#how-it-works) · [Windows client](docs/WINDOWS_CLIENT.md) · [Server deployment](docs/LINUX_SERVER_UPDATE.md) · [Roadmap](#development-status)
 
-**Development preview · 0.1.0-dev.11 · Apache-2.0**
+**Development preview · 0.1.0-dev.12 · Apache-2.0**
 
 </div>
 
@@ -62,7 +62,7 @@ Clone the repository on Windows x64 with Go 1.26.12 and .NET Framework 4.x avail
 git clone https://github.com/MellowYAK/YakRelay.git
 cd YakRelay
 .\scripts\build-client-windows.ps1
-.\scripts\install-client-windows.ps1 -PackageDir .\dist\windows-client-0.1.0-dev.11 -Launch
+.\scripts\install-client-windows.ps1 -PackageDir .\dist\windows-client-0.1.0-dev.12 -Launch
 ```
 
 The installer verifies the local package hashes, installs a versioned per-user release and creates **YakRelay** on the desktop. Open the notification-area icon to return to the local dashboard; right-click for About / release history or stop the client and exit. About displays the installed version, installation time and bundled changelog.
@@ -136,3 +136,6 @@ Windows FRP transport is blocked by the active FRProxy classification on the pil
 For a prebuilt Windows package, use Install-YakRelay.cmd. The optional official Windows OpenSSH Client feature can be installed during setup with consent. See [Windows setup](docs/WINDOWS_SETUP.md). This is a private pilot, not an available public transport or a published signed installer.
 
 Latest SSH checkpoint: actual YakIndex MCP initialize/tools-list/project-status crossed restricted Windows OpenSSH after updating only the8767 read origin to installed YakIndex0.1.0a8. OAuth gateway/public MCP, GUI enrollment/lifecycle and clean-machine acceptance remain incomplete.
+
+
+Project reservations now support editing the name, URL name and local target, and confirmed deletion. See [project management and migration](docs/PROJECT_MANAGEMENT.md). Existing reservations are preserved; publication still requires a verified connection.
