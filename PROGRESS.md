@@ -56,3 +56,5 @@ Dev.14 live checkpoint: dev.13 deployed; exact8766 write/two-root access explici
 Dev.15: dedicated resource introspection resolves actual Keycloak audience-check incompatibility without disabling security. Real PKCE resource audience/introspection and wrong-resource token400 verified; public gateway/ChatGPT not yet accepted.
 
 Dev.16: repaired gateway OAuth scope mismatch for approved write origin. Private gateway checked; public route remains closed pending actual authorization acceptance.
+
+Dev.17: fixed exact-URL resource client introspection authentication after real Keycloak token issuance revealed gateway401. Code deployed only after Go checks; public route stays closed until live owner/MCP acceptance.

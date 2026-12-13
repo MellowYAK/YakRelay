@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.17 - 2026-12-13
+- Fix Keycloak introspection for the dedicated MCP resource client whose exact client ID is a URL. Send that client's credentials in the HTTPS form body; retain Basic authentication for existing management clients.
+- Real OAuth authorization issued the exact resource audience and approved write scope. The prior gateway returned 401 because a URL client ID contains a colon and cannot be used unencoded as a Basic username. Public MCP and ChatGPT acceptance remain pending until the updated gateway is verified.
+
 ## 0.1.0-dev.16 - 2026-12-13
 - Require an explicit MCP write scope for a write-capable approved origin. OAuth discovery and token checks use the same scope. The private gateway remains closed to the public until full acceptance.
 

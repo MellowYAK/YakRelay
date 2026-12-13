@@ -126,3 +126,20 @@ func TestOIDCIntrospection(t *testing.T) {
 		}
 	}
 }
+
+func TestOIDCResourceURLClientUsesFormAuthentication(t *testing.T) {
+	var issuer string
+	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "" || r.FormValue("client_id") != "https://relay.example/mike/yakindex/mcp" || r.FormValue("client_secret") != "fixture-secret" {
+			http.Error(w, "incorrect client authentication", 401)
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]any{"active": true, "iss": issuer, "sub": "owner", "azp": "chatgpt", "aud": "https://relay.example/mike/yakindex/mcp", "exp": time.Now().Add(time.Minute).Unix(), "typ": "Bearer", "scope": "yakrelay.mcp.write"})
+	}))
+	defer s.Close()
+	issuer = s.URL + "/realms/yakrelay"
+	o := OIDC{Issuer: issuer, ClientID: "https://relay.example/mike/yakindex/mcp", Secret: "fixture-secret", Audience: "https://relay.example/mike/yakindex/mcp", AuthorizedParty: "chatgpt", RequiredScope: "yakrelay.mcp.write", Client: s.Client()}
+	if sub, err := o.Subject(context.Background(), "fixture-token"); err != nil || sub != "owner" {
+		t.Fatal(sub, err)
+	}
+}

@@ -23,12 +23,21 @@ func (o OIDC) Subject(ctx context.Context, token string) (string, error) {
 		return "", deny
 	}
 	values := url.Values{"token": {token}, "token_type_hint": {"access_token"}}
+	// An exact resource URL contains ':' and cannot be used as a raw HTTP Basic
+	// username. Keycloak accepts client_secret_post for this dedicated client.
+	resourceClient := o.ClientID == o.Audience && strings.HasPrefix(o.ClientID, "https://")
+	if resourceClient {
+		values.Set("client_id", o.ClientID)
+		values.Set("client_secret", o.Secret)
+	}
 	req, e := http.NewRequestWithContext(ctx, "POST", o.Issuer+"/protocol/openid-connect/token/introspect", strings.NewReader(values.Encode()))
 	if e != nil {
 		return "", deny
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.SetBasicAuth(o.ClientID, o.Secret)
+	if !resourceClient {
+		req.SetBasicAuth(o.ClientID, o.Secret)
+	}
 	c := o.Client
 	if c == nil {
 		c = &http.Client{Timeout: 8 * time.Second, Transport: &http.Transport{Proxy: nil}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
