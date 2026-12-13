@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.20 - 2026-12-13
+- Classify only recognized MCP JSON-RPC method and date-shaped protocol version after the existing bounded request read. This diagnoses the live native 400 without recording tool arguments or credentials.
+- With the approved SSH tunnel active, ChatGPT's authorized POST reached the native origin and returned HTTP 400. Tool discovery and full acceptance remain open.
+
 ## 0.1.0-dev.19 - 2026-12-13
 - Record only the approved MCP request method and protocol header presence in gateway diagnostics. This identifies the native 400 without logging credentials, request bodies or user paths.
 - ChatGPT MIKE OAuth reached the gateway and the approved origin, which returned HTTP 400; tool discovery remains blocked pending protocol diagnosis.

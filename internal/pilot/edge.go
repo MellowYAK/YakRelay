@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"crypto/tls"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
@@ -172,6 +173,32 @@ func boundedProxyWithNative(target *url.URL, host, path, tokenDigest string, tls
 			q.Body = io.NopCloser(bytes.NewReader(b))
 			q.ContentLength = int64(len(b))
 			q.TransferEncoding = nil
+			var rpc struct {
+				Method string `json:"method"`
+				Params struct {
+					ProtocolVersion string `json:"protocolVersion"`
+				} `json:"params"`
+			}
+			if json.Unmarshal(b, &rpc) == nil {
+				kind := "other"
+				switch rpc.Method {
+				case "initialize", "tools/list", "notifications/initialized":
+					kind = rpc.Method
+				}
+				version := "other"
+				if len(rpc.Params.ProtocolVersion) == 10 && rpc.Params.ProtocolVersion[4] == '-' && rpc.Params.ProtocolVersion[7] == '-' {
+					valid := true
+					for i, ch := range rpc.Params.ProtocolVersion {
+						if i != 4 && i != 7 && (ch < '0' || ch > '9') {
+							valid = false
+						}
+					}
+					if valid {
+						version = rpc.Params.ProtocolVersion
+					}
+				}
+				log.Printf("approved MCP request kind=%s version=%s", kind, version)
+			}
 		}
 		ctx, cancel := context.WithTimeout(q.Context(), 2*time.Minute)
 		defer cancel()
