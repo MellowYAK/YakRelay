@@ -1,6 +1,6 @@
 {
     "schema_version":  1,
-    "version":  "0.1.0-dev.12",
+    "version":  "0.1.0-dev.13",
     "design_baseline":  "V3 public component IDs; full research retained separately",
     "status":  "BOOTSTRAP",
     "components":  [
@@ -165,13 +165,15 @@
                                             ],
                            "actual_files":  [
                                                 "build/locks/frp.json",
+                                                "docs/CONNECTION_LIFECYCLE.md",
+                                                "internal/desktop/transport.go",
                                                 "internal/pilot/frp.go",
                                                 "internal/pilot/frp_test.go",
                                                 "internal/pilot/managed_frp.go",
                                                 "internal/pilot/managed_frp_test.go"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "BLOCKED_SECURITY_POLICY_WINDOWS",
+                           "verification_status":  "PARTIAL_CONNECTION_LIFECYCLE_FIXTURE_TESTED_LIVE_PENDING",
                            "deployment_status":  "NOT_DEPLOYED",
                            "deployment_evidence":  "docs/VALIDATION.md#dev7-constrained-vps-and-central-deployment-checkpoint-2026-12-12",
                            "deployment_blocker":  "Windows Defender PUA:Win32/FRProxy (335323); actual Windows managed FRP and ChatGPT acceptance NOT_RUN. See docs/VALIDATION.md dev.8 checkpoint.",
@@ -237,6 +239,9 @@
                            "actual_files":  [
                                                 "cmd/yakrelay/pilot.go",
                                                 "docs/WINDOWS_SETUP.md",
+                                                "internal/desktop/transport.go",
+                                                "internal/desktop/transport_windows.go",
+                                                "internal/desktop/transport_windows_test.go",
                                                 "internal/origin/origin.go",
                                                 "internal/origin/origin_test.go",
                                                 "internal/pilot/edge.go",
@@ -244,7 +249,7 @@
                                                 "scripts/start-ssh-pilot.ps1"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_PRIVATE_FIXTURE_TESTED",
+                           "verification_status":  "PARTIAL_CONNECTION_LIFECYCLE_FIXTURE_TESTED_LIVE_PENDING",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -414,12 +419,14 @@
                                                 "cmd/yakrelay-server/management.go",
                                                 "cmd/yakrelay-server/pilot.go",
                                                 "internal/management/api.go",
+                                                "internal/management/connection.go",
+                                                "internal/management/connection_test.go",
                                                 "internal/management/edit.go",
                                                 "internal/management/edit_test.go",
                                                 "scripts/serverctl.sh"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_LIVE_POSTGRES_CRUD_VERIFIED",
+                           "verification_status":  "PARTIAL_CONNECTION_LIFECYCLE_FIXTURE_TESTED_LIVE_PENDING",
                            "deployment_status":  "PRIVATE_ALLOWLISTED_DEVELOPMENT",
                            "deployment_blocker":  "Full transport lifecycle and MCP OAuth acceptance remain pending.",
                            "deployment_evidence":  "docs/VALIDATION.md#dev12-live-project-management-deployment-2026-12-13",
@@ -449,6 +456,8 @@
                                                 "desktop/windows/Tray.cs",
                                                 "internal/desktop/about.go",
                                                 "internal/desktop/about_test.go",
+                                                "internal/desktop/connection_actions.go",
+                                                "internal/desktop/connection_actions_test.go",
                                                 "internal/desktop/desktop.go",
                                                 "internal/desktop/desktop_test.go",
                                                 "internal/desktop/projects.go",
@@ -457,7 +466,7 @@
                                                 "tests/desktop-browser-fixture.py"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_SIGNED_IN_WINDOWS_CRUD_VERIFIED",
+                           "verification_status":  "PARTIAL_CONNECTION_LIFECYCLE_FIXTURE_TESTED_LIVE_PENDING",
                            "deployment_status":  "PRIVATE_DEVELOPMENT",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },

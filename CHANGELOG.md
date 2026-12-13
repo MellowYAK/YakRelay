@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.13 - 2026-12-13
+- Add functional Connect, Disconnect, Reconnect, Test connection, Copy URL and lifecycle logs to the project dashboard.
+- Add owner-scoped actual private TLS/MCP initialize checks with explicit approval and binding revision, origin, certificate and bridge digest fencing.
+- Add Windows-owned OpenSSH and local TLS adapter lifecycle, bounded retry, periodic authorization, session-expiry shutdown and process Job containment.
+- Existing operator enrollment required; live dev.13 SSH, automatic reconnect over WAN and public MCP OAuth remain unverified.
+
 ## 0.1.0-dev.12 - 2026-12-13
 - Add project edit and confirmed delete in the desktop dashboard and owner-scoped central API.
 - Separate display name from URL name; allow local MCP URL changes and refresh of reservations.

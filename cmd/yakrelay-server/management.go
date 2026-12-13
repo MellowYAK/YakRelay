@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/MellowYAK/YakRelay/internal/management"
+	"github.com/MellowYAK/YakRelay/internal/pilot"
 	"io"
 	"net"
 	"net/http"
@@ -16,11 +17,15 @@ import (
 )
 
 type managementConfig struct {
-	PublicBase string `json:"public_base"`
-	Issuer     string `json:"issuer"`
-	DSNFile    string `json:"dsn_file"`
-	SecretFile string `json:"secret_file"`
-	Listen     string `json:"listen"`
+	PublicBase           string `json:"public_base"`
+	Issuer               string `json:"issuer"`
+	DSNFile              string `json:"dsn_file"`
+	SecretFile           string `json:"secret_file"`
+	ConnectionRegistry   string `json:"connection_registry,omitempty"`
+	ConnectionRevision   string `json:"connection_revision,omitempty"`
+	ConnectionSSHAccount string `json:"connection_ssh_account,omitempty"`
+	ConnectionBridgeFile string `json:"connection_bridge_file,omitempty"`
+	Listen               string `json:"listen"`
 }
 
 func loadManagement(path string) (managementConfig, error) {
@@ -113,6 +118,20 @@ func managementCommand(args []string, out, errOut io.Writer) int {
 			return fail("OIDC secret unavailable")
 		}
 		a := management.API{Store: db, Auth: management.OIDC{Issuer: c.Issuer, ClientID: "yakrelay-management", Secret: secret, Audience: "yakrelay-management", AuthorizedParty: "yakrelay-desktop"}, Base: c.PublicBase}
+		if c.ConnectionRegistry != "" || c.ConnectionRevision != "" || c.ConnectionSSHAccount != "" || c.ConnectionBridgeFile != "" {
+			reg, e := pilot.Load(c.ConnectionRegistry)
+			if e != nil || len(reg.Routes) != 1 {
+				return fail("invalid connection approval registry")
+			}
+			token, e := readPrivate(c.ConnectionBridgeFile)
+			if e != nil {
+				return fail("connection credential unavailable")
+			}
+			a.Connection = &management.ConnectionApproval{Route: reg.Routes[0], Revision: c.ConnectionRevision, SSHAccount: c.ConnectionSSHAccount, BridgeToken: token}
+			if a.Connection.Validate() != nil {
+				return fail("invalid connection approval")
+			}
+		}
 		ln, e := net.Listen("tcp", c.Listen)
 		if e != nil {
 			return fail("management listener unavailable")

@@ -17,6 +17,10 @@ func (s *Session) editProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.LocalURL = o.URL
+	if !s.transports.stop(s.transportKey(old)) {
+		s.page(w, r, "Owned connection still stopping; retry edit.")
+		return
+	}
 	b, _ := json.Marshal(in)
 	var p management.Project
 	if e = s.api(r.Context(), "PUT", "/api/v1/projects/"+old, strings.NewReader(string(b)), &p); e != nil {
@@ -30,6 +34,10 @@ func (s *Session) deleteProject(w http.ResponseWriter, r *http.Request) {
 	rev := r.PostForm.Get("revision")
 	if !management.ValidSlug(slug) || !management.ValidRevision(rev) || r.PostForm.Get("confirm") != slug {
 		s.page(w, r, "Deletion not confirmed. Type the exact project URL name.")
+		return
+	}
+	if !s.transports.stop(s.transportKey(slug)) {
+		s.page(w, r, "Owned connection still stopping; retry deletion.")
 		return
 	}
 	b, _ := json.Marshal(map[string]string{"revision": rev})

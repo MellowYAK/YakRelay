@@ -34,6 +34,8 @@ type Session struct {
 	stateUntil, expires                time.Time
 	user                               management.User
 	client                             *http.Client
+	transports                         *transportSupervisor
+	tests                              map[string]string
 }
 
 func random() string {
@@ -44,7 +46,7 @@ func random() string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 func New() *Session {
-	return &Session{key: random(), base: DefaultBase, client: &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{Proxy: nil}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	return &Session{key: random(), base: DefaultBase, transports: newSupervisor(), tests: map[string]string{}, client: &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{Proxy: nil}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 func (s *Session) Path() string { return "/local/" + s.key + "/" }
 func (s *Session) URL() string  { return "http://" + Address + s.Path() }
@@ -82,12 +84,16 @@ func (s *Session) Handler() http.Handler {
 			case "login":
 				s.login(w, r)
 			case "logout":
+				s.transports.stopAll()
+				s.tests = map[string]string{}
 				s.access = ""
 				s.expires = time.Time{}
 				s.user = management.User{}
 				s.state = ""
 				s.verifier = ""
 				http.Redirect(w, r, s.Path(), 303)
+			case "connect", "disconnect", "reconnect", "test":
+				s.transportAction(w, r, strings.TrimPrefix(r.URL.Path, s.Path()))
 			case "edit":
 				s.editProject(w, r)
 			case "delete":
@@ -108,6 +114,8 @@ func (s *Session) login(w http.ResponseWriter, r *http.Request) {
 		s.page(w, r, "Enter an HTTPS server domain without a path.")
 		return
 	}
+	s.transports.stopAll()
+	s.tests = map[string]string{}
 	s.base = base
 	s.access = ""
 	s.user = management.User{}
@@ -185,6 +193,7 @@ func (s *Session) do(req *http.Request, v any) error {
 }
 func (s *Session) api(ctx context.Context, method, path string, body io.Reader, v any) error {
 	if s.access == "" || time.Now().After(s.expires) {
+		s.transports.stopAll()
 		s.access = ""
 		s.user = management.User{}
 		return fmt.Errorf("sign in again")
@@ -217,22 +226,32 @@ func (s *Session) add(w http.ResponseWriter, r *http.Request) {
 }
 
 type view struct {
-	Path, Base, Message, Version string
-	User                         management.User
-	Projects                     []management.Project
-	Logged                       bool
+	Path, Base, Message, Version, Nonce string
+	User                                management.User
+	Projects                            []projectView
+	Logged                              bool
 }
 
 func (s *Session) page(w http.ResponseWriter, r *http.Request, msg string) {
-	v := view{Version: buildinfo.Version, Path: s.Path(), Base: s.base, Message: msg, User: s.user, Logged: s.access != "" && time.Now().Before(s.expires)}
+	v := view{Version: buildinfo.Version, Path: s.Path(), Base: s.base, Message: msg, User: s.user, Nonce: random(), Logged: s.access != "" && time.Now().Before(s.expires)}
 	if v.Logged {
-		if e := s.api(r.Context(), "GET", "/api/v1/projects", nil, &v.Projects); e != nil && v.Message == "" {
-			v.Message = e.Error()
+		var projects []management.Project
+		if e := s.api(r.Context(), "GET", "/api/v1/projects", nil, &projects); e != nil {
+			if v.Message == "" {
+				v.Message = e.Error()
+			}
+		} else {
+			for _, p := range projects {
+				key := s.transportKey(p.Slug)
+				v.Projects = append(v.Projects, projectView{Project: p, Transport: s.transports.view(key), LastTest: s.tests[key+"|"+p.Revision]})
+			}
 		}
 	} else {
+		s.transports.stopAll()
 		s.access = ""
 		s.user = management.User{}
 	}
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+v.Nonce+"'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_ = page.Execute(w, v)
 }
@@ -244,12 +263,13 @@ var page = template.Must(template.New("desktop").Parse(`<!doctype html><html lan
 {{if .Message}}<section class="warning">{{.Message}}</section>{{end}}
 {{if .Logged}}<section><h2>Account: {{.User.Name}}</h2><p>{{.Base}} · Signed in for this session</p><form method="post" action="{{.Path}}logout"><button>Sign out locally</button></form></section>
 <section><h2>Add MCP project</h2><form method="post" action="{{.Path}}add"><label>Project name</label><input name="name" required maxlength="48" placeholder="YakIndex"><label>Local MCP URL</label><input name="local_url" required placeholder="http://127.0.0.1:8766/mcp"><button>Reserve MCP address</button></form><p class="small">A reservation is not an active tunnel. Public access is blocked until transport and authorization pass acceptance.</p></section>
-<section><div class="projecthead"><h2>Your projects</h2><a style="color:#72e3c2" href="{{.Path}}">Refresh</a></div>{{range .Projects}}<article><div class="projecthead"><strong>{{.Name}}</strong><span class="status">{{if eq .State "pending_transport"}}Pending transport · not published{{else}}Status not verified{{end}}</span></div><p>Local: {{.LocalURL}}</p><label>Reserved public MCP URL</label><input class="url" readonly value="{{.PublicURL}}" aria-label="Reserved public MCP URL"><p class="small">Reserved, not a live endpoint. Transport and OAuth must be verified.</p>{{if .Revision}}<details><summary>Edit project</summary><form method="post" action="{{$.Path}}edit"><input type="hidden" name="old_slug" value="{{.Slug}}"><input type="hidden" name="revision" value="{{.Revision}}"><label>Display name</label><input name="name" required maxlength="80" value="{{.Name}}"><label>Public URL name (slug)</label><input name="slug" required maxlength="48" pattern="[a-z0-9][a-z0-9-]{0,47}" value="{{.Slug}}"><label>Local MCP URL</label><input name="local_url" required value="{{.LocalURL}}"><p class="small">Changing the URL name changes your public address. Changing either address invalidates the previous route approval. A display name change keeps the address.</p><button>Save changes</button></form></details><details><summary>Delete project</summary><form method="post" action="{{$.Path}}delete"><input type="hidden" name="slug" value="{{.Slug}}"><input type="hidden" name="revision" value="{{.Revision}}"><p class="warning">Remove the server reservation, not the local application or its files. Existing streams are not stopped by this preview. Type {{.Slug}} to confirm.</p><input name="confirm" required autocomplete="off" placeholder="{{.Slug}}" aria-label="Type project URL name to confirm"><button class="danger">Delete reservation</button></form></details>{{else}}<p class="warning">Update the server and migrate the project database to enable editing.</p>{{end}}</article>{{else}}<p>No reserved projects.</p>{{end}}</section>
+<section><div class="projecthead"><h2>Your projects</h2><a style="color:#72e3c2" href="{{.Path}}">Refresh</a></div>{{range .Projects}}<article><div class="projecthead"><strong>{{.Name}}</strong><span class="status">{{if .Connection}}{{if eq .Connection.State "binding_mismatch"}}Binding mismatch · not published{{else if eq .Connection.State "approval_required"}}Approval required · not published{{else if eq .Connection.State "private_tls_verified"}}Private TLS verified · public OAuth unverified{{else}}Approved · private tunnel offline{{end}}{{else}}Pending transport · server update required{{end}}</span></div><p>Local: {{.LocalURL}}</p><label>Reserved public MCP URL</label><input class="url" readonly value="{{.PublicURL}}" aria-label="Reserved public MCP URL"><button type="button" class="secondary" data-copy>Copy URL</button><span class="small" aria-live="polite" data-copy-result></span><p class="small">Reserved, not a live endpoint. Transport and OAuth must be verified.</p>{{if .Revision}}{{if .Connection}}{{if .Connection.CheckedAt}}<p class="small">Server TLS checked: {{.Connection.CheckedAt}}</p>{{end}}{{end}}<p class="small">Local lifecycle: {{.Transport.State}}{{if .Transport.Active}} (owned process){{end}}{{if .Transport.Auto}} · automatic retry selected{{end}}</p><form method="post"><input type="hidden" name="slug" value="{{.Slug}}"><input type="hidden" name="revision" value="{{.Revision}}"><label><input style="width:auto" type="checkbox" name="auto" value="yes" checked> Automatic reconnect (bounded retries)</label><button formaction="{{$.Path}}connect">Connect</button> <button class="secondary" formaction="{{$.Path}}disconnect">Disconnect</button> <button class="secondary" formaction="{{$.Path}}reconnect">Reconnect</button> <button class="secondary" formaction="{{$.Path}}test">Test connection</button></form>{{if .LastTest}}<p class="small">{{.LastTest}}</p>{{end}}<details><summary>View logs</summary>{{range .Transport.Logs}}<p class="small">{{.}}</p>{{else}}<p class="small">No owned connection events in this session.</p>{{end}}</details><details><summary>Edit project</summary><form method="post" action="{{$.Path}}edit"><input type="hidden" name="old_slug" value="{{.Slug}}"><input type="hidden" name="revision" value="{{.Revision}}"><label>Display name</label><input name="name" required maxlength="80" value="{{.Name}}"><label>Public URL name (slug)</label><input name="slug" required maxlength="48" pattern="[a-z0-9][a-z0-9-]{0,47}" value="{{.Slug}}"><label>Local MCP URL</label><input name="local_url" required value="{{.LocalURL}}"><p class="small">Changing the URL name changes your public address. Changing either address invalidates the previous route approval. A display name change keeps the address.</p><button>Save changes</button></form></details><details><summary>Delete project</summary><form method="post" action="{{$.Path}}delete"><input type="hidden" name="slug" value="{{.Slug}}"><input type="hidden" name="revision" value="{{.Revision}}"><p class="warning">Remove the server reservation, not the local application or its files. Owned local connection is stopped before deletion; external streams are not adopted. Type {{.Slug}} to confirm.</p><input name="confirm" required autocomplete="off" placeholder="{{.Slug}}" aria-label="Type project URL name to confirm"><button class="danger">Delete reservation</button></form></details>{{else}}<p class="warning">Update the server and migrate the project database to enable editing.</p>{{end}}</article>{{else}}<p>No reserved projects.</p>{{end}}</section>
 {{else}}<section><h2>Connect to your server</h2><form method="post" action="{{.Path}}login"><label>YakRelay server</label><input name="server" type="url" required value="{{.Base}}"><button>Sign in through server</button></form><p>Sign in using the server's account page. No password is stored here. Sign-in requires an enabled central API and identity provider.</p></section>{{end}}
-<section><h2>Service status</h2><p>Local management UI: running</p><p class="warning">OpenSSH / public MCP: live connection not verified. This preview does not launch or stop external YakIndex or FRP processes.</p><p class="small">Windows transport security: if FRProxy is blocked, keep antivirus enabled. The installed release includes check-windows-transport-security.ps1 and WINDOWS_TRANSPORT_SECURITY.md for read-only diagnosis and vendor review. A reserved address is not an active tunnel.</p><p class="small">Use the YakRelay tray menu to open this page or stop the client.</p></section></html>`))
+<section><h2>Service status</h2><p>Local management UI: running</p><p class="warning">OpenSSH is managed for an explicitly approved device binding. Public MCP requires separate OAuth acceptance. External YakIndex and FRP processes are not adopted or stopped.</p><p class="small">Windows transport security: if FRProxy is blocked, keep antivirus enabled. The installed release includes check-windows-transport-security.ps1 and WINDOWS_TRANSPORT_SECURITY.md for read-only diagnosis and vendor review. A reserved address is not an active tunnel.</p><p class="small">Use the YakRelay tray menu to open this page or stop the client.</p></section><script nonce="{{.Nonce}}">document.querySelectorAll("[data-copy]").forEach(function(b){b.addEventListener("click",async function(){const input=b.previousElementSibling,out=b.nextElementSibling;try{await navigator.clipboard.writeText(input.value);out.textContent=" Copied";}catch(e){input.focus();input.select();out.textContent=document.execCommand("copy")?" Copied":" Select and copy the URL manually";}});});</script></html>`))
 
 func Serve(in io.Reader, out io.Writer) error {
 	s := New()
+	defer s.transports.stopAll()
 	ln, e := net.Listen("tcp", Address)
 	if e != nil {
 		return fmt.Errorf("local management port unavailable")

@@ -7,6 +7,7 @@ param(
     [Parameter(Mandatory)][ValidateRange(18000,18999)][int]$AdapterPort,
     [Parameter(Mandatory)][string]$IdentityFile,
     [Parameter(Mandatory)][string]$KnownHostsFile,
+    [string]$PrivateDirectory,
     [switch]$CheckConfig
 )
 $ErrorActionPreference='Stop'
@@ -24,6 +25,17 @@ function PrivatePath([string]$raw){
         if($r.AccessControlType -eq 'Allow' -and $r.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value -notin $allowed){throw 'Private file ACL is not restricted'}
     }
     return $i.FullName.Replace('\','/')
+}
+if($PrivateDirectory){
+    $dir=Get-Item -LiteralPath $PrivateDirectory -ErrorAction Stop
+    if(!$dir.PSIsContainer -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid approved directory'}
+    $allowed=@([Security.Principal.WindowsIdentity]::GetCurrent().User.Value,'S-1-5-18')
+    foreach($r in (Get-Acl -LiteralPath $dir.FullName).Access){
+        if($r.AccessControlType -eq 'Allow' -and $r.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value -notin $allowed){throw 'Private directory ACL is not restricted'}
+    }
+    foreach($name in @('connection.json','device','known_hosts','adapter.crt','adapter.key','native.token','bridge.sha256')){
+        $null=PrivatePath (Join-Path $dir.FullName $name)
+    }
 }
 $key=PrivatePath $IdentityFile
 $known=PrivatePath $KnownHostsFile

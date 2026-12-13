@@ -1,0 +1,161 @@
+package desktop
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/MellowYAK/YakRelay/internal/management"
+)
+
+type projectView struct {
+	management.Project
+	Transport transportView
+	LastTest  string
+}
+
+func (s *Session) transportKey(slug string) string { return s.base + "|" + s.user.Slug + "|" + slug }
+func (s *Session) currentProject(ctx context.Context, slug, revision string) (management.Project, error) {
+	if !management.ValidSlug(slug) || !management.ValidRevision(revision) {
+		return management.Project{}, fmt.Errorf("Refresh the project before changing the connection.")
+	}
+	var list []management.Project
+	if e := s.api(ctx, "GET", "/api/v1/projects", nil, &list); e != nil {
+		return management.Project{}, e
+	}
+	for _, p := range list {
+		if p.Slug == slug && p.Revision == revision {
+			return p, nil
+		}
+	}
+	return management.Project{}, fmt.Errorf("Project binding changed. Refresh and review it.")
+}
+func (s *Session) authorizeTransport(c transportConfig) func(context.Context) (bool, error) {
+	client := s.client
+	access := s.access
+	return func(ctx context.Context) (bool, error) {
+		ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+		q, e := http.NewRequestWithContext(ctx, "GET", c.Base+"/api/v1/projects/"+c.Project+"/connection", nil)
+		if e != nil {
+			return false, e
+		}
+		q.Header.Set("Authorization", "Bearer "+access)
+		// Same authenticated server and approved route; no access token goes to SSH or MCP.
+		resp, e := client.Do(q)
+		if e != nil {
+			return false, e
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode == 401 || resp.StatusCode == 403 || resp.StatusCode == 404 {
+			return false, nil
+		}
+		if resp.StatusCode != 200 {
+			return false, fmt.Errorf("server approval unavailable")
+		}
+		var st management.ConnectionStatus
+		if e = decodeConnection(resp.Body, &st); e != nil {
+			return false, e
+		}
+		return st.Approved && st.RelayPort == c.approval.RelayPort && st.Pin == c.approval.Pin && st.SSHAccount == c.approval.SSHAccount && st.Revision == c.Revision && st.LocalURL == c.LocalURL && st.BridgeDigest == c.approval.BridgeDigest, nil
+	}
+}
+func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action string) {
+	slug := r.PostForm.Get("slug")
+	rev := r.PostForm.Get("revision")
+	if !management.ValidSlug(slug) || s.access == "" || time.Now().After(s.expires) {
+		s.transports.stopAll()
+		s.page(w, r, "Sign in before managing connections.")
+		return
+	}
+	key := s.transportKey(slug)
+	if action == "disconnect" {
+		if !s.transports.stop(key) {
+			s.page(w, r, "Disconnect requested; owned process has not exited yet.")
+			return
+		}
+		s.page(w, r, "Local connection stopped (only processes owned by this client).")
+		return
+	}
+	p, e := s.currentProject(r.Context(), slug, rev)
+	if e != nil {
+		s.page(w, r, e.Error())
+		return
+	}
+	if action == "test" {
+		local := "Local TCP: unavailable"
+		if localReachable(p.LocalURL) {
+			local = "Local TCP: reachable (not MCP authentication)"
+		}
+		var st management.ConnectionStatus
+		remote := "Private MCP test unavailable"
+		if e = s.api(r.Context(), "POST", "/api/v1/projects/"+slug+"/connection", nil, &st); e == nil {
+			switch st.State {
+			case "private_mcp_verified":
+				remote = "Private MCP initialize: passed"
+			case "binding_mismatch":
+				remote = "Private MCP: binding differs from approval"
+			case "approval_required":
+				remote = "Private MCP: approval required"
+			case "offline":
+				remote = "Private MCP: offline or TLS pin not verified"
+			default:
+				remote = "Private MCP initialize: not verified"
+			}
+		}
+		public := "Public MCP: no response"
+		// This is only an unauthenticated discovery check; never attach a management bearer.
+		ctx, cancel := context.WithTimeout(r.Context(), 4*time.Second)
+		q, e := http.NewRequestWithContext(ctx, "GET", s.base+"/"+s.user.Slug+"/"+slug+"/mcp", nil)
+		if e == nil {
+			q.Header.Set("Accept", "text/event-stream, application/json")
+			if resp, e := s.client.Do(q); e == nil {
+				public = fmt.Sprintf("Public MCP HTTP %d (OAuth login not tested)", resp.StatusCode)
+				if resp.StatusCode == 401 && strings.Contains(resp.Header.Get("WWW-Authenticate"), "resource_metadata=") {
+					public = "Public MCP OAuth challenge present; authenticated access not verified"
+				}
+				resp.Body.Close()
+			}
+		}
+		cancel()
+		result := local + " | " + remote + " | " + public + " | " + time.Now().Format("2006-01-02 15:04:05")
+		if len(s.tests) >= 128 {
+			s.tests = map[string]string{}
+		}
+		s.tests[key+"|"+rev] = result
+		s.page(w, r, result)
+		return
+	}
+	if action != "connect" && action != "reconnect" {
+		http.NotFound(w, r)
+		return
+	}
+	if p.Connection == nil {
+		s.page(w, r, "Update the relay server to enable connection approval and status.")
+		return
+	}
+	if !p.Connection.Approved {
+		if p.Connection.State == "binding_mismatch" {
+			s.page(w, r, "The saved local URL or revision differs from the approved route. Edit the project or obtain new operator approval; no connection started.")
+			return
+		}
+		s.page(w, r, "No operator-approved device binding for this project. No connection started.")
+		return
+	}
+	c, e := loadTransport(s.base, s.user.Slug, p, *p.Connection)
+	if e != nil {
+		s.page(w, r, e.Error())
+		return
+	}
+	if action == "reconnect" && !s.transports.stop(key) {
+		s.page(w, r, "Previous owned connection is still stopping.")
+		return
+	}
+	if e = s.transports.start(key, c, s.expires, r.PostForm.Get("auto") == "yes", s.authorizeTransport(c)); e != nil {
+		s.page(w, r, e.Error())
+		return
+	}
+	s.page(w, r, "Connection requested. Refresh to see actual process and server status.")
+}

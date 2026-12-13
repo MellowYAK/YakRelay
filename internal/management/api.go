@@ -24,12 +24,13 @@ type User struct {
 	Name string `json:"name"`
 }
 type Project struct {
-	Name      string `json:"name"`
-	Slug      string `json:"slug"`
-	LocalURL  string `json:"local_url"`
-	PublicURL string `json:"public_url"`
-	Revision  string `json:"revision"`
-	State     string `json:"state"`
+	Name       string            `json:"name"`
+	Slug       string            `json:"slug"`
+	LocalURL   string            `json:"local_url"`
+	PublicURL  string            `json:"public_url"`
+	Revision   string            `json:"revision"`
+	Connection *ConnectionStatus `json:"connection,omitempty"`
+	State      string            `json:"state"`
 }
 type Store interface {
 	User(context.Context, string) (User, error)
@@ -40,9 +41,10 @@ type Authenticator interface {
 	Subject(context.Context, string) (string, error)
 }
 type API struct {
-	Store Store
-	Auth  Authenticator
-	Base  string
+	Store      Store
+	Auth       Authenticator
+	Base       string
+	Connection *ConnectionApproval
 }
 
 func ValidSlug(s string) bool { return slug.MatchString(s) }
@@ -53,6 +55,7 @@ func CanonicalBase(raw string) bool {
 func (a API) Handler() http.Handler {
 	m := http.NewServeMux()
 	a.registerEdits(m)
+	a.registerConnections(m)
 	m.HandleFunc("GET /api/v1/me", a.withUser(func(w http.ResponseWriter, r *http.Request, u User, _ string) { send(w, 200, u) }))
 	m.HandleFunc("GET /api/v1/projects", a.withUser(func(w http.ResponseWriter, r *http.Request, u User, sub string) {
 		p, e := a.Store.List(r.Context(), sub)
@@ -65,6 +68,8 @@ func (a API) Handler() http.Handler {
 		}
 		for i := range p {
 			a.decorate(u, &p[i])
+			st := a.Connection.status(r.Context(), u, p[i], false)
+			p[i].Connection = &st
 		}
 		send(w, 200, p)
 	}))
@@ -122,6 +127,8 @@ func (a API) Handler() http.Handler {
 func (a API) decorate(u User, p *Project) {
 	p.PublicURL = a.Base + "/" + u.Slug + "/" + p.Slug + "/mcp"
 	p.State = "pending_transport"
+	st := a.Connection.match(u, *p)
+	p.Connection = &st
 }
 func (a API) withUser(fn func(http.ResponseWriter, *http.Request, User, string)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

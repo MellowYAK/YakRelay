@@ -30,3 +30,6 @@ Dev.9 includes check-windows-transport-security.ps1 and WINDOWS_TRANSPORT_SECURI
 
 
 Dev.12 adds Edit project and Delete project, editable display name, public URL slug and local MCP URL. Requires server dev.12 migration/API. See PROJECT_MANAGEMENT.md. Current status remains pending until transport/OAuth are verified.
+
+
+Dev.13 adds real Connect, Disconnect, Reconnect, Test connection, Copy URL and lifecycle logs. Requires server dev.13 plus exact operator-approved device configuration. See CONNECTION_LIFECYCLE.md. No automatic enrollment, session refresh or public OAuth acceptance yet.
