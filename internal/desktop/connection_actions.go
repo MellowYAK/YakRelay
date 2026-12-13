@@ -177,11 +177,20 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 		return
 	}
 	if p.Connection.Transport == "https" && p.Connection.Approved {
+		// Check the native origin independently of the public tunnel. A successful
+		// tunnel alone is not proof the selected local application accepts MCP.
+		result := probeLocalMCP(r.Context(), p.LocalURL, native)
+		diagnostic.Local("component=desktop event=native_preflight result=" + result)
+		if len(s.tests) >= 128 {
+			s.tests = map[string]string{}
+		}
+		s.tests[credentialKey] = result
+
 		if e = s.startReverse(key, p, native, r.PostForm.Get("auto") == "yes", action == "reconnect"); e != nil {
 			s.page(w, r, e.Error())
 			return
 		}
-		s.page(w, r, "HTTPS connection requested. Refresh to see live tunnel status.")
+		s.page(w, r, "HTTPS connection requested. "+result+". ChatGPT authorization is a separate check.")
 		return
 	}
 	if !p.Connection.Approved {

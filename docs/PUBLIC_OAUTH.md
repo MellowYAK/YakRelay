@@ -21,3 +21,6 @@ Dev.31: the consent POST returns a no-store, no-referrer HTML document. A nonce-
 
 
 Dev.32 diagnostics: journalctl -u yakrelay-management.service records classified routes, request IDs, status, duration, cancellation and independent flow IDs across identity redirect, owner check, consent and code exchange. No raw queries, tokens, cookies, RPC payloads or credentials are intentionally logged. Windows persistent diagnostics: %LOCALAPPDATA%/YakRelayClient/logs/operations.log (2 MiB rotation, one backup). Successful status polls are suppressed; errors logged.
+
+
+Dev.33: local MCP client bearer and public OAuth bearer are separate credentials. A local 401/403 is reported as a native authorization denial, not a fresh public OAuth challenge. Connect/reconnect checks native initialize; bridge and reverse client record status without payloads or token values.

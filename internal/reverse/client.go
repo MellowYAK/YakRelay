@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
+	"github.com/MellowYAK/YakRelay/internal/diagnostic"
 	"io"
 	"net"
 	"net/http"
@@ -95,6 +97,11 @@ func Run(ctx context.Context, base, path, revision, local, native string, client
 			active[f.ID] = stop
 			mu.Unlock()
 			go func(f frame) {
+				start := time.Now()
+				diagnostic.Local(fmt.Sprintf("component=reverse_client stream=%d event=origin_request_start method=%s native_bearer_configured=%t", f.ID, f.Method, native != ""))
+				defer func() {
+					diagnostic.Local(fmt.Sprintf("component=reverse_client stream=%d event=origin_request_end duration_ms=%d", f.ID, time.Since(start).Milliseconds()))
+				}()
 				defer func() { stop(); mu.Lock(); delete(active, f.ID); mu.Unlock() }()
 				send := func(v frame) bool { v.ID = f.ID; return write(qctx, c, v) == nil }
 				req, e := http.NewRequestWithContext(qctx, f.Method, local, bytes.NewReader(f.Body))
@@ -108,9 +115,22 @@ func Run(ctx context.Context, base, path, revision, local, native string, client
 				}
 				res, e := localClient.Do(req)
 				if e != nil {
+					reason := "transport_failed"
+					if errors.Is(e, context.Canceled) {
+						reason = "cancelled"
+					} else if errors.Is(e, context.DeadlineExceeded) {
+						reason = "timeout"
+					} else {
+						var ne net.Error
+						if errors.As(e, &ne) && ne.Timeout() {
+							reason = "timeout"
+						}
+					}
+					diagnostic.Local(fmt.Sprintf("component=reverse_client stream=%d event=origin_failed reason=%s", f.ID, reason))
 					send(frame{Kind: "error"})
 					return
 				}
+				diagnostic.Local(fmt.Sprintf("component=reverse_client stream=%d event=origin_response status=%d", f.ID, res.StatusCode))
 				defer res.Body.Close()
 				if !send(frame{Kind: "head", Code: res.StatusCode, Header: headers(res.Header, true)}) {
 					return

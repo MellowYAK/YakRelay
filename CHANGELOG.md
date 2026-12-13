@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.33
+- Report native MCP authentication denial separately from public OAuth; log native response status and bridge stages without credentials.
+- Native MCP preflight on HTTPS connect/reconnect with clear guidance for protected applications.
+
 ## 0.1.0-dev.32
 - Secret-free operational request status/duration logs and correlated OAuth flow milestones; persistent rotated desktop diagnostics.
 - Includes dev.31 browser handoff fix.

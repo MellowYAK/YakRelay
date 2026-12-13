@@ -101,3 +101,6 @@ Dev.32: add operational logging for desktop, connection state, management API an
 
 
 Dev.32 deployed on Windows and Linux from 7dac31f; Chrome fixture automatic/manual callback and operational logging checks passed. See docs/VALIDATION.md. Real ChatGPT authorization and MCP acceptance pending.
+
+
+Dev.33: real dev.32 OAuth consent, callback, PKCE and token issuance succeeded. Authenticated public MCP POST returned 502. Direct loopback port 2000 initialize returned 403 without bearer; YakIndex source requires local client bearer. Do not bypass that protection. Add native preflight and bridge/origin diagnostics. User must configure the existing local MCP client credential if missing.

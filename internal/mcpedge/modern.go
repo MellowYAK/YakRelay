@@ -6,7 +6,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -67,9 +69,11 @@ func modernTools(w http.ResponseWriter, r *http.Request, upstream http.Handler, 
 		writeRPC(w, request.ID, nil, map[string]any{"code": -32601, "message": "Method not supported by approved legacy origin"})
 		return
 	}
+	log.Printf("component=mcp_bridge event=request_start method=%s", request.Method)
 	init, session, err := legacyInitialize(r.Context(), upstream, path, bridge)
 	if err != nil {
-		http.Error(w, "approved MCP origin unavailable", http.StatusBadGateway)
+		log.Print("component=mcp_bridge event=initialize_failed")
+		nativeFailure(w, err)
 		return
 	}
 	if session != "" {
@@ -96,7 +100,8 @@ func modernTools(w http.ResponseWriter, r *http.Request, upstream http.Handler, 
 		return
 	}
 	if err := legacyNotify(r.Context(), upstream, path, bridge, session); err != nil {
-		http.Error(w, "approved MCP origin unavailable", http.StatusBadGateway)
+		log.Print("component=mcp_bridge event=notification_failed")
+		nativeFailure(w, err)
 		return
 	}
 	legacyParams := map[string]json.RawMessage{}
@@ -124,7 +129,8 @@ func modernTools(w http.ResponseWriter, r *http.Request, upstream http.Handler, 
 	payload, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": "yakrelay-bridge", "method": request.Method, "params": legacyParams})
 	response, _, err := legacyExchange(r.Context(), upstream, path, bridge, payload, session)
 	if err != nil {
-		http.Error(w, "approved MCP origin unavailable", http.StatusBadGateway)
+		log.Print("component=mcp_bridge event=tool_exchange_failed")
+		nativeFailure(w, err)
 		return
 	}
 	if len(response.Error) > 0 {
@@ -144,6 +150,18 @@ func modernTools(w http.ResponseWriter, r *http.Request, upstream http.Handler, 
 	writeRPC(w, request.ID, result, nil)
 }
 
+type nativeHTTPError struct{ status int }
+
+func (e nativeHTTPError) Error() string { return fmt.Sprintf("native HTTP %d", e.status) }
+func nativeFailure(w http.ResponseWriter, err error) {
+	var native nativeHTTPError
+	if errors.As(err, &native) && (native.status == 401 || native.status == 403) {
+		http.Error(w, "Local MCP denied access. Configure the existing native bearer token in YakRelay and reconnect.", http.StatusBadGateway)
+		return
+	}
+	http.Error(w, "approved MCP origin unavailable", http.StatusBadGateway)
+}
+
 func legacyInitialize(ctx context.Context, h http.Handler, path, bridge string) (rpcResponse, string, error) {
 	payload := []byte(`{"jsonrpc":"2.0","id":"yakrelay-init","method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"YakRelay compatibility bridge","version":"1"}}}`)
 	return legacyExchange(ctx, h, path, bridge, payload, "")
@@ -161,7 +179,8 @@ func legacyNotify(ctx context.Context, h http.Handler, path, bridge, session str
 	recorder := httptest.NewRecorder()
 	h.ServeHTTP(recorder, request)
 	if recorder.Code < 200 || recorder.Code >= 300 {
-		return errors.New("native initialized notification rejected")
+		log.Printf("component=mcp_bridge event=native_notification_rejected status=%d", recorder.Code)
+		return nativeHTTPError{recorder.Code}
 	}
 	return nil
 }
@@ -187,8 +206,12 @@ func legacyExchange(ctx context.Context, h http.Handler, path, bridge string, pa
 	}
 	recorder := httptest.NewRecorder()
 	h.ServeHTTP(recorder, request)
-	if recorder.Code != http.StatusOK || recorder.Body.Len() > 2097152 {
-		return rpcResponse{}, "", errors.New("native request rejected")
+	log.Printf("component=mcp_bridge event=native_exchange_end status=%d", recorder.Code)
+	if recorder.Code != http.StatusOK {
+		return rpcResponse{}, "", nativeHTTPError{recorder.Code}
+	}
+	if recorder.Body.Len() > 2097152 {
+		return rpcResponse{}, "", errors.New("native response exceeds limit")
 	}
 	data := recorder.Body.Bytes()
 	if strings.HasPrefix(recorder.Header().Get("Content-Type"), "text/event-stream") {
