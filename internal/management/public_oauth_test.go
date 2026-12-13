@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/MellowYAK/YakRelay/internal/reverse"
+	"html"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -190,11 +191,25 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	request.AddCookie(c)
 	w = httptest.NewRecorder()
 	h.ServeHTTP(w, request)
-	if w.Code != 303 {
-		t.Fatal("same-origin consent denied", w.Code, w.Body.String())
+	if w.Code != 200 || w.Header().Get("Location") != "" || w.Header().Get("Referrer-Policy") != "no-referrer" || !strings.Contains(w.Header().Get("Content-Security-Policy"), "form-action 'none'") || !strings.Contains(w.Body.String(), "window.location.replace") {
+		t.Fatal("expected a completed same-origin POST and secure browser handoff", w.Code)
 	}
-	u, _ := url.Parse(w.Header().Get("Location"))
+	_, link, ok := strings.Cut(w.Body.String(), "href="+string(rune(34))+chatGPTCallback+"?")
+	if !ok {
+		t.Fatal("missing registered callback link")
+	}
+	query, _, ok := strings.Cut(link, string(rune(34)))
+	if !ok {
+		t.Fatal("invalid callback link")
+	}
+	u, err := url.Parse(chatGPTCallback + "?" + html.UnescapeString(query))
+	if err != nil || u.Query().Get("state") != "client-state" || u.Query().Get("iss") != base+"/oauth" {
+		t.Fatal("invalid handoff query")
+	}
 	code := u.Query().Get("code")
+	if !validChallenge(code) {
+		t.Fatal("missing authorization code")
+	}
 	req("GET", consentURL.String(), "", "", c, 400)
 	form := url.Values{"grant_type": {"authorization_code"}, "client_id": {oauthClientID}, "resource": {res}, "redirect_uri": {chatGPTCallback}, "code": {code}, "code_verifier": {randomOAuth()}}
 	req("POST", "/oauth/token", form.Encode(), "", nil, 400)

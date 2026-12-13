@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.31
+- Complete OAuth consent as a same-origin document before navigating to the registered ChatGPT callback; retain a manual continuation link and strict CSP.
+- Add secret-free token exchange outcome logging.
+
 ## 0.1.0-dev.30
 - Professional OAuth consent and clear single-submit progress.
 - Preserve valid consent during temporary tunnel outage; reason-specific diagnostics.

@@ -15,3 +15,6 @@ Dev.29: the identity callback redirects to a separate same-origin consent GET, w
 
 
 Dev.30: distinguish browser binding, expired/used session, changed project, rejected Origin and temporarily offline tunnel. Offline before approval preserves a valid consent for its original lifetime. Strict Origin, PKCE, owner and revision checks retained. Real ChatGPT acceptance pending.
+
+
+Dev.31: the consent POST returns a no-store, no-referrer HTML document. A nonce-bound script navigates to the registered callback, with a manual link as fallback. The form remains same-origin and the completion page permits no form submissions. Authorization code and state remain bound to the existing flow; token outcome logs contain fixed reason codes only.

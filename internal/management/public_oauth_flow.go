@@ -246,9 +246,29 @@ func (o *OAuthBroker) approve(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if q.Has("code") {
-		log.Print("public_oauth consent approved: callback_redirect")
+		log.Print("public_oauth consent approved: callback_handoff")
 	} else {
-		log.Print("public_oauth consent declined: callback_redirect")
+		log.Print("public_oauth consent declined: callback_handoff")
 	}
-	http.Redirect(w, r, chatGPTCallback+"?"+q.Encode(), 303)
+	// Chromium applies the originating document's form-action policy to POST
+	// redirects. Finish the same-origin form submission before navigating.
+	renderOAuthHandoff(w, chatGPTCallback+"?"+q.Encode(), q.Has("code"))
 }
+
+// The destination is constructed exclusively from the registered callback and
+// validated server-side flow. The page contains no external assets or referrer.
+func renderOAuthHandoff(w http.ResponseWriter, callback string, approved bool) {
+	nonce := randomOAuth()
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+"'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_ = oauthHandoffPage.Execute(w, struct {
+		Nonce, Callback string
+		Approved        bool
+	}{nonce, callback, approved})
+}
+
+var oauthHandoffPage = template.Must(template.New("oauthHandoff").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>YakRelay | Returning to ChatGPT</title><style nonce="{{.Nonce}}">
+:root{color-scheme:dark;font:16px/1.55 system-ui,sans-serif;background:#101827;color:#edf4ff}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at top,#26434e,#101827 70%)}main{width:min(100%,540px);padding:32px;background:#1a2639;border:1px solid #40536b;border-radius:22px;box-shadow:0 20px 70px #0005}.brand{color:#72e3c2;font-weight:700}h1{font-size:28px;line-height:1.2}p{color:#b4c5d8}a{display:block;background:#4ad7b0;color:#10251e;text-align:center;padding:14px;border-radius:10px;text-decoration:none;font-weight:700;margin-top:24px}a:focus-visible{outline:3px solid white;outline-offset:3px}
+</style></head><body><main><div class="brand">YakRelay | Secure connection</div>{{if .Approved}}<h1>Project access approved</h1><p>Your authorization was accepted by YakRelay. ChatGPT must still finish the connection.</p>{{else}}<h1>Project access not granted</h1><p>Returning the authorization result to ChatGPT.</p>{{end}}<p role="status">Returning to ChatGPT. If the browser does not continue, use the button below.</p><a id="continue" rel="noreferrer" href="{{.Callback}}">Continue to ChatGPT</a><p>Do not submit the previous approval form again.</p></main><script nonce="{{.Nonce}}">window.location.replace(document.getElementById("continue").href);</script></body></html>`))

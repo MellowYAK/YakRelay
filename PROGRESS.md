@@ -92,3 +92,6 @@ Dev.30: consent recovery and live dashboard status implemented. Real browser own
 
 
 Dev.30 deployment: exact implementation commit 0d7c0e7 installed on Linux and Windows, mandatory checks passed. Actual browser owner and ChatGPT MCP acceptance remain pending. See docs/VALIDATION.md.
+
+
+Dev.31: live dev.30 server recorded consent approval but Chromium blocked its external form redirect under form-action self. Replace the redirect with a secure same-origin completion page and callback navigation. Live ChatGPT acceptance pending.

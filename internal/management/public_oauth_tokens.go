@@ -3,10 +3,16 @@ package management
 import (
 	"context"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 	"time"
 )
+
+func oauthTokenError(w http.ResponseWriter, status int, reason string) {
+	log.Printf("public_oauth token rejected: %s", reason)
+	oauthError(w, status, reason)
+}
 
 func (o *OAuthBroker) token(w http.ResponseWriter, r *http.Request) {
 	if !oauthForm(w, r) {
@@ -14,12 +20,12 @@ func (o *OAuthBroker) token(w http.ResponseWriter, r *http.Request) {
 	}
 	f := r.PostForm
 	if f.Get("client_id") != oauthClientID || f.Get("client_secret") != "" || r.Header.Get("Authorization") != "" {
-		oauthError(w, 400, "invalid_client")
+		oauthTokenError(w, 400, "invalid_client")
 		return
 	}
 	g, ok := o.target(r.Context(), f.Get("resource"))
 	if !ok {
-		oauthError(w, 400, "invalid_target")
+		oauthTokenError(w, 400, "invalid_target")
 		return
 	}
 	access, refresh := randomOAuth(), randomOAuth()
@@ -27,31 +33,32 @@ func (o *OAuthBroker) token(w http.ResponseWriter, r *http.Request) {
 	case "authorization_code":
 		code, verifier := f.Get("code"), f.Get("code_verifier")
 		if !validChallenge(code) || !validVerifier(verifier) || f.Get("redirect_uri") != chatGPTCallback {
-			oauthError(w, 400, "invalid_grant")
+			oauthTokenError(w, 400, "invalid_grant")
 			return
 		}
 		flow, ok := o.take(o.codes, hashOAuth(code), "", func(x oauthFlow) bool { return x.Grant == g && equalOAuth(x.Challenge, hashOAuth(verifier)) })
 		if !ok || flow.Grant != g {
-			oauthError(w, 400, "invalid_grant")
+			oauthTokenError(w, 400, "invalid_grant")
 			return
 		}
 		if e := o.Store.IssueOAuth(r.Context(), g, hashOAuth(access), hashOAuth(refresh)); e != nil {
-			oauthError(w, 503, "temporarily_unavailable")
+			oauthTokenError(w, 503, "temporarily_unavailable")
 			return
 		}
 	case "refresh_token":
 		if !validChallenge(f.Get("refresh_token")) || f.Get("scope") != "" && f.Get("scope") != OAuthScope {
-			oauthError(w, 400, "invalid_grant")
+			oauthTokenError(w, 400, "invalid_grant")
 			return
 		}
 		if e := o.Store.RotateOAuth(r.Context(), hashOAuth(f.Get("refresh_token")), g, hashOAuth(access), hashOAuth(refresh)); e != nil {
-			oauthError(w, 400, "invalid_grant")
+			oauthTokenError(w, 400, "invalid_grant")
 			return
 		}
 	default:
-		oauthError(w, 400, "unsupported_grant_type")
+		oauthTokenError(w, 400, "unsupported_grant_type")
 		return
 	}
+	log.Print("public_oauth token issued")
 	send(w, 200, map[string]any{"access_token": access, "token_type": "Bearer", "expires_in": 600, "refresh_token": refresh, "scope": OAuthScope})
 }
 func (o *OAuthBroker) revoke(w http.ResponseWriter, r *http.Request) {
