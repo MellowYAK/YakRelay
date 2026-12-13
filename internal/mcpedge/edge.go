@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"strings"
 
@@ -56,19 +57,23 @@ func New(c Config) (http.Handler, error) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		if r.URL.RawPath != "" || r.URL.RawQuery != "" || r.URL.ForceQuery || r.Header.Get("Origin") != "" || r.Header.Get("Upgrade") != "" {
+			log.Print("MCP gateway rejected request shape")
 			http.Error(w, "unsupported request", 400)
 			return
 		}
 		if (r.URL.Path == metadataPath || r.URL.Path == "/.well-known/oauth-protected-resource") && r.Method == "GET" {
+			log.Print("MCP gateway served resource metadata")
 			w.Header().Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(map[string]any{"resource": resource, "authorization_servers": []string{c.Issuer}, "scopes_supported": []string{scope}, "bearer_methods_supported": []string{"header"}})
 			return
 		}
 		if r.URL.Path != route.Path() {
+			log.Print("MCP gateway rejected unknown route")
 			http.NotFound(w, r)
 			return
 		}
 		if r.Method != "GET" && r.Method != "POST" && r.Method != "DELETE" {
+			log.Print("MCP gateway rejected method")
 			w.Header().Set("Allow", "GET, POST, DELETE")
 			http.Error(w, "method not allowed", 405)
 			return
@@ -79,20 +84,24 @@ func New(c Config) (http.Handler, error) {
 		}
 		values := r.Header.Values("Authorization")
 		if len(values) != 1 || !strings.HasPrefix(values[0], "Bearer ") || len(values[0]) < 8 || len(values[0]) > 16384 {
+			log.Print("MCP gateway challenged missing bearer")
 			reject()
 			return
 		}
 		sub, e := c.Auth.Subject(r.Context(), strings.TrimPrefix(values[0], "Bearer "))
 		if e != nil || sub == "" {
+			log.Print("MCP gateway rejected bearer introspection")
 			reject()
 			return
 		}
 		user, e := c.Store.User(r.Context(), sub)
 		if e != nil || user.Slug != route.User {
+			log.Print("MCP gateway rejected project ownership")
 			http.Error(w, "project access denied", 403)
 			return
 		}
 		if !reserved(r.Context(), c.Store, sub, route, c.ApprovedRevision) {
+			log.Print("MCP gateway rejected reservation binding")
 			http.Error(w, "route not approved for this reservation", 403)
 			return
 		}
@@ -106,6 +115,7 @@ func New(c Config) (http.Handler, error) {
 			}
 		}
 		q.Header.Set("Authorization", "Bearer "+c.BridgeToken)
+		log.Print("MCP gateway forwarded authorized request")
 		upstream.ServeHTTP(w, q)
 	}), nil
 }

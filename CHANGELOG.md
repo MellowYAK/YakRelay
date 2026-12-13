@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.18 - 2026-12-13
+- Add secret-free MCP gateway and upstream status diagnostics to identify why ChatGPT tool refresh fails after successful MIKE OAuth connection. No request bodies, tokens or private endpoints are logged.
+- Dev.17 public HTTPS route and owner/invalid-token rejection were verified; ChatGPT connected MIKE but did not discover tools. End-to-end MCP acceptance remains open.
+
 ## 0.1.0-dev.17 - 2026-12-13
 - Fix Keycloak introspection for the dedicated MCP resource client whose exact client ID is a URL. Send that client's credentials in the HTTPS form body; retain Basic authentication for existing management clients.
 - Real OAuth authorization issued the exact resource audience and approved write scope. The prior gateway returned 401 because a URL client ID contains a colon and cannot be used unencoded as a Basic username. Public MCP and ChatGPT acceptance remain pending until the updated gateway is verified.

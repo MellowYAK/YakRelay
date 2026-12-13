@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -118,6 +119,7 @@ func boundedProxyWithNative(target *url.URL, host, path, tokenDigest string, tls
 		Transport:     &http.Transport{Proxy: nil, DialContext: (&net.Dialer{Timeout: 3 * time.Second}).DialContext, DisableKeepAlives: true, TLSClientConfig: tlsConfig, TLSHandshakeTimeout: 5 * time.Second, ResponseHeaderTimeout: 30 * time.Second, MaxResponseHeaderBytes: 65536, DisableCompression: true},
 		FlushInterval: -1,
 		ModifyResponse: func(resp *http.Response) error {
+			log.Printf("approved MCP upstream response %d", resp.StatusCode)
 			if resp.StatusCode >= 300 && resp.StatusCode < 400 {
 				return fmt.Errorf("upstream redirect not supported")
 			}
@@ -132,6 +134,7 @@ func boundedProxyWithNative(target *url.URL, host, path, tokenDigest string, tls
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, _ error) {
+			log.Print("approved MCP upstream unavailable")
 			http.Error(w, "local MCP unavailable", http.StatusBadGateway)
 		},
 	}

@@ -1,6 +1,6 @@
 {
     "schema_version":  1,
-    "version":  "0.1.0-dev.17",
+    "version":  "0.1.0-dev.18",
     "design_baseline":  "V3 public component IDs; full research retained separately",
     "status":  "BOOTSTRAP",
     "components":  [
@@ -193,7 +193,7 @@
                                                 "internal/admission/admission_test.go"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_PRIVATE_FIXTURE_TESTED",
+                           "verification_status":  "PARTIAL_PUBLIC_AUTH_REJECTIONS_AND_CHATGPT_LOGIN_VERIFIED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },
@@ -304,7 +304,7 @@
                                                 "internal/mcpedge/edge.go"
                                             ],
                            "implementation_status":  "PARTIAL",
-                           "verification_status":  "PARTIAL_PRIVATE_FIXTURE_TESTED",
+                           "verification_status":  "PARTIAL_PUBLIC_AUTH_REJECTIONS_AND_CHATGPT_LOGIN_VERIFIED",
                            "deployment_status":  "NOT_DEPLOYED",
                            "customer_acceptance":  "NOT_ACCEPTED"
                        },

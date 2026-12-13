@@ -58,3 +58,5 @@ Dev.15: dedicated resource introspection resolves actual Keycloak audience-check
 Dev.16: repaired gateway OAuth scope mismatch for approved write origin. Private gateway checked; public route remains closed pending actual authorization acceptance.
 
 Dev.17: fixed exact-URL resource client introspection authentication after real Keycloak token issuance revealed gateway401. Code deployed only after Go checks; public route stays closed until live owner/MCP acceptance.
+
+Dev.17 live: exact commit de73252929fe1053095206e2f6b2150e9ec1365c deployed. Caddy now routes only the approved MCP URL and resource metadata to the loopback gateway; unknown MCP and Keycloak Admin remain503. Actual OAuth with approved write scope passes; isolated nonowner403, bad token401. ChatGPT created the YakRelay YakIndex plugin and lists MIKE as connected. Windows dev.17 installed and activated, private initialize passed after re-sign-in and Connect. ChatGPT tool refresh and actual project_status still fail; no end-to-end acceptance yet. Dev.18 adds secret-free operational diagnostics to locate that failure.
