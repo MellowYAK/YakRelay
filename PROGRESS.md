@@ -32,3 +32,9 @@ Dev.8 server exact requested release independently verified; central services ac
 
 
 Dev.9: read-only transport security diagnostic and vendor review guide added. Active FRProxy PUA remains BLOCKED_SECURITY_POLICY. No bypass or public route change.
+
+
+Dev.10 adds optional Windows-native OpenSSH prerequisites and restricted SSH pilot scripts, independent of blocked FRP. Actual private server acceptance, clean-machine missing-feature test and signed public release remain open.
+
+
+Dev.11 supersedes unpublished dev.10: correct double-click setup batch line endings; rebuild and revalidate immutable release.

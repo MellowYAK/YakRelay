@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$PackageDir = $PSScriptRoot, [switch]$Launch)
+param([string]$PackageDir = $PSScriptRoot, [switch]$Launch, [switch]$PrepareSSH)
 $ErrorActionPreference = 'Stop'
 $PackageDir = (Resolve-Path -LiteralPath $PackageDir).Path
 $version=(Get-Content -LiteralPath (Join-Path $PackageDir 'VERSION') -Raw).Trim()
@@ -9,10 +9,10 @@ $release=Join-Path $root "releases\$version"
 $desktop=[Environment]::GetFolderPath('DesktopDirectory')
 if (!(Test-Path -LiteralPath $desktop -PathType Container)) { throw 'Desktop folder unavailable' }
 $link=Join-Path $desktop 'YakRelay.lnk'
-$files=@('yakrelay.exe','YakRelayTray.exe','install-client.ps1','VERSION','check-windows-transport-security.ps1','WINDOWS_TRANSPORT_SECURITY.md')
+$files=@('yakrelay.exe','YakRelayTray.exe','install-client.ps1','VERSION','check-windows-transport-security.ps1','WINDOWS_TRANSPORT_SECURITY.md','prepare-windows-openssh.ps1','start-ssh-pilot.ps1','Install-YakRelay.cmd','WINDOWS_SETUP.md')
 $manifest=@{}
 foreach($line in Get-Content -LiteralPath (Join-Path $PackageDir 'SHA256SUMS')){
-    if($line -notmatch '^([0-9a-f]{64})  (yakrelay\.exe|YakRelayTray\.exe|install-client\.ps1|VERSION|check-windows-transport-security\.ps1|WINDOWS_TRANSPORT_SECURITY\.md)$'){throw 'Invalid package manifest'}
+    if($line -notmatch '^([0-9a-f]{64})  (yakrelay\.exe|YakRelayTray\.exe|install-client\.ps1|VERSION|check-windows-transport-security\.ps1|WINDOWS_TRANSPORT_SECURITY\.md|prepare-windows-openssh\.ps1|start-ssh-pilot\.ps1|Install-YakRelay\.cmd|WINDOWS_SETUP\.md)$'){throw 'Invalid package manifest'}
     if($manifest.ContainsKey($Matches[2])){throw 'Duplicate manifest entry'}
     $manifest[$Matches[2]]=$Matches[1]
 }
@@ -50,4 +50,17 @@ $check=$ws.CreateShortcut($link)
 if($check.TargetPath -ne $target){throw 'Shortcut verification failed'}
 Write-Output "Installed: $release"
 Write-Output "Desktop shortcut: $link"
+if($PrepareSSH){
+    $checker=Join-Path $release 'prepare-windows-openssh.ps1'
+    & powershell.exe -NoProfile -File $checker
+    $code=$LASTEXITCODE
+    if($code -eq 3){
+        $answer=Read-Host 'Install official Windows OpenSSH Client now? Requires Windows administrator approval [y/N]'
+        if($answer -match '^(y|yes)$'){
+            & powershell.exe -NoProfile -File $checker -InstallMissing
+            $code=$LASTEXITCODE
+        }
+    }
+    if($code -ne 0){Write-Warning 'Dashboard installed; optional SSH pilot unavailable. See WINDOWS_SETUP.md.'}
+}
 if($Launch){Start-Process -FilePath $target -WorkingDirectory $release}

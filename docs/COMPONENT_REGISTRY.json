@@ -1,6 +1,6 @@
 {
     "schema_version":  1,
-    "version":  "0.1.0-dev.9",
+    "version":  "0.1.0-dev.11",
     "design_baseline":  "V3 public component IDs; full research retained separately",
     "status":  "BOOTSTRAP",
     "components":  [
@@ -231,10 +231,12 @@
                                             ],
                            "actual_files":  [
                                                 "cmd/yakrelay/pilot.go",
+                                                "docs/WINDOWS_SETUP.md",
                                                 "internal/origin/origin.go",
                                                 "internal/origin/origin_test.go",
                                                 "internal/pilot/edge.go",
-                                                "internal/pilot/managed_frp.go"
+                                                "internal/pilot/managed_frp.go",
+                                                "scripts/start-ssh-pilot.ps1"
                                             ],
                            "implementation_status":  "PARTIAL",
                            "verification_status":  "PARTIAL_PRIVATE_FIXTURE_TESTED",
@@ -530,10 +532,13 @@
                                                 "STDIO-01"
                                             ],
                            "actual_files":  [
+                                                "docs/WINDOWS_SETUP.md",
                                                 "docs/WINDOWS_TRANSPORT_SECURITY.md",
                                                 "scripts/build-client-windows.ps1",
                                                 "scripts/check-windows-transport-security.ps1",
-                                                "scripts/install-client-windows.ps1"
+                                                "scripts/install-client-windows.ps1",
+                                                "scripts/Install-YakRelay.cmd",
+                                                "scripts/prepare-windows-openssh.ps1"
                                             ],
                            "implementation_status":  "PARTIAL",
                            "verification_status":  "PARTIAL_READONLY_DEFENDER_DIAGNOSTIC_TESTED",

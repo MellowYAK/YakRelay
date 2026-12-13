@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-dev.11 - 2026-12-13
+- Correct Windows double-click setup command line endings before publishing the first prebuilt preview package.
+- Preserve dev.10 prerequisite and restricted SSH pilot behavior.
+
+## 0.1.0-dev.10 - 2026-12-13
+- Add double-click Windows package setup with optional official OpenSSH Client feature installation after explicit consent.
+- Add restricted, operator-provisioned OpenSSH pilot command and no-network configuration validation. Public transport and FRP classification remain unresolved.
+
 ## 0.1.0-dev.9 - 2026-12-13
 - Package a read-only Windows FRProxy security diagnostic and vendor-review guide; show the supported resolution in the desktop service status.
 - Preserve antivirus protection and existing transport restrictions. This release does not clear the FRP PUA classification or enable public MCP.

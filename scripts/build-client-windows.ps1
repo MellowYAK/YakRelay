@@ -22,8 +22,10 @@ try {
     Copy-Item -LiteralPath 'scripts/install-client-windows.ps1' -Destination (Join-Path $out 'install-client.ps1') -Force
     Copy-Item -LiteralPath 'scripts/check-windows-transport-security.ps1' -Destination $out -Force
     Copy-Item -LiteralPath 'docs/WINDOWS_TRANSPORT_SECURITY.md' -Destination $out -Force
+    foreach($file in @('prepare-windows-openssh.ps1','start-ssh-pilot.ps1','Install-YakRelay.cmd')) { Copy-Item -LiteralPath (Join-Path 'scripts' $file) -Destination $out -Force }
+    Copy-Item -LiteralPath 'docs/WINDOWS_SETUP.md' -Destination $out -Force
     Set-Content -LiteralPath (Join-Path $out 'VERSION') -Value $version -Encoding ASCII
-    $entries = foreach($name in @('yakrelay.exe','YakRelayTray.exe','install-client.ps1','VERSION','check-windows-transport-security.ps1','WINDOWS_TRANSPORT_SECURITY.md')){
+    $entries = foreach($name in @('yakrelay.exe','YakRelayTray.exe','install-client.ps1','VERSION','check-windows-transport-security.ps1','WINDOWS_TRANSPORT_SECURITY.md','prepare-windows-openssh.ps1','start-ssh-pilot.ps1','Install-YakRelay.cmd','WINDOWS_SETUP.md')){
         $hash=(Get-FileHash -LiteralPath (Join-Path $out $name) -Algorithm SHA256).Hash.ToLowerInvariant()
         "$hash  $name"
     }
