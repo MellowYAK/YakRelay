@@ -7,8 +7,10 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
+	"github.com/MellowYAK/YakRelay/internal/diagnostic"
 	"github.com/MellowYAK/YakRelay/internal/reverse"
 	"io"
+	"log"
 	"net/http"
 	"strings"
 	"sync"
@@ -36,6 +38,7 @@ type brokerIdentity interface {
 type oauthFlow struct {
 	Grant                               OAuthGrant
 	State, Challenge, Verifier, Browser string
+	Trace                               string
 	Until                               time.Time
 }
 type OAuthBroker struct {
@@ -135,6 +138,7 @@ func (o *OAuthBroker) take(m map[string]oauthFlow, k, browser string, check func
 	return f, true
 }
 func oauthError(w http.ResponseWriter, status int, code string) {
+	log.Printf("public_oauth event=error status=%d reason=%s", status, code)
 	send(w, status, map[string]string{"error": code})
 }
 func oauthForm(w http.ResponseWriter, r *http.Request) bool {
@@ -163,6 +167,32 @@ func (o *OAuthBroker) Match(path string) bool {
 	return ok
 }
 func (o *OAuthBroker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	route := "unknown"
+	switch r.URL.Path {
+	case "/oauth/register":
+		route = "register"
+	case "/oauth/authorize":
+		route = "authorize"
+	case "/oauth/callback":
+		route = "identity_callback"
+	case "/oauth/consent":
+		route = "consent"
+	case "/oauth/token":
+		route = "token"
+	case "/oauth/revoke":
+		route = "revoke"
+	case "/.well-known/oauth-authorization-server/oauth":
+		route = "issuer_metadata"
+	default:
+		if strings.HasPrefix(r.URL.Path, "/.well-known/oauth-protected-resource/") {
+			route = "resource_metadata"
+		} else if _, _, ok := o.route(r.URL.Path); ok {
+			route = "mcp"
+		}
+	}
+	w, finish := diagnostic.Trace(w, r, "public_oauth", route, diagnostic.Server, false)
+	defer finish()
+
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Pragma", "no-cache")
 	w.Header().Set("X-Content-Type-Options", "nosniff")

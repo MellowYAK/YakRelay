@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"fmt"
+	"github.com/MellowYAK/YakRelay/internal/diagnostic"
 	"net/http"
 	"strings"
 	"time"
@@ -83,12 +84,14 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 	rev := r.PostForm.Get("revision")
 	if _, err := s.accessTokenLocked(r.Context()); !management.ValidSlug(slug) || err != nil {
 		s.transports.stopAll()
+		diagnostic.Local("component=desktop event=connection_action_failed reason=sign_in_required")
 		s.page(w, r, "Sign in before managing connections.")
 		return
 	}
 	key := s.transportKey(slug)
 	if action == "disconnect" {
 		if !s.transports.stop(key) {
+			diagnostic.Local("component=desktop event=connection_action_failed reason=stop_pending")
 			s.page(w, r, "Disconnect requested; owned process has not exited yet.")
 			return
 		}
@@ -102,6 +105,7 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 	}
 	native := r.PostForm.Get("native_token")
 	if len(native) > 8192 || strings.ContainsAny(native, "\r\n") {
+		diagnostic.Local("component=desktop event=connection_action_failed reason=native_token_invalid")
 		s.page(w, r, "Invalid local bearer token")
 		return
 	}
@@ -158,6 +162,7 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 		if len(s.tests) >= 128 {
 			s.tests = map[string]string{}
 		}
+		diagnostic.Local("component=desktop event=connection_test result=" + result)
 		s.tests[key+"|"+rev] = result
 		s.page(w, r, result)
 		return
@@ -167,6 +172,7 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 		return
 	}
 	if p.Connection == nil {
+		diagnostic.Local("component=desktop event=connection_action_failed reason=server_update_required")
 		s.page(w, r, "Update the relay server to enable connection approval and status.")
 		return
 	}
@@ -183,6 +189,7 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 			s.page(w, r, "The relay approval is stale or bound to a different endpoint. This is a YakRelay enrollment issue, not a request to change the local MCP application. No connection started.")
 			return
 		}
+		diagnostic.Local("component=desktop event=connection_action_failed reason=approval_required")
 		s.page(w, r, "No operator-approved device binding for this project. No connection started.")
 		return
 	}
@@ -192,6 +199,7 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 		return
 	}
 	if action == "reconnect" && !s.transports.stop(key) {
+		diagnostic.Local("component=desktop event=connection_action_failed reason=previous_connection_stopping")
 		s.page(w, r, "Previous owned connection is still stopping.")
 		return
 	}

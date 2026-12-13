@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.32
+- Secret-free operational request status/duration logs and correlated OAuth flow milestones; persistent rotated desktop diagnostics.
+- Includes dev.31 browser handoff fix.
+
 ## 0.1.0-dev.31
 - Complete OAuth consent as a same-origin document before navigating to the registered ChatGPT callback; retain a manual continuation link and strict CSP.
 - Add secret-free token exchange outcome logging.

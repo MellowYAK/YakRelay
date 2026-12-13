@@ -18,3 +18,6 @@ Dev.30: distinguish browser binding, expired/used session, changed project, reje
 
 
 Dev.31: the consent POST returns a no-store, no-referrer HTML document. A nonce-bound script navigates to the registered callback, with a manual link as fallback. The form remains same-origin and the completion page permits no form submissions. Authorization code and state remain bound to the existing flow; token outcome logs contain fixed reason codes only.
+
+
+Dev.32 diagnostics: journalctl -u yakrelay-management.service records classified routes, request IDs, status, duration, cancellation and independent flow IDs across identity redirect, owner check, consent and code exchange. No raw queries, tokens, cookies, RPC payloads or credentials are intentionally logged. Windows persistent diagnostics: %LOCALAPPDATA%/YakRelayClient/logs/operations.log (2 MiB rotation, one backup). Successful status polls are suppressed; errors logged.

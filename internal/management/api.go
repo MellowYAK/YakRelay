@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/MellowYAK/YakRelay/internal/diagnostic"
 	"io"
 	"net/http"
 	"net/url"
@@ -125,6 +126,26 @@ func (a API) Handler() http.Handler {
 			a.Public.ServeHTTP(w, r)
 			return
 		}
+		route := "unknown"
+		switch r.URL.Path {
+		case "/api/v1/me":
+			route = "account"
+		case "/api/v1/projects":
+			route = "projects"
+		default:
+			if strings.HasPrefix(r.URL.Path, "/api/v1/projects/") {
+				switch {
+				case strings.HasSuffix(r.URL.Path, "/tunnel"):
+					route = "tunnel"
+				case strings.HasSuffix(r.URL.Path, "/connection"):
+					route = "connection"
+				default:
+					route = "project"
+				}
+			}
+		}
+		w, finish := diagnostic.Trace(w, r, "management", route, diagnostic.Server, r.Method == "GET" && (route == "projects" || route == "connection"))
+		defer finish()
 		if r.URL.RawPath != "" || r.URL.RawQuery != "" || r.Header.Get("Origin") != "" || r.Header.Get("Cookie") != "" {
 			send(w, 400, map[string]string{"error": "unsupported request"})
 			return

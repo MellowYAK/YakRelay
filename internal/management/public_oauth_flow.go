@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/MellowYAK/YakRelay/internal/diagnostic"
 	"html/template"
 	"io"
 	"log"
@@ -80,11 +81,12 @@ func (o *OAuthBroker) authorize(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	key := randomOAuth()
-	f := oauthFlow{Grant: g, State: q.Get("state"), Challenge: q.Get("code_challenge"), Verifier: randomOAuth(), Browser: randomOAuth(), Until: time.Now().Add(5 * time.Minute)}
+	f := oauthFlow{Trace: diagnostic.ID(), Grant: g, State: q.Get("state"), Challenge: q.Get("code_challenge"), Verifier: randomOAuth(), Browser: randomOAuth(), Until: time.Now().Add(5 * time.Minute)}
 	if !o.put(o.pending, key, f) {
 		oauthError(w, 503, "temporarily_unavailable")
 		return
 	}
+	log.Printf("public_oauth flow=%s event=identity_redirect", f.Trace)
 	flowCookie(w, key, f.Browser, 300)
 	http.Redirect(w, r, o.Identity.Login(key, hashOAuth(f.Verifier)), 303)
 }
@@ -106,8 +108,10 @@ func (o *OAuthBroker) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	flowCookie(w, key, "", -1)
+	log.Printf("public_oauth flow=%s event=identity_exchange_start", f.Trace)
 	sub, e := o.Identity.Exchange(r.Context(), q.Get("code"), f.Verifier)
 	if e != nil || sub != f.Grant.Subject || !o.current(r.Context(), f.Grant) || !o.online(f.Grant) {
+		log.Printf("public_oauth flow=%s event=identity_or_project_rejected", f.Trace)
 		http.Error(w, "Project owner authorization required.", 403)
 		return
 	}
@@ -118,6 +122,7 @@ func (o *OAuthBroker) callback(w http.ResponseWriter, r *http.Request) {
 		oauthError(w, 503, "temporarily_unavailable")
 		return
 	}
+	log.Printf("public_oauth flow=%s event=identity_verified_consent_ready", f.Trace)
 	flowCookie(w, consent, f.Browser, 300)
 	// Finish the provider callback before rendering a fresh same-origin document.
 	http.Redirect(w, r, "/oauth/consent?"+url.Values{"key": {consent}}.Encode(), http.StatusSeeOther)
@@ -196,6 +201,7 @@ func (o *OAuthBroker) showConsent(w http.ResponseWriter, r *http.Request) {
 		o.offlineConsent(w, key, f)
 		return
 	}
+	log.Printf("public_oauth flow=%s event=consent_rendered", f.Trace)
 	renderConsent(w, http.StatusOK, consentView{Resource: o.resource(f.Grant.User, f.Grant.Project), Key: key})
 }
 
@@ -230,6 +236,7 @@ func (o *OAuthBroker) approve(w http.ResponseWriter, r *http.Request) {
 		consentFailure(w, http.StatusBadRequest, "expired_or_used")
 		return
 	}
+	log.Printf("public_oauth flow=%s event=consent_decision decision=%s", f.Trace, decision)
 	flowCookie(w, key, "", -1)
 	q := url.Values{"state": {f.State}, "iss": {o.Base + "/oauth"}}
 	if decision != "allow" || !o.current(r.Context(), f.Grant) || !o.online(f.Grant) {
@@ -246,9 +253,9 @@ func (o *OAuthBroker) approve(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if q.Has("code") {
-		log.Print("public_oauth consent approved: callback_handoff")
+		log.Printf("public_oauth flow=%s event=callback_handoff approved=true", f.Trace)
 	} else {
-		log.Print("public_oauth consent declined: callback_handoff")
+		log.Printf("public_oauth flow=%s event=callback_handoff approved=false", f.Trace)
 	}
 	// Chromium applies the originating document's form-action policy to POST
 	// redirects. Finish the same-origin form submission before navigating.

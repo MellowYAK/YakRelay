@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/MellowYAK/YakRelay/internal/diagnostic"
 	"github.com/MellowYAK/YakRelay/internal/management"
 	"github.com/MellowYAK/YakRelay/internal/origin"
 	"github.com/MellowYAK/YakRelay/internal/pilot"
@@ -94,6 +95,7 @@ type transportView struct {
 	Logs         []string
 }
 type managedRun struct {
+	trace  string
 	mu     sync.Mutex
 	state  string
 	logs   []string
@@ -105,6 +107,7 @@ type managedRun struct {
 func (w *managedRun) log(state, msg string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	diagnostic.Local("component=transport connection=" + w.trace + " event=state_changed state=" + state)
 	w.state = state
 	w.logs = append(w.logs, time.Now().Format("15:04:05")+" "+msg)
 	if len(w.logs) > 30 {
@@ -200,7 +203,8 @@ func (t *transportSupervisor) start(key string, c transportConfig, auto bool, au
 		}
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	w := &managedRun{state: "starting", auto: auto, cancel: cancel, done: make(chan struct{})}
+	w := &managedRun{trace: diagnostic.ID(), state: "starting", auto: auto, cancel: cancel, done: make(chan struct{})}
+	diagnostic.Local("component=transport connection=" + w.trace + " event=start_requested")
 	t.workers[key] = w
 	go func() {
 		defer close(w.done)

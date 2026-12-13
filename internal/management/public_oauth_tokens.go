@@ -41,10 +41,13 @@ func (o *OAuthBroker) token(w http.ResponseWriter, r *http.Request) {
 			oauthTokenError(w, 400, "invalid_grant")
 			return
 		}
+		log.Printf("public_oauth flow=%s event=code_pkce_verified", flow.Trace)
 		if e := o.Store.IssueOAuth(r.Context(), g, hashOAuth(access), hashOAuth(refresh)); e != nil {
+			log.Printf("public_oauth flow=%s event=token_storage_failed", flow.Trace)
 			oauthTokenError(w, 503, "temporarily_unavailable")
 			return
 		}
+		log.Printf("public_oauth flow=%s event=token_issued", flow.Trace)
 	case "refresh_token":
 		if !validChallenge(f.Get("refresh_token")) || f.Get("scope") != "" && f.Get("scope") != OAuthScope {
 			oauthTokenError(w, 400, "invalid_grant")
@@ -108,9 +111,11 @@ func (o *OAuthBroker) forward(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !o.online(g) {
+		log.Print("public_oauth event=mcp_tunnel_offline")
 		http.Error(w, "Project device disconnected", 503)
 		return
 	}
+	log.Printf("public_oauth event=mcp_access_verified project=%s", g.Project)
 	upstream := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		o.Hub.Forward(w, r, reverseKey(g.Subject, g.Project), g.Revision)
 	})

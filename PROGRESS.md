@@ -95,3 +95,6 @@ Dev.30 deployment: exact implementation commit 0d7c0e7 installed on Linux and Wi
 
 
 Dev.31: live dev.30 server recorded consent approval but Chromium blocked its external form redirect under form-action self. Replace the redirect with a secure same-origin completion page and callback navigation. Live ChatGPT acceptance pending.
+
+
+Dev.32: add operational logging for desktop, connection state, management API and public OAuth/MCP; includes dev.31 browser fix. Successful periodic status polls are intentionally suppressed. Live acceptance pending.
