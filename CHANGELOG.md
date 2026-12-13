@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.21 - 2026-12-13
+- Expand secret-free MCP method classification to standard request names and a truncated method fingerprint. This keeps arguments, tokens and arbitrary method text out of logs while diagnosing ChatGPT's native 400.
+- Dev.20 confirmed ChatGPT's first authorized JSON-RPC request is outside initialize/tools/list/initialized; the native origin returned400.
+
 ## 0.1.0-dev.20 - 2026-12-13
 - Classify only recognized MCP JSON-RPC method and date-shaped protocol version after the existing bounded request read. This diagnoses the live native 400 without recording tool arguments or credentials.
 - With the approved SSH tunnel active, ChatGPT's authorized POST reached the native origin and returned HTTP 400. Tool discovery and full acceptance remain open.

@@ -64,3 +64,5 @@ Dev.17 live: exact commit de73252929fe1053095206e2f6b2150e9ec1365c deployed. Cad
 Dev.18 live: ChatGPT Refresh tools reached the gateway with authorized MIKE token and the approved upstream returned400. Dev.19 adds method and protocol-header presence classification to isolate the native HTTP400. No full tool discovery accepted yet.
 
 Dev.19 live: authorized ChatGPT POST included JSON, event-stream Accept and MCP protocol header with no session ID; approved origin returned400 while SSH listener was active. Separate client session expiry also stopped the tunnel after a few minutes. Dev.20 records only recognized JSON-RPC method/version to isolate the native rejection. Client token refresh and transport continuity remain pending.
+
+Dev.20 live: exact commit c1ef068d2914f06e1b4db57f4ce37d27ca669dae installed; ChatGPT's first authorized JSON-RPC request was not initialize, tools/list or initialized and native YakIndex returned400 while the SSH loopback listener was active. Dev.21 broadens safe method classification; no public MCP tool call accepted yet.

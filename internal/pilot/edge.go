@@ -182,7 +182,7 @@ func boundedProxyWithNative(target *url.URL, host, path, tokenDigest string, tls
 			if json.Unmarshal(b, &rpc) == nil {
 				kind := "other"
 				switch rpc.Method {
-				case "initialize", "tools/list", "notifications/initialized":
+				case "initialize", "tools/list", "notifications/initialized", "ping", "tools/call", "resources/list", "resources/templates/list", "resources/read", "prompts/list", "prompts/get", "completion/complete", "logging/setLevel":
 					kind = rpc.Method
 				}
 				version := "other"
@@ -197,7 +197,8 @@ func boundedProxyWithNative(target *url.URL, host, path, tokenDigest string, tls
 						version = rpc.Params.ProtocolVersion
 					}
 				}
-				log.Printf("approved MCP request kind=%s version=%s", kind, version)
+				methodHash := sha256.Sum256([]byte(rpc.Method))
+				log.Printf("approved MCP request kind=%s method_bytes=%d method_sha48=%x version=%s", kind, len(rpc.Method), methodHash[:6], version)
 			}
 		}
 		ctx, cancel := context.WithTimeout(q.Context(), 2*time.Minute)
