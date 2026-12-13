@@ -1,0 +1,197 @@
+package management
+
+import (
+	"context"
+	"encoding/json"
+	"github.com/MellowYAK/YakRelay/internal/reverse"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+type oauthFixture struct {
+	*fixtureStore
+	mu              sync.Mutex
+	access, refresh map[string]OAuthGrant
+}
+
+func (s *oauthFixture) LookupPublic(_ context.Context, u, p string) (string, Project, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	sub := u + "-sub"
+	for _, x := range s.items[sub] {
+		if x.Slug == p {
+			return sub, x, nil
+		}
+	}
+	return "", Project{}, ErrMissing
+}
+func (s *oauthFixture) IssueOAuth(_ context.Context, g OAuthGrant, a, r string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.access[a] = g
+	s.refresh[r] = g
+	return nil
+}
+func (s *oauthFixture) RotateOAuth(_ context.Context, old string, g OAuthGrant, a, r string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.refresh[old] != g {
+		return ErrConflict
+	}
+	delete(s.refresh, old)
+	s.access[a] = g
+	s.refresh[r] = g
+	return nil
+}
+func (s *oauthFixture) AccessOAuth(_ context.Context, h string) (OAuthGrant, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	g, ok := s.access[h]
+	if !ok {
+		return g, ErrMissing
+	}
+	return g, nil
+}
+func (s *oauthFixture) RevokeOAuth(_ context.Context, h, c string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.access, h)
+	delete(s.refresh, h)
+	return nil
+}
+
+type oauthIdentityFixture struct{}
+
+func (oauthIdentityFixture) Login(s, c string) string {
+	return "https://identity.example/authorize?" + url.Values{"state": {s}, "code_challenge": {c}}.Encode()
+}
+func (oauthIdentityFixture) Exchange(_ context.Context, code, v string) (string, error) {
+	if !validVerifier(v) {
+		return "", ErrConflict
+	}
+	if code == "other" {
+		return "other-sub", nil
+	}
+	return "mike-sub", nil
+}
+func TestPublicOAuthProjectFlow(t *testing.T) {
+	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/rpc" || r.Header.Get("Authorization") != "Bearer native-fixture" {
+			t.Error("credential or route crossed boundary")
+			w.WriteHeader(403)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		io.WriteString(w, `{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18","serverInfo":{"name":"fixture"}}}`)
+	}))
+	defer origin.Close()
+	p := Project{Name: "Demo", Slug: "demo", LocalURL: origin.URL + "/rpc", Revision: revA}
+	p2 := p
+	p2.Slug = "second"
+	f := &oauthFixture{fixtureStore: &fixtureStore{map[string][]Project{"mike-sub": {p, p2}, "other-sub": {p}}}, access: map[string]OAuthGrant{}, refresh: map[string]OAuthGrant{}}
+	hub := reverse.New()
+	base := "https://relay.example.invalid"
+	o := NewOAuthBroker(base, f, hub, oauthIdentityFixture{})
+	h := API{Store: f, Auth: fixtureAuth{}, Base: base, Dynamic: hub, Public: o}.Handler()
+	srv := httptest.NewTLSServer(h)
+	defer srv.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		done <- reverse.Run(ctx, srv.URL, "/api/v1/projects/demo/tunnel", revA, p.LocalURL, "native-fixture", srv.Client(), func(context.Context) (string, error) { return "mike-token", nil }, func(string, string) {})
+	}()
+	defer func() { cancel(); <-done }()
+	deadline := time.Now().Add(4 * time.Second)
+	for !hub.Connected(reverseKey("mike-sub", "demo"), revA) {
+		if time.Now().After(deadline) {
+			t.Fatal("tunnel unavailable")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	req := func(method, path, body, bearer string, cookie *http.Cookie, want int) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, base+path, strings.NewReader(body))
+		if body != "" {
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+		if bearer != "" {
+			r.Header.Set("Authorization", "Bearer "+bearer)
+		}
+		if cookie != nil {
+			r.AddCookie(cookie)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("%s %s got %d want %d: %s", method, path, w.Code, want, w.Body.String())
+		}
+		return w
+	}
+	res := base + "/mike/demo/mcp"
+	req("GET", "/.well-known/oauth-protected-resource/mike/demo/mcp", "", "", nil, 200)
+	req("GET", "/.well-known/oauth-authorization-server/oauth", "", "", nil, 200)
+	req("POST", "/mike/demo/mcp", "", "mike-token", nil, 401)
+	verifier := randomOAuth()
+	auth := url.Values{"client_id": {oauthClientID}, "redirect_uri": {chatGPTCallback}, "response_type": {"code"}, "state": {"client-state"}, "resource": {res}, "scope": {OAuthScope}, "code_challenge": {hashOAuth(verifier)}, "code_challenge_method": {"S256"}}
+	begin := func() (string, *http.Cookie) {
+		w := req("GET", "/oauth/authorize?"+auth.Encode(), "", "", nil, 303)
+		u, _ := url.Parse(w.Header().Get("Location"))
+		return u.Query().Get("state"), w.Result().Cookies()[0]
+	}
+	key, cookie := begin()
+	req("GET", "/oauth/callback?state="+key+"&code=other", "", "", cookie, 403)
+	key, cookie = begin()
+	w := req("GET", "/oauth/callback?state="+key+"&code=owner", "", "", nil, 400)
+	_ = w
+	w = req("GET", "/oauth/callback?state="+key+"&code=owner", "", "", cookie, 200)
+	var consent string
+	for k := range o.consent {
+		consent = k
+	}
+	cookies := w.Result().Cookies()
+	var c *http.Cookie
+	for _, x := range cookies {
+		if x.Name == cookieName(consent) {
+			c = x
+		}
+	}
+	if c == nil {
+		t.Fatal("missing consent binding")
+	}
+	w = req("POST", "/oauth/consent", url.Values{"key": {consent}, "decision": {"allow"}}.Encode(), "", c, 303)
+	u, _ := url.Parse(w.Header().Get("Location"))
+	code := u.Query().Get("code")
+	form := url.Values{"grant_type": {"authorization_code"}, "client_id": {oauthClientID}, "resource": {res}, "redirect_uri": {chatGPTCallback}, "code": {code}, "code_verifier": {randomOAuth()}}
+	req("POST", "/oauth/token", form.Encode(), "", nil, 400)
+	form.Set("code_verifier", verifier)
+	form.Set("resource", base+"/mike/second/mcp")
+	req("POST", "/oauth/token", form.Encode(), "", nil, 400)
+	form.Set("resource", res)
+	w = req("POST", "/oauth/token", form.Encode(), "", nil, 200)
+	var tokens map[string]any
+	json.Unmarshal(w.Body.Bytes(), &tokens)
+	access := tokens["access_token"].(string)
+	refresh := tokens["refresh_token"].(string)
+	req("POST", "/oauth/token", form.Encode(), "", nil, 400)
+	req("POST", "/mike/demo/mcp", "", access, nil, 200)
+	req("POST", "/mike/second/mcp", "", access, nil, 401)
+	req("POST", "/other/demo/mcp", "", access, nil, 401)
+	form = url.Values{"grant_type": {"refresh_token"}, "client_id": {oauthClientID}, "resource": {res}, "refresh_token": {refresh}}
+	w = req("POST", "/oauth/token", form.Encode(), "", nil, 200)
+	req("POST", "/oauth/token", form.Encode(), "", nil, 400)
+	json.Unmarshal(w.Body.Bytes(), &tokens)
+	rotated := tokens["access_token"].(string)
+	req("POST", "/oauth/revoke", url.Values{"client_id": {oauthClientID}, "token": {rotated}}.Encode(), "", nil, 200)
+	req("POST", "/mike/demo/mcp", "", rotated, nil, 401)
+	hub.Revoke(reverseKey("mike-sub", "demo"))
+	req("POST", "/mike/demo/mcp", "", access, nil, 503)
+	f.mu.Lock()
+	f.items["mike-sub"][0].Revision = revB
+	f.mu.Unlock()
+	req("POST", "/mike/demo/mcp", "", access, nil, 401)
+}

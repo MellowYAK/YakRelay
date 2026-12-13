@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/MellowYAK/YakRelay/internal/management"
+	"github.com/MellowYAK/YakRelay/internal/mcpedge"
 	"github.com/MellowYAK/YakRelay/internal/pilot"
 	"github.com/MellowYAK/YakRelay/internal/reverse"
 	"io"
@@ -18,16 +19,17 @@ import (
 )
 
 type managementConfig struct {
-	DynamicTransport     bool   `json:"dynamic_transport,omitempty"`
-	PublicBase           string `json:"public_base"`
-	Issuer               string `json:"issuer"`
-	DSNFile              string `json:"dsn_file"`
-	SecretFile           string `json:"secret_file"`
-	ConnectionRegistry   string `json:"connection_registry,omitempty"`
-	ConnectionRevision   string `json:"connection_revision,omitempty"`
-	ConnectionSSHAccount string `json:"connection_ssh_account,omitempty"`
-	ConnectionBridgeFile string `json:"connection_bridge_file,omitempty"`
-	Listen               string `json:"listen"`
+	OAuthBrokerSecretFile string `json:"oauth_broker_secret_file,omitempty"`
+	DynamicTransport      bool   `json:"dynamic_transport,omitempty"`
+	PublicBase            string `json:"public_base"`
+	Issuer                string `json:"issuer"`
+	DSNFile               string `json:"dsn_file"`
+	SecretFile            string `json:"secret_file"`
+	ConnectionRegistry    string `json:"connection_registry,omitempty"`
+	ConnectionRevision    string `json:"connection_revision,omitempty"`
+	ConnectionSSHAccount  string `json:"connection_ssh_account,omitempty"`
+	ConnectionBridgeFile  string `json:"connection_bridge_file,omitempty"`
+	Listen                string `json:"listen"`
 }
 
 func loadManagement(path string) (managementConfig, error) {
@@ -137,6 +139,17 @@ func managementCommand(args []string, out, errOut io.Writer) int {
 		if c.DynamicTransport {
 			a.Dynamic = reverse.New()
 			defer a.Dynamic.Close()
+		}
+		if c.OAuthBrokerSecretFile != "" {
+			if a.Dynamic == nil {
+				return fail("public OAuth requires dynamic transport")
+			}
+			brokerSecret, e := readPrivate(c.OAuthBrokerSecretFile)
+			if e != nil {
+				return fail("OAuth broker identity unavailable")
+			}
+			a.Public = management.NewOAuthBroker(c.PublicBase, db, a.Dynamic, management.BrokerIdentity{Base: c.PublicBase, Issuer: c.Issuer, Secret: brokerSecret})
+			a.Public.Modern = mcpedge.ModernTools
 		}
 		ln, e := net.Listen("tcp", c.Listen)
 		if e != nil {

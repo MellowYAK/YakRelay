@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.27 - 2026-12-13
+- Add a resource-bound OAuth authorization broker for owner-connected HTTPS tunnels, using delegated Keycloak identity and explicit project consent.
+- Add protected-resource metadata, S256 authorization code exchange, hashed PostgreSQL grants, refresh rotation and public MCP forwarding.
+- ChatGPT stable callback only in this preview; native permissions are unchanged.
+
 ## 0.1.0-dev.26 - 2026-12-13
 - Add authenticated outbound HTTPS/WebSocket reverse transport for saved local HTTP MCP endpoints without SSH enrollment.
 - Support independent simultaneous routes, bounded streams, account/owner and reservation revision checks, lease renewal and revocation.

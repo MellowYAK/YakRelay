@@ -47,6 +47,7 @@ type API struct {
 	Base       string
 	Connection *ConnectionApproval
 	Dynamic    *reverse.Hub
+	Public     *OAuthBroker
 }
 
 func ValidSlug(s string) bool { return slug.MatchString(s) }
@@ -120,6 +121,10 @@ func (a API) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
+		if a.Public != nil && a.Public.Match(r.URL.Path) {
+			a.Public.ServeHTTP(w, r)
+			return
+		}
 		if r.URL.RawPath != "" || r.URL.RawQuery != "" || r.Header.Get("Origin") != "" || r.Header.Get("Cookie") != "" {
 			send(w, 400, map[string]string{"error": "unsupported request"})
 			return

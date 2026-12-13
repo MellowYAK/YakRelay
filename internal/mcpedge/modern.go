@@ -225,3 +225,9 @@ func writeRPC(w http.ResponseWriter, id json.RawMessage, result, rpcErr any) {
 	}
 	_ = json.NewEncoder(w).Encode(response)
 }
+
+// ModernTools exposes the existing compatibility bridge to an authenticated
+// dynamic route. Its upstream handler is supplied only after resource authorization.
+func ModernTools(w http.ResponseWriter, r *http.Request, h http.Handler, path, bridge string) {
+	modernTools(w, r, h, path, bridge)
+}

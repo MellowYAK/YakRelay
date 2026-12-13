@@ -202,3 +202,7 @@ Actual Windows vet and all nine Go test packages passed. Generic local HTTP fixt
 
 ## dev.26 authenticated HTTPS transport
 Windows module verification, vet and ten Go package tests passed. Actual TLS WebSocket test with two independent HTTP origins passed, native bearer and cloud credential isolation, response headers, independent revocation and offline denial. Actual management-authenticated private MCP initialize and cross-owner denial passed. Windows package and Linux server cross-build succeeded. ZIP SHA256 f968fbf0c9dc074f98db66f96d7530b3355d4d1969096fadfd538f8102663676 (9855159 bytes). No actual user reservation was created or modified. Generic public OAuth and production WAN tests remain pending.
+
+
+## dev.27 public OAuth implementation
+TestPublicOAuthProjectFlow passed with a real TLS WebSocket/native HTTP fixture and synthetic identity/store: owner consent, missing cookie, incorrect PKCE, wrong resource and account, single-use code, refresh rotation, revocation, disconnect and stale revision denial. Actual provider and public ingress acceptance not yet recorded.

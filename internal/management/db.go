@@ -43,6 +43,8 @@ func (d *DB) Migrate(ctx context.Context) error {
 		"CREATE TABLE IF NOT EXISTS yr_accounts (subject text PRIMARY KEY, slug text NOT NULL UNIQUE, name text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())",
 		"CREATE TABLE IF NOT EXISTS yr_projects (subject text NOT NULL REFERENCES yr_accounts(subject), slug text NOT NULL, name text NOT NULL, local_url text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(subject,slug))",
 		"ALTER TABLE yr_projects ADD COLUMN IF NOT EXISTS revision text NOT NULL DEFAULT replace(gen_random_uuid()::text,'-','')",
+		"CREATE TABLE IF NOT EXISTS yr_oauth_grants (token_hash text PRIMARY KEY, kind text NOT NULL, subject text NOT NULL REFERENCES yr_accounts(subject), user_slug text NOT NULL, project_slug text NOT NULL, revision text NOT NULL, client_id text NOT NULL, expires_at timestamptz NOT NULL)",
+		"CREATE INDEX IF NOT EXISTS yr_oauth_grants_subject_idx ON yr_oauth_grants(subject)",
 	} {
 		if _, e = tx.ExecContext(ctx, q); e != nil {
 			return e

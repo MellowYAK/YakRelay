@@ -80,3 +80,6 @@ Dev.25: generic endpoint diagnostic and immediate/inline action feedback. Self-s
 
 
 Dev.26: self-service private HTTPS transport implemented, real two-route TLS fixtures and owner-authenticated MCP initialize passed. Public resource OAuth and production WAN acceptance remain separate. Existing public route authorization unchanged.
+
+
+Dev.27 implements automatic OAuth publication for generic owner-connected HTTP MCP projects, delegated identity, project-bound tokens and existing compatibility bridge. Live deployment evidence recorded separately.
