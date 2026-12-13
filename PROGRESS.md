@@ -50,3 +50,5 @@ Dev.12 follow-up: actual MIKE-signed-in installed Windows interface passed dispo
 
 
 Dev.13: functional dashboard connection controls, owned Windows SSH supervisor, bounded retry, actual private status and initialize probe, exact binding approval checks. All nine packages passed. Live new lifecycle and public OAuth pending operator deployment; existing 8766 reservation unchanged.
+
+Dev.14 live checkpoint: dev.13 deployed; exact8766 write/two-root access explicitly approved by operator. Runtime script-policy failure repaired without changing policy; actual dashboard owned connect/disconnect/manual+automatic reconnect and private authenticated MCP passed. Disposable edit/delete passed; public OAuth/ChatGPT remains pending. Details in VALIDATION.

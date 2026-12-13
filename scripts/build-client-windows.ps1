@@ -19,13 +19,16 @@ try {
     & $csc /nologo /target:winexe /optimize+ /platform:anycpu "/out:$(Join-Path $out 'YakRelay.exe.tray.tmp.exe')" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll (Join-Path $repo 'desktop\windows\Tray.cs')
     if ($LASTEXITCODE) { throw 'Tray build failed' }
     Move-Item -LiteralPath (Join-Path $out 'YakRelay.exe.tray.tmp.exe') -Destination (Join-Path $out 'YakRelayTray.exe') -Force
+    $automation=Join-Path $env:WINDIR 'Microsoft.NET\assembly\GAC_MSIL\System.Management.Automation\v4.0_3.0.0.0__31bf3856ad364e35\System.Management.Automation.dll'
+    & $csc /nologo /r:$automation /nologo /target:exe /optimize+ /platform:anycpu "/out:$(Join-Path $out 'YakRelayTransportCheck.exe')" (Join-Path $repo 'desktop\windows\TransportCheck.cs')
+    if ($LASTEXITCODE) { throw 'Transport checker build failed' }
     Copy-Item -LiteralPath 'scripts/install-client-windows.ps1' -Destination (Join-Path $out 'install-client.ps1') -Force
     Copy-Item -LiteralPath 'scripts/check-windows-transport-security.ps1' -Destination $out -Force
     Copy-Item -LiteralPath 'docs/WINDOWS_TRANSPORT_SECURITY.md' -Destination $out -Force
     foreach($file in @('prepare-windows-openssh.ps1','start-ssh-pilot.ps1','Install-YakRelay.cmd')) { Copy-Item -LiteralPath (Join-Path 'scripts' $file) -Destination $out -Force }
     Copy-Item -LiteralPath 'docs/WINDOWS_SETUP.md' -Destination $out -Force
     Set-Content -LiteralPath (Join-Path $out 'VERSION') -Value $version -Encoding ASCII
-    $entries = foreach($name in @('yakrelay.exe','YakRelayTray.exe','install-client.ps1','VERSION','check-windows-transport-security.ps1','WINDOWS_TRANSPORT_SECURITY.md','prepare-windows-openssh.ps1','start-ssh-pilot.ps1','Install-YakRelay.cmd','WINDOWS_SETUP.md')){
+    $entries = foreach($name in @('YakRelayTransportCheck.exe','yakrelay.exe','YakRelayTray.exe','install-client.ps1','VERSION','check-windows-transport-security.ps1','WINDOWS_TRANSPORT_SECURITY.md','prepare-windows-openssh.ps1','start-ssh-pilot.ps1','Install-YakRelay.cmd','WINDOWS_SETUP.md')){
         $hash=(Get-FileHash -LiteralPath (Join-Path $out $name) -Algorithm SHA256).Hash.ToLowerInvariant()
         "$hash  $name"
     }

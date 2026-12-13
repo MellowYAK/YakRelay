@@ -9,10 +9,10 @@ $release=Join-Path $root "releases\$version"
 $desktop=[Environment]::GetFolderPath('DesktopDirectory')
 if (!(Test-Path -LiteralPath $desktop -PathType Container)) { throw 'Desktop folder unavailable' }
 $link=Join-Path $desktop 'YakRelay.lnk'
-$files=@('yakrelay.exe','YakRelayTray.exe','install-client.ps1','VERSION','check-windows-transport-security.ps1','WINDOWS_TRANSPORT_SECURITY.md','prepare-windows-openssh.ps1','start-ssh-pilot.ps1','Install-YakRelay.cmd','WINDOWS_SETUP.md')
+$files=@('YakRelayTransportCheck.exe','yakrelay.exe','YakRelayTray.exe','install-client.ps1','VERSION','check-windows-transport-security.ps1','WINDOWS_TRANSPORT_SECURITY.md','prepare-windows-openssh.ps1','start-ssh-pilot.ps1','Install-YakRelay.cmd','WINDOWS_SETUP.md')
 $manifest=@{}
 foreach($line in Get-Content -LiteralPath (Join-Path $PackageDir 'SHA256SUMS')){
-    if($line -notmatch '^([0-9a-f]{64})  (yakrelay\.exe|YakRelayTray\.exe|install-client\.ps1|VERSION|check-windows-transport-security\.ps1|WINDOWS_TRANSPORT_SECURITY\.md|prepare-windows-openssh\.ps1|start-ssh-pilot\.ps1|Install-YakRelay\.cmd|WINDOWS_SETUP\.md)$'){throw 'Invalid package manifest'}
+    if($line -notmatch '^([0-9a-f]{64})  (YakRelayTransportCheck\.exe|yakrelay\.exe|YakRelayTray\.exe|install-client\.ps1|VERSION|check-windows-transport-security\.ps1|WINDOWS_TRANSPORT_SECURITY\.md|prepare-windows-openssh\.ps1|start-ssh-pilot\.ps1|Install-YakRelay\.cmd|WINDOWS_SETUP\.md)$'){throw 'Invalid package manifest'}
     if($manifest.ContainsKey($Matches[2])){throw 'Duplicate manifest entry'}
     $manifest[$Matches[2]]=$Matches[1]
 }

@@ -8,7 +8,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
+
+	"strings"
 	"syscall"
 	"unsafe"
 )
@@ -21,12 +22,24 @@ func verifyTransportFiles(ctx context.Context, c transportConfig) error {
 	if e != nil {
 		return e
 	}
-	checker := filepath.Join(filepath.Dir(exe), "start-ssh-pilot.ps1")
-	u := c.Base[8:]
-	cmd := exec.CommandContext(ctx, systemTool("WindowsPowerShell", "v1.0", "powershell.exe"), "-NoProfile", "-NonInteractive", "-File", checker, "-Server", u, "-DeviceAccount", c.approval.SSHAccount, "-RelayPort", strconv.Itoa(c.approval.RelayPort), "-AdapterPort", strconv.Itoa(c.AdapterPort), "-IdentityFile", c.file("device"), "-KnownHostsFile", c.file("known_hosts"), "-PrivateDirectory", c.dir, "-CheckConfig")
+	checker := filepath.Join(filepath.Dir(exe), "YakRelayTransportCheck.exe")
+	cmd := exec.CommandContext(ctx, checker, c.dir)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
-	if e = cmd.Run(); e != nil {
-		return fmt.Errorf("Official SSH configuration or private file check failed")
+	if e := cmd.Run(); e != nil {
+		return fmt.Errorf("Official SSH signature or private file check failed")
+	}
+	args := append([]string{"-G"}, sshArgs(c)...)
+	cmd = exec.CommandContext(ctx, systemTool("OpenSSH", "ssh.exe"), args...)
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	output, e := cmd.Output()
+	if e != nil {
+		return fmt.Errorf("Official SSH configuration rejected")
+	}
+	lines := "\n" + strings.ReplaceAll(string(output), "\r", "")
+	for _, option := range []string{"batchmode yes", "identitiesonly yes", "forwardagent no", "exitonforwardfailure yes"} {
+		if !strings.Contains(lines, "\n"+option+"\n") {
+			return fmt.Errorf("Required SSH option unavailable")
+		}
 	}
 	return nil
 }
@@ -56,9 +69,12 @@ type jobExtended struct {
 }
 
 func startSSH(ctx context.Context, c transportConfig) (*exec.Cmd, func(), error) {
-	return startOwnedProcess(ctx, systemTool("OpenSSH", "ssh.exe"), sshArgs(c))
+	return startOwnedProcessMode(ctx, systemTool("OpenSSH", "ssh.exe"), sshArgs(c), true)
 }
 func startOwnedProcess(ctx context.Context, path string, args []string) (*exec.Cmd, func(), error) {
+	return startOwnedProcessMode(ctx, path, args, false)
+}
+func startOwnedProcessMode(ctx context.Context, path string, args []string, console bool) (*exec.Cmd, func(), error) {
 	h, _, _ := createJob.Call(0, 0)
 	if h == 0 {
 		return nil, nil, fmt.Errorf("owned process containment unavailable")
@@ -72,7 +88,11 @@ func startOwnedProcess(ctx context.Context, path string, args []string) (*exec.C
 		return nil, nil, fmt.Errorf("owned process containment unavailable")
 	}
 	cmd := exec.CommandContext(ctx, path, args...)
-	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x10}
+	flags := uint32(0x08000000)
+	if console {
+		flags = 0x10
+	}
+	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: flags}
 	if e := cmd.Start(); e != nil {
 		closeJob()
 		return nil, nil, e

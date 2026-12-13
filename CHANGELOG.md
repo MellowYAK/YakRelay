@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.14 - 2026-12-13
+- Replace runtime PowerShell script preflight with compiled private-file ACL validation and the built-in Authenticode cmdlet (including Windows catalog signatures). No script execution-policy override.
+- Verify effective official OpenSSH options directly; preserve strict host-key verification and owned Job Object lifecycle.
+- Keep harmless Job Object test child console-free to avoid stale Windows Terminal tabs after temporary test cleanup. Real SSH keeps visible-console semantics.
+- Actual approved8766 dashboard connect/disconnect/reconnect, automatic retry after owned SSH interruption, private MCP initialize/tools/list/project-status and disposable edit/delete verified. Public OAuth/ChatGPT remains pending.
+
 ## 0.1.0-dev.13 - 2026-12-13
 - Add functional Connect, Disconnect, Reconnect, Test connection, Copy URL and lifecycle logs to the project dashboard.
 - Add owner-scoped actual private TLS/MCP initialize checks with explicit approval and binding revision, origin, certificate and bridge digest fencing.
