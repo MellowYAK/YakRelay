@@ -127,7 +127,7 @@ Apache License 2.0. See [LICENSE](LICENSE).
 ## Managed MCP pilot
 Dev.8 implements the private OAuth resource gateway and single-device FRP admission proof. See [managed MCP pilot](docs/MANAGED_MCP_PILOT.md) for deployment and strict acceptance boundaries. Public routing is not verified.
 
-Current deployment checkpoint: dev.8 installed, public MCP remains unavailable. Windows Defender identifies frpc as PUA:Win32/FRProxy; legitimate operator resolution is required before actual Windows managed transport and ChatGPT acceptance.
+Current deployment checkpoint: dev.12 installed; live migration and isolated authenticated project CRUD verified. Public MCP remains unavailable. Independently restricted OpenSSH carried real private MCP calls and manual reconnect; automatic lifecycle and MCP OAuth/ChatGPT acceptance remain open. FRP remains blocked and antivirus protection unchanged.
 
 
 Windows FRP transport is blocked by the active FRProxy classification on the pilot machine. See [Windows transport security review](docs/WINDOWS_TRANSPORT_SECURITY.md). The management client remains independent; do not disable antivirus.
