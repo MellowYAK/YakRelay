@@ -86,3 +86,6 @@ Dev.27 implements automatic OAuth publication for generic owner-connected HTTP M
 
 
 Dev.28: consent HTML uses same-origin referrer policy; callback and all other OAuth responses retain no-referrer. Regression checks verify valid same-origin consent and reject null or untrusted Origin.
+
+
+Dev.30: consent recovery and live dashboard status implemented. Real browser owner acceptance remains pending.

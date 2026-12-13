@@ -169,7 +169,7 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	}
 	req("GET", consentURL.String(), "", "", nil, 400)
 	w = req("GET", consentURL.String(), "", "", c, 200)
-	if w.Header().Get("Referrer-Policy") != "same-origin" || !strings.Contains(w.Body.String(), "Allow project access") {
+	if w.Header().Get("Referrer-Policy") != "same-origin" || !strings.Contains(w.Body.String(), "Allow project access") || !strings.Contains(w.Body.String(), "data-message") || !strings.Contains(w.Header().Get("Content-Security-Policy"), "nonce-") {
 		t.Fatal("consent page must preserve same-origin POST Origin")
 	}
 	formBody := url.Values{"key": {consent}, "decision": {"allow"}}.Encode()
@@ -224,4 +224,41 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	f.items["mike-sub"][0].Revision = revB
 	f.mu.Unlock()
 	req("POST", "/mike/demo/mcp", "", access, nil, 401)
+}
+
+func TestConsentOfflinePreservesValidGrant(t *testing.T) {
+	p := Project{Name: "Demo", Slug: "demo", LocalURL: "http://127.0.0.1:8000/mcp", Revision: revA}
+	f := &oauthFixture{fixtureStore: &fixtureStore{map[string][]Project{"mike-sub": {p}}}, access: map[string]OAuthGrant{}, refresh: map[string]OAuthGrant{}}
+	base := "https://relay.example.invalid"
+	o := NewOAuthBroker(base, f, reverse.New(), oauthIdentityFixture{})
+	g, ok := o.target(context.Background(), base+"/mike/demo/mcp")
+	if !ok {
+		t.Fatal("fixture grant unavailable")
+	}
+	key, browser := randomOAuth(), randomOAuth()
+	o.consent[key] = oauthFlow{Grant: g, Browser: browser, Until: time.Now().Add(time.Minute), State: "client-state", Challenge: hashOAuth(randomOAuth())}
+	c := &http.Cookie{Name: cookieName(key), Value: browser}
+	for _, method := range []string{"GET", "POST"} {
+		path := "/oauth/consent"
+		body := ""
+		if method == "GET" {
+			path += "?key=" + key
+		} else {
+			body = url.Values{"key": {key}, "decision": {"allow"}}.Encode()
+		}
+		r := httptest.NewRequest(method, base+path, strings.NewReader(body))
+		r.AddCookie(c)
+		if method == "POST" {
+			r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			r.Header.Set("Origin", base)
+		}
+		w := httptest.NewRecorder()
+		o.ServeHTTP(w, r)
+		if w.Code != 503 || !strings.Contains(w.Body.String(), "Waiting for YakRelay") {
+			t.Fatalf("%s got %d", method, w.Code)
+		}
+		if _, ok := o.consent[key]; !ok {
+			t.Fatal("offline tunnel consumed consent")
+		}
+	}
 }

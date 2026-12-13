@@ -8,7 +8,7 @@ Self-hosted connectivity for Model Context Protocol servers, built for developer
 
 [Getting started](#getting-started) · [Architecture](#how-it-works) · [Windows client](docs/WINDOWS_CLIENT.md) · [Server deployment](docs/LINUX_SERVER_UPDATE.md) · [Roadmap](#development-status)
 
-**Development preview · 0.1.0-dev.29 · Apache-2.0**
+**Development preview · 0.1.0-dev.30 · Apache-2.0**
 
 </div>
 
