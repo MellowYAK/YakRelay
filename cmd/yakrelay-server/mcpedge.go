@@ -18,6 +18,7 @@ import (
 
 type mcpConfig struct {
 	ResourceSecretFile string `json:"resource_secret_file,omitempty"`
+	RequiredScope      string `json:"required_scope,omitempty"`
 	ManagementConfig   string `json:"management_config"`
 	Registry           string `json:"registry"`
 	BridgeTokenFile    string `json:"bridge_token_file"`
@@ -81,8 +82,8 @@ func mcpCommand(args []string, out, errOut io.Writer) int {
 		return fail("database configuration invalid")
 	}
 	defer db.Close()
-	a := management.OIDC{Issuer: c.Issuer, ClientID: introspectionClient, Secret: secret, Audience: c.PublicBase + reg.Routes[0].Path(), AuthorizedParty: cfg.OAuthClient, RequiredScope: mcpedge.Scope}
-	h, e := mcpedge.New(mcpedge.Config{Base: c.PublicBase, Issuer: c.Issuer, BridgeToken: token, ApprovedRevision: cfg.ApprovedRevision, Registry: reg, Store: db, Auth: a})
+	a := management.OIDC{Issuer: c.Issuer, ClientID: introspectionClient, Secret: secret, Audience: c.PublicBase + reg.Routes[0].Path(), AuthorizedParty: cfg.OAuthClient, RequiredScope: cfg.RequiredScope}
+	h, e := mcpedge.New(mcpedge.Config{Base: c.PublicBase, Issuer: c.Issuer, BridgeToken: token, ApprovedRevision: cfg.ApprovedRevision, RequiredScope: cfg.RequiredScope, Registry: reg, Store: db, Auth: a})
 	if e != nil {
 		return fail("MCP gateway configuration invalid")
 	}

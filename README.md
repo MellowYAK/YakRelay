@@ -146,3 +146,5 @@ Dev.13 introduces real connection controls and server-verified private status, f
 Dev.14 checkpoint: actual operator-approved8766 private MCP and owned dashboard connection lifecycle, including automatic retry after SSH interruption, verified. Compiled preflight validates owner/SYSTEM ACL and official catalog/Authenticode signature without runtime scripts or policy overrides. Public MCP OAuth and ChatGPT acceptance remain pending; a private TLS connection is not a public endpoint.
 
 Dev.15 adds dedicated resource-client introspection for Keycloak's enforced audience checks. Real isolated OAuth resource binding passed; full owner gateway and ChatGPT round trip remain pending.
+
+The approved8766 write origin uses yakrelay.mcp.write for MCP OAuth. Public exposure is still gated on end-to-end authorization tests.

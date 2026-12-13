@@ -54,3 +54,5 @@ Dev.13: functional dashboard connection controls, owned Windows SSH supervisor, 
 Dev.14 live checkpoint: dev.13 deployed; exact8766 write/two-root access explicitly approved by operator. Runtime script-policy failure repaired without changing policy; actual dashboard owned connect/disconnect/manual+automatic reconnect and private authenticated MCP passed. Disposable edit/delete passed; public OAuth/ChatGPT remains pending. Details in VALIDATION.
 
 Dev.15: dedicated resource introspection resolves actual Keycloak audience-check incompatibility without disabling security. Real PKCE resource audience/introspection and wrong-resource token400 verified; public gateway/ChatGPT not yet accepted.
+
+Dev.16: repaired gateway OAuth scope mismatch for approved write origin. Private gateway checked; public route remains closed pending actual authorization acceptance.

@@ -26,7 +26,7 @@ internal sealed class TrayContext : ApplicationContext
     {
         reopen = signal;
         icon = MakeIcon();
-        tray = new NotifyIcon { Icon = icon, Text = "YakRelay 0.1.0-dev.15", Visible = true };
+        tray = new NotifyIcon { Icon = icon, Text = "YakRelay 0.1.0-dev.16", Visible = true };
         var menu = new ContextMenuStrip();
         status = new ToolStripMenuItem("Starting local client") { Enabled = false };
         menu.Items.Add(status);
@@ -89,7 +89,7 @@ internal sealed class TrayContext : ApplicationContext
             if (child.HasExited) throw new InvalidOperationException("Local client exited.");
             url = target.AbsoluteUri;
             status.Text = "Local dashboard running";
-            tray.Text = "YakRelay 0.1.0-dev.15 - running";
+            tray.Text = "YakRelay 0.1.0-dev.16 - running";
         }
         catch (Exception)
         {

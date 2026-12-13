@@ -16,12 +16,13 @@ import (
 )
 
 const Scope = "yakrelay.mcp.read"
+const WriteScope = "yakrelay.mcp.write"
 
 type Config struct {
-	Base, Issuer, BridgeToken, ApprovedRevision string
-	Registry                                    pilot.Registry
-	Store                                       management.Store
-	Auth                                        management.Authenticator
+	Base, Issuer, BridgeToken, ApprovedRevision, RequiredScope string
+	Registry                                                   pilot.Registry
+	Store                                                      management.Store
+	Auth                                                       management.Authenticator
 }
 
 // The first isolated pilot has exactly one operator-approved route.
@@ -33,6 +34,13 @@ func New(c Config) (http.Handler, error) {
 	if err := c.Registry.Validate(); err != nil {
 		return nil, err
 	}
+	scope := c.RequiredScope
+	if scope == "" {
+		scope = Scope
+	}
+	if scope != Scope && scope != WriteScope {
+		return nil, fmt.Errorf("unsupported MCP scope")
+	}
 	route := c.Registry.Routes[0]
 	if len(c.BridgeToken) < 32 || len(c.BridgeToken) > 1024 || strings.ContainsAny(c.BridgeToken, " \r\n\t") || fmt.Sprintf("%x", sha256.Sum256([]byte(c.BridgeToken))) != route.TokenSHA256 {
 		return nil, fmt.Errorf("invalid bridge credential")
@@ -43,7 +51,7 @@ func New(c Config) (http.Handler, error) {
 	}
 	resource := c.Base + route.Path()
 	metadataPath := "/.well-known/oauth-protected-resource" + route.Path()
-	challenge := "Bearer resource_metadata=\"" + c.Base + metadataPath + "\", scope=\"" + Scope + "\""
+	challenge := "Bearer resource_metadata=\"" + c.Base + metadataPath + "\", scope=\"" + scope + "\""
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -53,7 +61,7 @@ func New(c Config) (http.Handler, error) {
 		}
 		if (r.URL.Path == metadataPath || r.URL.Path == "/.well-known/oauth-protected-resource") && r.Method == "GET" {
 			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(map[string]any{"resource": resource, "authorization_servers": []string{c.Issuer}, "scopes_supported": []string{Scope}, "bearer_methods_supported": []string{"header"}})
+			json.NewEncoder(w).Encode(map[string]any{"resource": resource, "authorization_servers": []string{c.Issuer}, "scopes_supported": []string{scope}, "bearer_methods_supported": []string{"header"}})
 			return
 		}
 		if r.URL.Path != route.Path() {

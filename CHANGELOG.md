@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.0-dev.16 - 2026-12-13
+- Require an explicit MCP write scope for a write-capable approved origin. OAuth discovery and token checks use the same scope. The private gateway remains closed to the public until full acceptance.
+
 ## 0.1.0-dev.15 - 2026-12-13
 - Allow the private MCP gateway to use a dedicated resource secret for introspection as its exact public MCP URL client ID, preserving Keycloak audience checks. Existing management authentication remains unchanged.
 - Real isolated OAuth PKCE issued exact resource audience; dedicated introspection active=true and wrong resource token request400 invalid_target verified. Full public/ChatGPT acceptance remains pending.
