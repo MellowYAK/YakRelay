@@ -35,7 +35,7 @@ func TestProjectEditsPostgres(t *testing.T) {
 		"CREATE TABLE yr_accounts(subject text PRIMARY KEY, slug text NOT NULL UNIQUE, name text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())",
 		"CREATE TABLE yr_projects(subject text NOT NULL REFERENCES yr_accounts(subject),slug text NOT NULL,name text NOT NULL,local_url text NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(subject,slug))",
 		"INSERT INTO yr_accounts(subject,slug,name) VALUES('fixture-owner','owner','Owner'),('fixture-other','other','Other')",
-		"INSERT INTO yr_projects(subject,slug,name,local_url) VALUES('fixture-owner','yakindex','YakIndex','http://127.0.0.1:8766/mcp')",
+		"INSERT INTO yr_projects(subject,slug,name,local_url) VALUES('fixture-owner','examplemcp','ExampleMCP','http://127.0.0.1:8766/mcp')",
 	} {
 		if _, e = db.conn.ExecContext(ctx, q); e != nil {
 			t.Fatal(e)
@@ -45,7 +45,7 @@ func TestProjectEditsPostgres(t *testing.T) {
 		t.Fatal(e)
 	}
 	list, e := db.List(ctx, "fixture-owner")
-	if e != nil || len(list) != 1 || !ValidRevision(list[0].Revision) || list[0].Name != "YakIndex" {
+	if e != nil || len(list) != 1 || !ValidRevision(list[0].Revision) || list[0].Name != "ExampleMCP" {
 		t.Fatal("migration did not preserve legacy row", e)
 	}
 	old := list[0]

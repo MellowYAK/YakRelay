@@ -10,7 +10,7 @@ import (
 
 func TestFRPConfig(t *testing.T) {
 	token := filepath.Join(t.TempDir(), "token")
-	c := ClientConfig{Schema: 1, Host: "relay.example.invalid", Port: 443, TokenFile: token, Proxies: []ClientProxy{{"mike", "yakindex", 18001, 20001}, {"mike", "other", 18002, 20002}}}
+	c := ClientConfig{Schema: 1, Host: "relay.example.invalid", Port: 443, TokenFile: token, Proxies: []ClientProxy{{"mike", "examplemcp", 18001, 20001}, {"mike", "other", 18002, 20002}}}
 	var b bytes.Buffer
 	if e := WriteClientFRP(&b, c); e != nil {
 		t.Fatal(e)

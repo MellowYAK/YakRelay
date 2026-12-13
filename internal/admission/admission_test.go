@@ -12,7 +12,7 @@ import (
 
 func TestAdmission(t *testing.T) {
 	proof := "synthetic-device-proof-12345678901234567890"
-	g, e := New(Config{Device: "mike-desktop", DeviceSHA256: fmt.Sprintf("%x", sha256.Sum256([]byte(proof))), ProxyName: "mike-yakindex-20001", Port: 20001})
+	g, e := New(Config{Device: "mike-desktop", DeviceSHA256: fmt.Sprintf("%x", sha256.Sum256([]byte(proof))), ProxyName: "mike-examplemcp-20001", Port: 20001})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -43,7 +43,7 @@ func TestAdmission(t *testing.T) {
 		t.Fatal("proof retained")
 	}
 	user := map[string]string{"user": "mike-desktop", "run_id": run}
-	proxy := map[string]any{"user": user, "proxy_name": "mike-desktop.mike-yakindex-20001", "proxy_type": "tcp", "remote_port": 20001}
+	proxy := map[string]any{"user": user, "proxy_name": "mike-desktop.mike-examplemcp-20001", "proxy_type": "tcp", "remote_port": 20001}
 	if call("NewProxy", proxy).Reject {
 		t.Fatal("valid proxy denied")
 	}

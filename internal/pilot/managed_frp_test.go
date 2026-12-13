@@ -9,7 +9,7 @@ import (
 )
 
 func TestManagedFRP(t *testing.T) {
-	c := ClientConfig{Schema: 1, Host: "relay.example.invalid", Port: 443, TokenFile: filepath.Join(t.TempDir(), "frp-token"), Proxies: []ClientProxy{{"mike", "yakindex", 18001, 20001}}}
+	c := ClientConfig{Schema: 1, Host: "relay.example.invalid", Port: 443, TokenFile: filepath.Join(t.TempDir(), "frp-token"), Proxies: []ClientProxy{{"mike", "examplemcp", 18001, 20001}}}
 	var b bytes.Buffer
 	if e := WriteManagedClientFRP(&b, c, "mike-desktop", "synthetic-device-proof-12345678901234567890"); e != nil {
 		t.Fatal(e)

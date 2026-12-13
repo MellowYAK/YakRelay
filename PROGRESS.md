@@ -11,9 +11,9 @@ OPS-02 partial: Linux source install/update/rollback, separate state/config path
 Headless process and CLI lifecycle commands implemented; UI and data-plane connections remain NOT_STARTED. Windows and Linux VPS live headless HTTP checks passed. The VPS uses the existing user unit, a locked non-root account, linger, persistent user journals and loopback-only listening. Health 200 and expected readiness 503; stop/start/restart and recovery after SIGKILL passed. Live GitHub update/rollback/re-update/no-op and automatic recovery from an injected startup failure passed, with unchanged synthetic configuration/state hashes and verified running executable paths. Temporary test files/override removed. Same product version, distinct Git commits; no real database recovery. Host reboot NOT_RUN. No public deployment, active MCP tunnel or parent capability acceptance.
 
 
-Dev.4: pilot registry, bearer edge, TLS adapter and FRP config generation implemented. Go tests and actual loopback YakIndex MCP fixture passed. FRP server syntax passed; frpc launch denied (no bypass). G0/G1/G2/G3/G4 remain OPEN; no public ingress. Central account DB/login/sync and local UI not started. Next: isolated Linux FRP/WSS proof and authenticated admission before exposing route.
+Dev.4: pilot registry, bearer edge, TLS adapter and FRP config generation implemented. Go tests and actual loopback independent MCP server MCP fixture passed. FRP server syntax passed; frpc launch denied (no bypass). G0/G1/G2/G3/G4 remain OPEN; no public ingress. Central account DB/login/sync and local UI not started. Next: isolated Linux FRP/WSS proof and authenticated admission before exposing route.
 
-Dev.4 deployment: exact requested commit installed on VPS; MIKE and YakIndex route registered. Dedicated read-only local YakIndex origin and pinned adapter tested directly. Linux FRP verify passed, isolated WSS traffic failed; Windows client denial preserved. FRP/MCP-over-FRP/reconnect NOT_VERIFIED; public 503 unchanged. See docs/VALIDATION.md.
+Dev.4 deployment: exact requested commit installed on VPS; MIKE and independent MCP server route registered. Dedicated read-only local independent MCP server origin and pinned adapter tested directly. Linux FRP verify passed, isolated WSS traffic failed; Windows client denial preserved. FRP/MCP-over-FRP/reconnect NOT_VERIFIED; public 503 unchanged. See docs/VALIDATION.md.
 
 
 Dev.5: installed Windows desktop tray and local browser UI; account/project reservation API and OIDC/PKCE source implemented. Actual Windows process, shortcut and local HTTP smoke passed; Go tests cover mocked OIDC/tenant isolation/UI guards. Live PostgreSQL, Keycloak, central sign-in, persistent token refresh, device enrollment/FRP and public MCP not accepted. Existing dev.4 VPS and pilot untouched.
@@ -23,7 +23,7 @@ Dev.5 VPS: exact d55ecea deployed; existing client package verified without rein
 
 Dev.6/dev.7: corrected browser login form/handoff, kept strict local origin/PKCE controls. Actual isolated Chrome button regression passed on both versions. Dev.7 installed, About HTTP verification of installed version, release history and actual timestamp passed. Prior pilot remained running. Server is still dev.5 at latest reported deployment; central provider/database capacity gate and FRP WSS failure remain. Swap not configured by this work.
 
-Dev.7 VPS checkpoint: exact requested release installed, 2 GiB persistent swap active. Limited PostgreSQL/Keycloak and management API run privately; real MIKE provisioned. Isolated real PKCE, account isolation, conflict and restart tests passed; installed-client first MIKE login/password change and YakIndex reservation pending manual step. Linux WSS two-route/reconnect/TLS denial passed, public MCP remains503 and full gates OPEN. See latest docs/VALIDATION.md checkpoint.
+Dev.7 VPS checkpoint: exact requested release installed, 2 GiB persistent swap active. Limited PostgreSQL/Keycloak and management API run privately; real MIKE provisioned. Isolated real PKCE, account isolation, conflict and restart tests passed; installed-client first MIKE login/password change and independent MCP server reservation pending manual step. Linux WSS two-route/reconnect/TLS denial passed, public MCP remains503 and full gates OPEN. See latest docs/VALIDATION.md checkpoint.
 
 
 Dev.8: private OAuth MCP resource discovery/owner gate, bridge credential and local native-token adapter, single-device FRP admission and config generators implemented. Actual Go tests and upstream frps verify passed. No real Keycloak MCP client, database rebind, live hook WSS, WAN or ChatGPT acceptance yet. Existing dev.7 central service and desktop session preserved; public ingress must remain gated.
@@ -39,14 +39,14 @@ Dev.10 adds optional Windows-native OpenSSH prerequisites and restricted SSH pil
 
 Dev.11 supersedes unpublished dev.10: correct double-click setup batch line endings; rebuild and revalidate immutable release.
 
-Dev.11 VPS and restricted device identity provisioned. Foreground Windows OpenSSH carried actual managed-adapter MCP calls; shell/wrong-port denied. YakIndex8767 schema compatibility repaired using already installed0.1.0a8;8766 preserved. Full OAuth/public, GUI lifecycle and clean Windows acceptance remain pending. See latest VALIDATION checkpoint.
+Dev.11 VPS and restricted device identity provisioned. Foreground Windows OpenSSH carried actual managed-adapter MCP calls; shell/wrong-port denied. independent MCP server8767 schema compatibility repaired using already installed0.1.0a8;8766 preserved. Full OAuth/public, GUI lifecycle and clean Windows acceptance remain pending. See latest VALIDATION checkpoint.
 
 
 Dev.12: project management UI and owner-scoped PUT/DELETE implemented. Revision pin prevents reuse of stale route approvals. Mock API/UI/gateway tests passed. Live migration, deployed CRUD, SSH lifecycle and OAuth remain unverified.
 
-Dev.12 deployed exact3bdea48: private backups, disposable live PostgreSQL migration test, production additive migration and authenticated HTTPS CRUD/isolation/restart/delete passed. Existing MIKE/YakIndex/pilot/SSH preserved. Installed dev.12 interface reaches Keycloak; actual MIKE sign-in/dashboard CRUD pending. Private SSH MCP/manual reconnect passed; central8766 versus approved read8767 blocks unchanged YakIndex gateway approval. No public MCP or automatic reconnect claimed. See live dev.12 VALIDATION checkpoint.
+Dev.12 deployed exact3bdea48: private backups, disposable live PostgreSQL migration test, production additive migration and authenticated HTTPS CRUD/isolation/restart/delete passed. Existing MIKE/independent MCP server/pilot/SSH preserved. Installed dev.12 interface reaches Keycloak; actual MIKE sign-in/dashboard CRUD pending. Private SSH MCP/manual reconnect passed; central8766 versus approved read8767 blocks unchanged independent MCP server gateway approval. No public MCP or automatic reconnect claimed. See live dev.12 VALIDATION checkpoint.
 
-Dev.12 follow-up: actual MIKE-signed-in installed Windows interface passed disposable reservation creation, display/slug/origin editing, reload persistence and confirmed deletion. Existing YakIndex remains unchanged at8766; pending transport displayed accurately. OAuth MCP/public and automatic SSH lifecycle remain open.
+Dev.12 follow-up: actual MIKE-signed-in installed Windows interface passed disposable reservation creation, display/slug/origin editing, reload persistence and confirmed deletion. Existing independent MCP server remains unchanged at8766; pending transport displayed accurately. OAuth MCP/public and automatic SSH lifecycle remain open.
 
 
 Dev.13: functional dashboard connection controls, owned Windows SSH supervisor, bounded retry, actual private status and initialize probe, exact binding approval checks. All nine packages passed. Live new lifecycle and public OAuth pending operator deployment; existing 8766 reservation unchanged.
@@ -59,15 +59,18 @@ Dev.16: repaired gateway OAuth scope mismatch for approved write origin. Private
 
 Dev.17: fixed exact-URL resource client introspection authentication after real Keycloak token issuance revealed gateway401. Code deployed only after Go checks; public route stays closed until live owner/MCP acceptance.
 
-Dev.17 live: exact commit de73252929fe1053095206e2f6b2150e9ec1365c deployed. Caddy now routes only the approved MCP URL and resource metadata to the loopback gateway; unknown MCP and Keycloak Admin remain503. Actual OAuth with approved write scope passes; isolated nonowner403, bad token401. ChatGPT created the YakRelay YakIndex plugin and lists MIKE as connected. Windows dev.17 installed and activated, private initialize passed after re-sign-in and Connect. ChatGPT tool refresh and actual project_status still fail; no end-to-end acceptance yet. Dev.18 adds secret-free operational diagnostics to locate that failure.
+Dev.17 live: exact commit de73252929fe1053095206e2f6b2150e9ec1365c deployed. Caddy now routes only the approved MCP URL and resource metadata to the loopback gateway; unknown MCP and Keycloak Admin remain503. Actual OAuth with approved write scope passes; isolated nonowner403, bad token401. ChatGPT created the YakRelay independent MCP server plugin and lists MIKE as connected. Windows dev.17 installed and activated, private initialize passed after re-sign-in and Connect. ChatGPT tool refresh and actual project_status still fail; no end-to-end acceptance yet. Dev.18 adds secret-free operational diagnostics to locate that failure.
 
 Dev.18 live: ChatGPT Refresh tools reached the gateway with authorized MIKE token and the approved upstream returned400. Dev.19 adds method and protocol-header presence classification to isolate the native HTTP400. No full tool discovery accepted yet.
 
 Dev.19 live: authorized ChatGPT POST included JSON, event-stream Accept and MCP protocol header with no session ID; approved origin returned400 while SSH listener was active. Separate client session expiry also stopped the tunnel after a few minutes. Dev.20 records only recognized JSON-RPC method/version to isolate the native rejection. Client token refresh and transport continuity remain pending.
 
-Dev.20 live: exact commit c1ef068d2914f06e1b4db57f4ce37d27ca669dae installed; ChatGPT's first authorized JSON-RPC request was not initialize, tools/list or initialized and native YakIndex returned400 while the SSH loopback listener was active. Dev.21 broadens safe method classification; no public MCP tool call accepted yet.
+Dev.20 live: exact commit c1ef068d2914f06e1b4db57f4ce37d27ca669dae installed; ChatGPT's first authorized JSON-RPC request was not initialize, tools/list or initialized and native independent MCP server returned400 while the SSH loopback listener was active. Dev.21 broadens safe method classification; no public MCP tool call accepted yet.
 
-Dev.21 live: exact commit39a4db90338131b8b2a6f163cf55b99918e485f2 installed. Request fingerprint identified standard MCP server/discover; the approved YakIndex origin supports the legacy initialize protocol. Dev.22 adds a bounded generic tool compatibility path inside the existing authenticated gateway. Actual ChatGPT acceptance still pending.
+Dev.21 live: exact commit39a4db90338131b8b2a6f163cf55b99918e485f2 installed. Request fingerprint identified standard MCP server/discover; the approved independent MCP server origin supports the legacy initialize protocol. Dev.22 adds a bounded generic tool compatibility path inside the existing authenticated gateway. Actual ChatGPT acceptance still pending.
 
 
 Dev.23: desktop refresh and tray lifetime repair. Live deployment evidence recorded separately after verification.
+
+
+Dev.24: product-independent examples and test fixtures; original pilot evidence archived privately. No existing reservation or origin changed.

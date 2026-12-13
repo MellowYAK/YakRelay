@@ -22,8 +22,8 @@ Install one client on your machine, connect it to your own relay server, and res
 
 | You provide | YakRelay reserves |
 | --- | --- |
-| Project name: YakIndex | Project slug: yakindex |
-| Local MCP: `http://127.0.0.1:8766/mcp` | `https://relay.example.com/mike/yakindex/mcp` |
+| Project name: My MCP project | Project slug: examplemcp |
+| Local MCP: `http://127.0.0.1:8000/mcp` | `https://relay.example.com/alice/examplemcp/mcp` |
 
 The example is an address reservation, **not a live endpoint** in the current preview. The public relay transport and authorization must pass acceptance before publication.
 
@@ -43,7 +43,7 @@ flowchart LR
     AI["Remote MCP client"] --> EDGE["HTTPS relay / VPS"]
     EDGE --> FRP["FRP transport"]
     FRP --> AGENT["YakRelay Client"]
-    AGENT --> A["YakIndex MCP"]
+    AGENT --> A["independent MCP server MCP"]
     AGENT --> B["Other MCP project"]
     UI["Local browser + tray"] --> AGENT
     UI --> ACCOUNT["Central OIDC / management API"]
@@ -90,7 +90,7 @@ git pull --ff-only
 bash scripts/serverctl.sh update --restart
 ```
 
-For development of central accounts, see [central management](docs/CENTRAL_MANAGEMENT.md). The existing private MCP pilot is documented in [YakIndex pilot](docs/PILOT_YAKINDEX.md).
+For development of central accounts, see [central management](docs/CENTRAL_MANAGEMENT.md). The existing private MCP pilot is documented in [private MCP pilot](docs/PRIVATE_MCP_PILOT.md).
 
 ## Development status
 
@@ -101,7 +101,7 @@ For development of central accounts, see [central management](docs/CENTRAL_MANAG
 | Central OIDC client and project API | Implemented; isolated/mock tests |
 | PostgreSQL persistence | Implementation present; live DB tests pending |
 | Multiple account-scoped project reservations | API isolation tests passed |
-| Local MCP adapter and native bearer checks | Actual YakIndex SDK calls verified |
+| Local MCP adapter and native bearer checks | Independent MCP SDK integration verified in a private pilot |
 | FRP transport through VPS | Not verified; WSS failure under investigation |
 | Public MCP HTTPS endpoints and ChatGPT connection | Not available |
 | Automatic device enrollment / reconnect / revocation | Planned |
@@ -127,7 +127,7 @@ Apache License 2.0. See [LICENSE](LICENSE).
 ## Managed MCP pilot
 Dev.8 implements the private OAuth resource gateway and single-device FRP admission proof. See [managed MCP pilot](docs/MANAGED_MCP_PILOT.md) for deployment and strict acceptance boundaries. Public routing is not verified.
 
-Current deployment checkpoint: dev.12 installed; live migration, isolated authenticated project CRUD and MIKE-signed-in Windows dashboard CRUD verified. Public MCP remains unavailable. Independently restricted OpenSSH carried real private MCP calls and manual reconnect; automatic lifecycle and MCP OAuth/ChatGPT acceptance remain open. FRP remains blocked and antivirus protection unchanged.
+Current deployment checkpoint: dev.12 installed; live migration, isolated authenticated project CRUD and EXAMPLE USER-signed-in Windows dashboard CRUD verified. Public MCP remains unavailable. Independently restricted OpenSSH carried real private MCP calls and manual reconnect; automatic lifecycle and MCP OAuth/ChatGPT acceptance remain open. FRP remains blocked and antivirus protection unchanged.
 
 
 Windows FRP transport is blocked by the active FRProxy classification on the pilot machine. See [Windows transport security review](docs/WINDOWS_TRANSPORT_SECURITY.md). The management client remains independent; do not disable antivirus.
@@ -135,7 +135,7 @@ Windows FRP transport is blocked by the active FRProxy classification on the pil
 
 For a prebuilt Windows package, use Install-YakRelay.cmd. The optional official Windows OpenSSH Client feature can be installed during setup with consent. See [Windows setup](docs/WINDOWS_SETUP.md). This is a private pilot, not an available public transport or a published signed installer.
 
-Latest SSH checkpoint: actual YakIndex MCP initialize/tools-list/project-status crossed restricted Windows OpenSSH after updating only the8767 read origin to installed YakIndex0.1.0a8. OAuth gateway/public MCP, GUI enrollment/lifecycle and clean-machine acceptance remain incomplete.
+Latest SSH checkpoint: actual independent MCP server MCP initialize/tools-list/project-status crossed restricted Windows OpenSSH after updating only the8767 read origin to installed independent MCP server0.1.0a8. OAuth gateway/public MCP, GUI enrollment/lifecycle and clean-machine acceptance remain incomplete.
 
 
 Project reservations now support editing the name, URL name and local target, and confirmed deletion. See [project management and migration](docs/PROJECT_MANAGEMENT.md). Existing reservations are preserved; publication still requires a verified connection.

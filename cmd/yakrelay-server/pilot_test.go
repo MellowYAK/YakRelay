@@ -13,10 +13,10 @@ func TestPilotCommands(t *testing.T) {
 	if pilotCommand([]string{"init", p, "MIKE"}, strings.NewReader(""), &out, &errOut) != 0 {
 		t.Fatal(errOut.String())
 	}
-	if pilotCommand([]string{"add", p, "mike", "yakindex", "desktop", "http://127.0.0.1:8766/mcp", "20001"}, strings.NewReader(strings.Repeat("a", 64)+"\n"+strings.Repeat("b", 64)+"\n"), &out, &errOut) != 0 {
+	if pilotCommand([]string{"add", p, "mike", "examplemcp", "desktop", "http://127.0.0.1:8766/mcp", "20001"}, strings.NewReader(strings.Repeat("a", 64)+"\n"+strings.Repeat("b", 64)+"\n"), &out, &errOut) != 0 {
 		t.Fatal(errOut.String())
 	}
-	if pilotCommand([]string{"list", p}, strings.NewReader(""), &out, &errOut) != 0 || !strings.Contains(out.String(), "/mike/yakindex/mcp") || strings.Contains(out.String(), strings.Repeat("a", 64)) {
+	if pilotCommand([]string{"list", p}, strings.NewReader(""), &out, &errOut) != 0 || !strings.Contains(out.String(), "/mike/examplemcp/mcp") || strings.Contains(out.String(), strings.Repeat("a", 64)) {
 		t.Fatal(out.String(), errOut.String())
 	}
 }

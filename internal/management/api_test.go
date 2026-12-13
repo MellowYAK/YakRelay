@@ -68,9 +68,9 @@ func TestManagementIsolation(t *testing.T) {
 	}
 	req("GET", "/api/v1/me", "invalid", "", 401)
 	req("GET", "/api/v1/me", "unknown-token", "", 403)
-	req("POST", "/api/v1/projects", "mike-token", `{"name":"YakIndex","local_url":"http://127.0.0.1:8766/mcp"}`, 201)
-	req("POST", "/api/v1/projects", "mike-token", `{"name":"YakIndex","local_url":"http://127.0.0.1:8766/mcp"}`, 201)
-	req("POST", "/api/v1/projects", "mike-token", `{"name":"YakIndex","local_url":"http://127.0.0.1:9999/mcp"}`, 409)
+	req("POST", "/api/v1/projects", "mike-token", `{"name":"ExampleMCP","local_url":"http://127.0.0.1:8766/mcp"}`, 201)
+	req("POST", "/api/v1/projects", "mike-token", `{"name":"ExampleMCP","local_url":"http://127.0.0.1:8766/mcp"}`, 201)
+	req("POST", "/api/v1/projects", "mike-token", `{"name":"ExampleMCP","local_url":"http://127.0.0.1:9999/mcp"}`, 409)
 	req("POST", "/api/v1/projects", "mike-token", `{"name":"bad","local_url":"http://192.168.1.1:8766/mcp"}`, 400)
 	req("POST", "/api/v1/projects", "mike-token", `{"name":"bad","local_url":"http://127.0.0.1:8766/mcp","subject":"other-sub"}`, 400)
 	w := req("GET", "/api/v1/projects", "other-token", "", 200)
@@ -79,7 +79,7 @@ func TestManagementIsolation(t *testing.T) {
 	}
 	w = req("GET", "/api/v1/projects", "mike-token", "", 200)
 	var p []Project
-	if json.Unmarshal(w.Body.Bytes(), &p) != nil || len(p) != 1 || p[0].PublicURL != "https://relay.example.invalid/mike/yakindex/mcp" || p[0].State != "pending_transport" {
+	if json.Unmarshal(w.Body.Bytes(), &p) != nil || len(p) != 1 || p[0].PublicURL != "https://relay.example.invalid/mike/examplemcp/mcp" || p[0].State != "pending_transport" {
 		t.Fatal(w.Body.String())
 	}
 }
@@ -130,15 +130,15 @@ func TestOIDCIntrospection(t *testing.T) {
 func TestOIDCResourceURLClientUsesFormAuthentication(t *testing.T) {
 	var issuer string
 	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "" || r.FormValue("client_id") != "https://relay.example/mike/yakindex/mcp" || r.FormValue("client_secret") != "fixture-secret" {
+		if r.Header.Get("Authorization") != "" || r.FormValue("client_id") != "https://relay.example/mike/examplemcp/mcp" || r.FormValue("client_secret") != "fixture-secret" {
 			http.Error(w, "incorrect client authentication", 401)
 			return
 		}
-		json.NewEncoder(w).Encode(map[string]any{"active": true, "iss": issuer, "sub": "owner", "azp": "chatgpt", "aud": "https://relay.example/mike/yakindex/mcp", "exp": time.Now().Add(time.Minute).Unix(), "typ": "Bearer", "scope": "yakrelay.mcp.write"})
+		json.NewEncoder(w).Encode(map[string]any{"active": true, "iss": issuer, "sub": "owner", "azp": "chatgpt", "aud": "https://relay.example/mike/examplemcp/mcp", "exp": time.Now().Add(time.Minute).Unix(), "typ": "Bearer", "scope": "yakrelay.mcp.write"})
 	}))
 	defer s.Close()
 	issuer = s.URL + "/realms/yakrelay"
-	o := OIDC{Issuer: issuer, ClientID: "https://relay.example/mike/yakindex/mcp", Secret: "fixture-secret", Audience: "https://relay.example/mike/yakindex/mcp", AuthorizedParty: "chatgpt", RequiredScope: "yakrelay.mcp.write", Client: s.Client()}
+	o := OIDC{Issuer: issuer, ClientID: "https://relay.example/mike/examplemcp/mcp", Secret: "fixture-secret", Audience: "https://relay.example/mike/examplemcp/mcp", AuthorizedParty: "chatgpt", RequiredScope: "yakrelay.mcp.write", Client: s.Client()}
 	if sub, err := o.Subject(context.Background(), "fixture-token"); err != nil || sub != "owner" {
 		t.Fatal(sub, err)
 	}

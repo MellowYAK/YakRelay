@@ -30,11 +30,11 @@ func TestDashboardConnectionControls(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer listener.Close()
-	p := management.Project{Name: "YakIndex", Slug: "yakindex", Revision: rev, LocalURL: "http://" + listener.Addr().String() + "/mcp", PublicURL: base + "/mike/yakindex/mcp", Connection: &management.ConnectionStatus{State: "offline", Approved: true, RelayPort: 20002, Pin: strings.Repeat("a", 64), SSHAccount: "yakrelay-device-desktop"}}
+	p := management.Project{Name: "ExampleMCP", Slug: "examplemcp", Revision: rev, LocalURL: "http://" + listener.Addr().String() + "/mcp", PublicURL: base + "/mike/examplemcp/mcp", Connection: &management.ConnectionStatus{State: "offline", Approved: true, RelayPort: 20002, Pin: strings.Repeat("a", 64), SSHAccount: "yakrelay-device-desktop"}}
 	p.Connection.Revision = rev
 	p.Connection.LocalURL = p.LocalURL
 	p.Connection.BridgeDigest = strings.Repeat("b", 64)
-	dir := filepath.Join(root, "YakRelayClient", "connections", "relay.example.invalid", "mike", "yakindex")
+	dir := filepath.Join(root, "YakRelayClient", "connections", "relay.example.invalid", "mike", "examplemcp")
 	if e = os.MkdirAll(dir, 0700); e != nil {
 		t.Fatal(e)
 	}
@@ -60,14 +60,14 @@ func TestDashboardConnectionControls(t *testing.T) {
 		switch r.URL.Path {
 		case "/api/v1/projects":
 			v = []management.Project{p}
-		case "/api/v1/projects/yakindex/connection":
+		case "/api/v1/projects/examplemcp/connection":
 			v = *p.Connection
 			if r.Method == "POST" {
 				x := *p.Connection
 				x.State = "private_mcp_verified"
 				v = x
 			}
-		case "/mike/yakindex/mcp":
+		case "/mike/examplemcp/mcp":
 			if r.Header.Get("Authorization") != "" {
 				t.Error("management token leaked to public MCP")
 			}
@@ -95,7 +95,7 @@ func TestDashboardConnectionControls(t *testing.T) {
 		t.Fatal("copy script policy")
 	}
 	post := func(action, origin string) *httptest.ResponseRecorder {
-		f := url.Values{"slug": {"yakindex"}, "revision": {rev}, "auto": {"yes"}}
+		f := url.Values{"slug": {"examplemcp"}, "revision": {rev}, "auto": {"yes"}}
 		r := httptest.NewRequest("POST", "http://"+Address+s.Path()+action, strings.NewReader(f.Encode()))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		r.Header.Set("Origin", origin)

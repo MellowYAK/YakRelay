@@ -51,8 +51,8 @@ func TestPrivateConnectionStatus(t *testing.T) {
 	tlsServer.Listener = ln
 	tlsServer.StartTLS()
 	defer tlsServer.Close()
-	p := Project{Slug: "yakindex", Name: "YakIndex", LocalURL: "http://127.0.0.1:8767/mcp", Revision: revA}
-	route := pilot.Route{User: "mike", Project: "yakindex", Device: "desktop", Origin: p.LocalURL, RelayPort: port, TokenSHA256: fmt.Sprintf("%x", sha256.Sum256([]byte(bridge))), AdapterCertSHA256: fmt.Sprintf("%x", sha256.Sum256(tlsServer.Certificate().Raw))}
+	p := Project{Slug: "examplemcp", Name: "ExampleMCP", LocalURL: "http://127.0.0.1:8767/mcp", Revision: revA}
+	route := pilot.Route{User: "mike", Project: "examplemcp", Device: "desktop", Origin: p.LocalURL, RelayPort: port, TokenSHA256: fmt.Sprintf("%x", sha256.Sum256([]byte(bridge))), AdapterCertSHA256: fmt.Sprintf("%x", sha256.Sum256(tlsServer.Certificate().Raw))}
 	approval := &ConnectionApproval{Route: route, Revision: revA, SSHAccount: "yakrelay-device-desktop", BridgeToken: bridge}
 	if e := approval.Validate(); e != nil {
 		t.Fatal(e)
@@ -60,7 +60,7 @@ func TestPrivateConnectionStatus(t *testing.T) {
 	s := &fixtureStore{map[string][]Project{"mike-sub": {p}}}
 	h := API{Store: s, Auth: fixtureAuth{}, Base: "https://relay.example.invalid", Connection: approval}.Handler()
 	req := func(method, token string, code int, state string) {
-		r := httptest.NewRequest(method, "/api/v1/projects/yakindex/connection", nil)
+		r := httptest.NewRequest(method, "/api/v1/projects/examplemcp/connection", nil)
 		r.Header.Set("Authorization", "Bearer "+token)
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)

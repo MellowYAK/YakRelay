@@ -4,7 +4,7 @@ This is a functional, single operator-provisioned private OpenSSH pilot, not aut
 
 ## Dashboard
 
-Connect starts an owned Windows OpenSSH process and an exact-target TLS adapter only after the central API confirms the current reservation's approved revision, origin, bridge digest, certificate pin, device SSH account and assigned remote loopback port. Disconnect stops only the processes this client owns. Reconnect stops and starts that same approved binding. The automatic-reconnect checkbox enables up to three consecutive attempts with increasing delay, and periodic server authorization checks (20 seconds). Login expiry, sign-out, binding revocation and closing the client stop owned connections. Sessions remain memory-only; no refresh or unattended login. Editing or deleting a reservation first stops its owned connection. External YakIndex, manually started adapters and SSH processes are not adopted or stopped. A normal SSH console may be visible; hidden SSH is not accepted yet.
+Connect starts an owned Windows OpenSSH process and an exact-target TLS adapter only after the central API confirms the current reservation's approved revision, origin, bridge digest, certificate pin, device SSH account and assigned remote loopback port. Disconnect stops only the processes this client owns. Reconnect stops and starts that same approved binding. The automatic-reconnect checkbox enables up to three consecutive attempts with increasing delay, and periodic server authorization checks (20 seconds). Login expiry, sign-out, binding revocation and closing the client stop owned connections. Sessions remain memory-only; no refresh or unattended login. Editing or deleting a reservation first stops its owned connection. External independent MCP server, manually started adapters and SSH processes are not adopted or stopped. A normal SSH console may be visible; hidden SSH is not accepted yet.
 
 Refresh reads the server's actual pinned TLS probe result (only for the matching approved route). Test connection checks local TCP reachability, an authenticated server-side MCP initialize through the private TLS adapter, and the public URL's unauthenticated HTTP/OAuth challenge. It never invokes an MCP tool. A TLS or private MCP pass does not mean the public endpoint works. Copy URL copies the reserved URL; View logs displays bounded, sanitized lifecycle events from this session. Legacy API state pending_transport remains for older clients; new UI uses the connection field.
 
@@ -23,7 +23,7 @@ The existing management.json accepts four optional fields (all or none):
 }
 ```
 
-Use the actual existing operator-approved one-route registry, distinct bridge credential and SSH account/remote port previously verified. Paths above are examples, not instructions to overwrite any existing files. Validate the exact native read-only origin, certificate pin, bridge digest, central subject, revision and SSH restrictions. Never copy a revision into the approval just because it exists. For MIKE, central YakIndex currently points to 8766; existing read-only pilot is 8767. Do not silently expose 8766 or rebind the existing project; get the operator's explicit approval for a matching target, or use a separate approved test reservation. Do not broaden public routes. If approval is absent or mismatched, status is explicit and Connect does not start a tunnel.
+Use the actual existing operator-approved one-route registry, distinct bridge credential and SSH account/remote port previously verified. Paths above are examples, not instructions to overwrite any existing files. Validate the exact native read-only origin, certificate pin, bridge digest, central subject, revision and SSH restrictions. Never copy a revision into the approval just because it exists. For EXAMPLE USER, central independent MCP server currently points to 8766; existing read-only pilot is 8767. Do not silently expose 8766 or rebind the existing project; get the operator's explicit approval for a matching target, or use a separate approved test reservation. Do not broaden public routes. If approval is absent or mismatched, status is explicit and Connect does not start a tunnel.
 
 ## Local device preparation
 
@@ -40,9 +40,9 @@ Restrict the directory and every file to the current user and SYSTEM. Do not use
 
 ```json
 {
-  "base":"https://relay.mellowyak.com",
-  "account":"mike",
-  "project":"yakindex",
+  "base":"https://relay.example.com",
+  "account":"alice",
+  "project":"examplemcp",
   "revision":"<actual approved reservation revision>",
   "local_url":"http://127.0.0.1:8767/mcp",
   "adapter_port":18012

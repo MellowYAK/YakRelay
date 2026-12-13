@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.24 - 2026-12-13
+- Remove application-specific examples from the dashboard, public documentation and generic test fixtures.
+- Retire the optional application-specific integration fixture from the public source tree. Existing private reservations and deployed MCP applications remain unchanged.
+
 ## 0.1.0-dev.23 - 2026-12-13
 - Refresh desktop access tokens in memory and retain authorized transport across token rotation.
 - Bind background authorization to the active server/account; stop owned workers on dashboard shutdown.
@@ -7,7 +11,7 @@
 
 ## 0.1.0-dev.22 - 2026-12-13
 - Add an authenticated, exact-route MCP 2026 tool compatibility path inside the existing gateway for approved legacy origins. `server/discover`, `tools/list` and `tools/call` use a short-lived native MCP session over the existing pinned OpenSSH adapter. OAuth identity, project owner, reservation, write scope and native credentials remain separate.
-- ChatGPT's first request was confirmed as standard `server/discover`; YakIndex 8766 returned400 because it supports the older initialize flow. Live ChatGPT tool and call acceptance is pending deployment.
+- ChatGPT's first request was confirmed as standard `server/discover`; independent MCP server 8766 returned400 because it supports the older initialize flow. Live ChatGPT tool and call acceptance is pending deployment.
 
 ## 0.1.0-dev.21 - 2026-12-13
 - Expand secret-free MCP method classification to standard request names and a truncated method fingerprint. This keeps arguments, tokens and arbitrary method text out of logs while diagnosing ChatGPT's native 400.
@@ -52,7 +56,7 @@
 - Add project edit and confirmed delete in the desktop dashboard and owner-scoped central API.
 - Separate display name from URL name; allow local MCP URL changes and refresh of reservations.
 - Add additive PostgreSQL revision migration and enforce explicit approved binding revision in the MCP gateway.
-- Live VPS migration and isolated authenticated HTTPS CRUD verified; existing MIKE/YakIndex preserved. Windows dev.12 MIKE sign-in and disposable dashboard create/edit/reload/delete verified.
+- Live VPS migration and isolated authenticated HTTPS CRUD verified; existing MIKE/independent MCP server preserved. Windows dev.12 MIKE sign-in and disposable dashboard create/edit/reload/delete verified.
 - Private SSH MCP and manual reconnect verified; public MCP OAuth and automatic lifecycle remain pending.
 
 ## 0.1.0-dev.11 - 2026-12-13
@@ -97,7 +101,7 @@
 - Add explicit manual pilot registry, MIKE initialization, stable project routes, unique private ports and digest validation.
 - Add bearer-checked loopback edge, pinned TLS local adapter and FRP client/server configuration generation.
 - Pin FRP 0.72.0 upstream asset digests; actual frps verify passed, frpc launch denied by Windows.
-- Actual YakIndex read-only MCP fixture round trip passed through direct loopback edge/adapter, no FRP or WAN.
+- Actual independent MCP server read-only MCP fixture round trip passed through direct loopback edge/adapter, no FRP or WAN.
 - Record central user/database and local client UI contract; public relay and login remain unimplemented.
 
 ## 0.1.0-dev.3 - 2026-12-12
@@ -126,10 +130,10 @@
 All future entries must distinguish implementation, actual verification and release/acceptance. Do not label a feature working solely because code exists.
 
 ### Subsequent dev.4 deployment evidence
-- Update existing VPS and initialize persistent MIKE/YakIndex pilot configuration; preserve HTTPS503 and prior releases.
+- Update existing VPS and initialize persistent MIKE/independent MCP server pilot configuration; preserve HTTPS503 and prior releases.
 - Dedicated native-authenticated read origin and adapter direct MCP tests pass. Linux FRP configuration verification passes; isolated WSS traffic fails, Windows client restriction remains. No public endpoint acceptance.
 
 ### Dev.11 operational evidence � 2026-12-13
 - Deploy exact dev.11 and provision a dedicated restricted SSH identity; verify actual read-only MCP through foreground OpenSSH.
-- Replace only incompatible read-only YakIndex8767 runtime with installed0.1.0a8. Preserve native credentials and8766.
+- Replace only incompatible read-only independent MCP server8767 runtime with installed0.1.0a8. Preserve native credentials and8766.
 - Full OAuth gateway, clean Windows and GUI lifecycle not accepted; no application version/binary changes in this checkpoint.
