@@ -1,6 +1,6 @@
 {
     "schema_version":  1,
-    "version":  "0.1.0-dev.24",
+    "version":  "0.1.0-dev.25",
     "design_baseline":  "V3 public component IDs; full research retained separately",
     "status":  "BOOTSTRAP",
     "components":  [
@@ -454,14 +454,16 @@
                                                 "API-01"
                                             ],
                            "actual_files":  [
-                                                "desktop/windows/Tray.cs",
                                                 "desktop/windows/TransportCheck.cs",
+                                                "desktop/windows/Tray.cs",
                                                 "internal/desktop/about.go",
                                                 "internal/desktop/about_test.go",
                                                 "internal/desktop/connection_actions.go",
                                                 "internal/desktop/connection_actions_test.go",
                                                 "internal/desktop/desktop.go",
                                                 "internal/desktop/desktop_test.go",
+                                                "internal/desktop/local_probe.go",
+                                                "internal/desktop/local_probe_test.go",
                                                 "internal/desktop/projects.go",
                                                 "internal/desktop/projects_test.go",
                                                 "releaseinfo.go",

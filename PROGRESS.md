@@ -74,3 +74,6 @@ Dev.23: desktop refresh and tray lifetime repair. Live deployment evidence recor
 
 
 Dev.24: product-independent examples and test fixtures; original pilot evidence archived privately. No existing reservation or origin changed.
+
+
+Dev.25: generic endpoint diagnostic and immediate/inline action feedback. Self-service dynamic device enrollment, multiple active routes and resource OAuth provisioning still require implementation; no existing reservation changed.

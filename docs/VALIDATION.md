@@ -194,3 +194,7 @@ Windows gofmt, vet and nine Go test packages passed; C# tray compiled, Windows p
 
 ## dev.24 product independence (2026-12-13)
 Production dashboard placeholders generalized, application-specific test fixture removed from public source, original historical pilot records archived privately. All nine Go package tests and vet passed after neutral fixture renaming. Windows package and Linux server cross-build passed. ZIP SHA256 22a67cbbf24e7341aca249641e6375ad4183fe03837708c9e19f8ea6bdd3cf0b (9701985 bytes). Existing reservations and origins not modified.
+
+
+## dev.25 generic endpoint diagnostics (2026-12-13)
+Actual Windows vet and all nine Go test packages passed. Generic local HTTP fixture with arbitrary port and nonstandard path accepted JSON and SSE initialize responses, detected auth requirement, denied redirect, rejected malformed response and nonloopback URL. No tools invoked, no actual application source modified. Windows package built; ZIP SHA256 ec166c90573166e491a547daf5f5b4257dd879444e20da51e93549ebff651533 (9711337 bytes). New UI feedback compiled; visual interaction acceptance and self-service enrollment remain pending.

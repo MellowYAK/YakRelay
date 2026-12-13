@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.25 - 2026-12-13
+- Probe the existing local HTTP MCP endpoint with an actual initialize request, independently of relay approval and without source/PID access.
+- Distinguish native authentication requirements, unsupported endpoints, and invalid MCP responses.
+- Display immediate action feedback, suppress repeated submissions and show the actual result beside the project controls.
+- Clarify the remaining static enrollment limitation; no source changes to connected applications.
+
 ## 0.1.0-dev.24 - 2026-12-13
 - Remove application-specific examples from the dashboard, public documentation and generic test fixtures.
 - Retire the optional application-specific integration fixture from the public source tree. Existing private reservations and deployed MCP applications remain unchanged.

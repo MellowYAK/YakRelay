@@ -103,7 +103,7 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 	if action == "test" {
 		local := "Local TCP: unavailable"
 		if localReachable(p.LocalURL) {
-			local = "Local TCP: reachable (not MCP authentication)"
+			local = "Local TCP: reachable | " + probeLocalMCP(r.Context(), p.LocalURL)
 		}
 		var st management.ConnectionStatus
 		remote := "Private MCP test unavailable"
@@ -154,7 +154,7 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 	}
 	if !p.Connection.Approved {
 		if p.Connection.State == "binding_mismatch" {
-			s.page(w, r, "The saved local URL or revision differs from the approved route. Edit the project or obtain new operator approval; no connection started.")
+			s.page(w, r, "The relay approval is stale or bound to a different endpoint. This is a YakRelay enrollment issue, not a request to change the local MCP application. No connection started.")
 			return
 		}
 		s.page(w, r, "No operator-approved device binding for this project. No connection started.")
