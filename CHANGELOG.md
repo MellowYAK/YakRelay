@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-dev.19 - 2026-12-13
+- Record only the approved MCP request method and protocol header presence in gateway diagnostics. This identifies the native 400 without logging credentials, request bodies or user paths.
+- ChatGPT MIKE OAuth reached the gateway and the approved origin, which returned HTTP 400; tool discovery remains blocked pending protocol diagnosis.
+
 ## 0.1.0-dev.18 - 2026-12-13
 - Add secret-free MCP gateway and upstream status diagnostics to identify why ChatGPT tool refresh fails after successful MIKE OAuth connection. No request bodies, tokens or private endpoints are logged.
 - Dev.17 public HTTPS route and owner/invalid-token rejection were verified; ChatGPT connected MIKE but did not discover tools. End-to-end MCP acceptance remains open.

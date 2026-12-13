@@ -115,7 +115,7 @@ func New(c Config) (http.Handler, error) {
 			}
 		}
 		q.Header.Set("Authorization", "Bearer "+c.BridgeToken)
-		log.Print("MCP gateway forwarded authorized request")
+		log.Printf("MCP gateway forwarded authorized request method=%s event_stream=%t json=%t session=%t protocol=%t", r.Method, strings.Contains(r.Header.Get("Accept"), "text/event-stream"), strings.HasPrefix(r.Header.Get("Content-Type"), "application/json"), r.Header.Get("Mcp-Session-Id") != "", r.Header.Get("Mcp-Protocol-Version") != "")
 		upstream.ServeHTTP(w, q)
 	}), nil
 }
