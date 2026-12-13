@@ -89,3 +89,6 @@ Dev.28: consent HTML uses same-origin referrer policy; callback and all other OA
 
 
 Dev.30: consent recovery and live dashboard status implemented. Real browser owner acceptance remains pending.
+
+
+Dev.30 deployment: exact implementation commit 0d7c0e7 installed on Linux and Windows, mandatory checks passed. Actual browser owner and ChatGPT MCP acceptance remain pending. See docs/VALIDATION.md.
