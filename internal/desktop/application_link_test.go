@@ -80,7 +80,7 @@ func TestPasteLinkStartsApplicationLogin(t *testing.T) {
 		w:=httptest.NewRecorder()
 		s.Handler().ServeHTTP(w,r)
 		if i==1 {
-			if created!=1 || s.nativePending!=pending || !strings.Contains(w.Body.String(),"Cancel approval") || strings.Contains(w.Body.String(),"/authorize?"){t.Fatal("duplicate sign-in replaced pending approval")}
+			if created!=1 || s.nativePending!=pending || !strings.Contains(w.Body.String(),"Cancel approval") || !strings.Contains(w.Body.String(),"Save key and connect") || !strings.Contains(w.Body.String(),"name=\"native_token\"") || strings.Contains(w.Body.String(),"/authorize?"){t.Fatal("duplicate sign-in replaced pending approval")}
 			continue
 		}
 		pending=s.nativePending
