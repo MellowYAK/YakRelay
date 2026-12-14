@@ -9,7 +9,7 @@ import (
 func TestWindowsRememberAccess(t *testing.T){
  t.Setenv("LOCALAPPDATA",t.TempDir())
  s:=New()
- p:=management.Project{Slug:"app",Revision:"abc",LocalURL:"http://127.0.0.1:2345/mcp",Connection:&management.ConnectionStatus{Transport:"https",Approved:true}}
+ p:=management.Project{Slug:"app",Revision:"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",LocalURL:"http://127.0.0.1:2345/mcp",Connection:&management.ConnectionStatus{Transport:"https",Approved:true}}
  k:=s.transportKey(p.Slug)+"|"+p.Revision
  if err:=saveAccess(k,p.LocalURL,savedAccess{Bearer:"fixture-secret"});err!=nil{t.Fatal(err)}
  b,e:=os.ReadFile(vaultFile(k))

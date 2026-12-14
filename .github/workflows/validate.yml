@@ -2,6 +2,8 @@ name: Build and validate (no deployment)
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,6 +32,13 @@ jobs:
         run: go vet ./...
       - name: Test
         run: go test -count=1 ./...
+      - name: Dependency integrity
+        run: go mod verify
+      - name: Known vulnerability scan
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      - name: Race detector (Linux)
+        if: runner.os == 'Linux'
+        run: go test -race ./...
       - name: Build server and client
         run: go build ./cmd/yakrelay ./cmd/yakrelay-server
       - name: Build Windows package

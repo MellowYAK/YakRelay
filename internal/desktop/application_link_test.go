@@ -85,7 +85,7 @@ func TestPasteLinkStartsApplicationLogin(t *testing.T) {
 		}
 		pending=s.nativePending
 		if pending!=nil && len(projects)==1 {
-			keyForm:=url.Values{"slug":{projects[0].Slug},"revision":{projects[0].Revision},"native_token":{"AABB11223344"}}
+			keyForm:=url.Values{"slug":{projects[0].Slug},"revision":{projects[0].Revision},"expected_url":{projects[0].LocalURL},"native_token":{"AABB11223344"}}
 			req:=httptest.NewRequest("POST",s.URL()+"save_key",strings.NewReader(keyForm.Encode()))
 			req.Header.Set("Origin","http://"+Address)
 			req.Header.Set("Content-Type","application/x-www-form-urlencoded")

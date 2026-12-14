@@ -115,10 +115,11 @@ func (s *Session) connectApplication(w http.ResponseWriter, r *http.Request, act
 		s.page(w, r, e.Error())
 		return
 	}
-	if expectedURL != "" && p.LocalURL != expectedURL {
-		s.page(w,r,"The application address changed. No credentials were sent.")
-		return
-	}
+	if action!="cancel_approval"&&action!="forget"{
+ expected:=expectedURL
+ if expected==""{expected=r.PostForm.Get("expected_url")}
+ if err:=s.approveLocalBinding(p,expected);err!=nil{s.page(w,r,err.Error());return}
+ }
 	native := r.PostForm.Get("native_token")
 	if len(native) > 8192 || strings.ContainsAny(native, "\r\n") {
 		diagnostic.Local("component=desktop event=connection_action_failed reason=native_token_invalid")

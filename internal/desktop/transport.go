@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"github.com/MellowYAK/YakRelay/internal/diagnostic"
 	"github.com/MellowYAK/YakRelay/internal/management"
-	"github.com/MellowYAK/YakRelay/internal/origin"
+ "github.com/MellowYAK/YakRelay/internal/limits"
 	"github.com/MellowYAK/YakRelay/internal/pilot"
 	"github.com/MellowYAK/YakRelay/internal/traffic"
 	"io"
@@ -27,6 +27,7 @@ import (
 
 type transportConfig struct {
 	dynamic      bool
+ limits limits.Config
 	monitor      *traffic.Monitor
 	customRunner func(context.Context, transportConfig, func(string, string)) error
 	Base         string `json:"base"`
@@ -134,6 +135,7 @@ type transportSupervisor struct {
 	workers    map[string]*managedRun
 	runner     func(context.Context, transportConfig, func(string, string)) error
 	retryDelay time.Duration
+ loadLimits func()(limits.Config,error)
 }
 
 func newSupervisor() *transportSupervisor {
@@ -168,10 +170,11 @@ func (t *transportSupervisor) stopAll() {
 	all := make([]*managedRun, 0, len(t.workers))
 	for _, w := range t.workers {
 		all = append(all, w)
+        w.monitor=nil // drop the local view when signing out or resetting the account
 	}
 	t.mu.Unlock()
 	for _, w := range all {
-		w.cancel()
+		if w.cancel!=nil{w.cancel()}
 	}
 }
 func (t *transportSupervisor) shutdown() {
@@ -192,13 +195,20 @@ func (t *transportSupervisor) shutdown() {
 		}
 	}
 }
+func(t *transportSupervisor) currentLimits()(limits.Config,error){if t.loadLimits!=nil{return t.loadLimits()};return limits.Default(),nil}
 func (t *transportSupervisor) start(key string, c transportConfig, auto bool, authorize func(context.Context) (bool, error)) error {
+ config,err:=t.currentLimits();if err!=nil{return fmt.Errorf("Local settings invalid: %w",err)};c.limits=config
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if old := t.workers[key]; old != nil && old.view().Active {
 		return fmt.Errorf("Connection already running.")
 	}
-	// One independently provisioned pilot per desktop. Never open multiple
+	// Limit both active and retained worker entries. Prune completed workers only at capacity.
+ if config.RetainedConnections>0&&len(t.workers)>=config.RetainedConnections{for k,w:=range t.workers{if !w.view().Active{delete(t.workers,k)}}}
+ if config.RetainedConnections>0&&len(t.workers)>=config.RetainedConnections&&t.workers[key]==nil{return fmt.Errorf("Local connection capacity reached.")}
+ activeCount:=0;for _,w:=range t.workers{if w.view().Active{activeCount++}}
+ if config.ActiveConnections>0&&activeCount>=config.ActiveConnections{return fmt.Errorf("Local active connection capacity reached.")}
+ // One independently provisioned pilot per desktop. Never open multiple
 	// copies of an approved remote listening port.
 	for _, w := range t.workers {
 		if !c.dynamic && w.view().Active {
@@ -358,8 +368,7 @@ func runTransport(ctx context.Context, c transportConfig, log func(string, strin
 	}
 }
 func localReachable(raw string) bool {
-	o, e := origin.Parse(raw)
-	if e != nil || o.URL != raw || !strings.HasPrefix(raw, "http://") {
+	if !allowedLocalApplication(raw) {
 		return false
 	}
 	u, e := url.Parse(raw)
@@ -380,7 +389,7 @@ func (t *transportSupervisor) localTraffic(prefix string) map[string]traffic.Sna
 	defer t.mu.Unlock()
 	out := map[string]traffic.Snapshot{}
 	for key, w := range t.workers {
-		if strings.HasPrefix(key, prefix) {
+		if w.monitor!=nil && strings.HasPrefix(key, prefix) {
 			out[strings.TrimPrefix(key, prefix)] = w.monitor.Snapshot()
 		}
 	}

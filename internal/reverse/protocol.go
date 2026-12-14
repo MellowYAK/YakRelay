@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+ "github.com/MellowYAK/YakRelay/internal/limits"
 )
 
 const MaxBody = 1024 * 1024
@@ -49,19 +50,18 @@ func write(ctx context.Context, c *websocket.Conn, f frame) error {
 	defer cancel()
 	return c.Write(ctx, websocket.MessageText, b)
 }
-func headers(h http.Header, response bool) http.Header {
+func headers(h http.Header,response bool)http.Header{return configuredHeaders(h,response,limits.Default())}
+func configuredHeaders(h http.Header,response bool,c limits.Config)http.Header{
 	out := make(http.Header)
 	names := []string{"Accept", "Content-Type", "Mcp-Protocol-Version", "Mcp-Session-Id", "Last-Event-Id"}
 	if response {
 		names = []string{"Content-Type", "Mcp-Protocol-Version", "Mcp-Session-Id", "Retry-After"}
 	}
-	for _, n := range names {
-		for _, v := range h.Values(n) {
-			if len(v) <= 8192 {
-				out.Add(n, v)
-			}
-		}
-	}
+total:=0
+ for _,n:=range names{count:=0;for _,v:=range h.Values(n){
+ if !safeHeaderValue(v)||(c.HeaderValues>0&&count>=c.HeaderValues)||(c.HeaderValueBytes>0&&len(v)>c.HeaderValueBytes)||(c.HeaderBytes>0&&total+len(n)+len(v)>c.HeaderBytes){continue}
+ out.Add(n,v);count++;total+=len(n)+len(v)
+ }}
 	return out
 }
 

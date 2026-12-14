@@ -5,12 +5,14 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+ "time"
 )
 
 func TestLocalTrafficIsolation(t *testing.T) {
 	s := New()
 	s.user.Slug = "account"
 	s.access = "DO_NOT_EXPOSE"
+ s.expires=time.Now().Add(time.Hour)
 	m := &traffic.Monitor{}
 	r := m.Begin("POST", []byte(`{"method":"tools/call","params":{"secret":"DO_NOT_EXPOSE"}}`))
 	r.End()

@@ -11,6 +11,7 @@ import (
 	"github.com/MellowYAK/YakRelay/internal/buildinfo"
 	"github.com/MellowYAK/YakRelay/internal/desktop"
 	"github.com/MellowYAK/YakRelay/internal/origin"
+ "github.com/MellowYAK/YakRelay/internal/limits"
 )
 
 const version = buildinfo.Version
@@ -18,7 +19,13 @@ const version = buildinfo.Version
 type dialFunc func(string, string, time.Duration) (net.Conn, error)
 
 func run(args []string, out, errOut io.Writer, dial dialFunc) int {
-	if len(args) == 1 && args[0] == "desktop" {
+	if len(args)==1&&args[0]=="settings-mcp"{if e:=limits.ServeMCP(os.Stdin,out);e!=nil{fmt.Fprintln(errOut,e);return 1};return 0}
+ if len(args)==2&&args[0]=="settings"{
+  var c limits.Config;var e error
+  switch args[1]{case "get":c,e=limits.Load();case "set":var b []byte;b,e=io.ReadAll(io.LimitReader(os.Stdin,65537));if e==nil&&len(b)>65536{e=fmt.Errorf("settings object too large")};if e==nil{c,e=limits.Decode(b)};if e==nil{e=limits.Save(c)};default:fmt.Fprintln(errOut,"Usage: yakrelay settings get | settings set (JSON stdin)");return 2}
+  if e!=nil{fmt.Fprintln(errOut,e);return 1};fmt.Fprintln(out,limits.JSON(c));return 0
+ }
+ if len(args) == 1 && args[0] == "desktop" {
 		if e := desktop.Serve(os.Stdin, out); e != nil {
 			fmt.Fprintln(errOut, e)
 			return 1
@@ -33,7 +40,7 @@ func run(args []string, out, errOut io.Writer, dial dialFunc) int {
 		return 0
 	}
 	if len(args) != 2 || (args[0] != "validate-url" && args[0] != "doctor") {
-		fmt.Fprintln(errOut, "Usage: yakrelay version | validate-url <local-http-url> | doctor <local-http-url>")
+		fmt.Fprintln(errOut, "Usage: yakrelay settings get | settings set | settings-mcp | version | validate-url <local-http-url> | doctor <local-http-url>")
 		return 2
 	}
 	target, err := origin.Parse(args[1])

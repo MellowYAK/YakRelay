@@ -11,7 +11,8 @@ import (
 )
 
 func (s *Session) startReverse(key string, p management.Project, native string, auto, reconnect bool) error {
-	if len(native) > 8192 || strings.ContainsAny(native, "\r\n") {
+	if !s.localBindingMatches(p){return errLocalBinding}
+ if len(native) > 8192 || strings.ContainsAny(native, "\r\n") {
 		return fmt.Errorf("Invalid local bearer token")
 	}
 	if reconnect && !s.transports.stop(key) {
@@ -39,7 +40,7 @@ func (s *Session) startReverse(key string, p management.Project, native string, 
 		provider = a.get
 	}
 	c.customRunner = func(ctx context.Context, cfg transportConfig, log func(string, string)) error {
-		return reverse.RunObserved(ctx, base, "/api/v1/projects/"+p.Slug+"/tunnel", p.Revision, p.LocalURL, native, provider, client, token, log, cfg.monitor)
+		return reverse.RunConfigured(ctx, base, "/api/v1/projects/"+p.Slug+"/tunnel", p.Revision, p.LocalURL, native, provider, client, token, log, cfg.monitor,cfg.limits)
 	}
 	return s.transports.start(key, c, auto, func(ctx context.Context) (bool, error) { _, e := token(ctx); return e == nil, e })
 }
