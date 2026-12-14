@@ -57,7 +57,7 @@ func TestProjectManagementForms(t *testing.T) {
 	h := s.Handler()
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", "http://"+Address+s.Path(), nil))
-	for _, v := range []string{"Edit project", "Delete project", "Public URL name", "Pending transport", "8766/mcp", revision} {
+	for _, v := range []string{"Edit application connection", "Remove application connection", "Public URL name", "Pending transport", "8766/mcp", revision} {
 		if !strings.Contains(w.Body.String(), v) {
 			t.Fatal("missing", v)
 		}
