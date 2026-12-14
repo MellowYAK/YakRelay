@@ -111,3 +111,7 @@ Dev.34 cloud source candidate: native OAuth discovery/registration/callback/refr
 Dev.34 follow-up: user-selected local JSON configuration import, exact endpoint/port matching, pending authorization invalidated on disconnect/edit/delete, copy URL gated on native preflight and connected HTTPS tunnel. Added OAuth discovery/PKCE/refresh/replay/network policy fixture tests; execution pending.
 
 Dev.34 cloud follow-up: native refresh failure is visible as reauthorization required; status polling uses the session dashboard path even on callback error; URL copy fails closed on unavailable status; unsuccessful imports clear the previous input and reject unresolved placeholders. Callback no-referrer and native credential clearing on account loss. Build pending.
+
+## 0.1.0-dev.35 (2026-12-14)
+
+Deployed f10980f on the Windows client and Linux development server. Disconnect clears stale prompts and check results. The dashboard distinguishes application sign-in, missing access and rejected credentials. Local discovery tries matching well-known metadata when an authentication challenge is absent. The disconnected authorization page identifies the requested application address and offers retry. See [verification and remaining limitations](docs/VALIDATION.md#dev35).

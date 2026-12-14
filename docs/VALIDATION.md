@@ -233,3 +233,12 @@ Dev.28: consent HTML uses same-origin referrer policy; callback and all other OA
 - Implementation commit: 7dac31f1984024b26d392187b5b9e137f55e5d79. Windows vet and existing ten Go test packages passed; targeted diagnostic privacy, failed-poll and rotation tests passed. Windows client built, hash-verified installer used, tray version 0.1.0.32 and owned dashboard listener running. Persistent operations.log contains actual new client startup event.
 - Linux official updater ran all eleven Go test packages, built exact commit, restarted development, management and private MCP services. Both active service executable paths verified. Live OAuth metadata returned 200; unbound consent returned 400; null-Origin POST returned 403. Journal showed matching start/end request IDs, status, duration and fixed rejection reasons. Development health still reports relay_ready=false; not real ChatGPT acceptance.
 - Windows log: %LOCALAPPDATA%/YakRelayClient/logs/operations.log (2 MiB rotation and one backup). Linux: journalctl -u yakrelay-management.service -u yakrelay-mcp-private.service. New browser owner consent and authenticated MCP tool discovery/invocation remain pending; local origin credentials may also be required.
+
+## dev35
+
+2026-12-14 · 0.1.0-dev.35 · f10980f5de469e23f63a35a6c282906add4f327f
+
+- Windows Go vet passed. All packages except desktop passed on 74535a2. The desktop form test still expected the previous edit and delete labels. The test-only correction in f10980f passed the desktop package. The Windows release was built and installed. Both running executable paths and ownership of the dashboard listener were confirmed.
+- Linux server update passed the Go package tests and build. Both management and private MCP services ran the selected release. Development health reported dev.35 and relay_ready=false.
+- A live request against a disconnected application returned HTTP 503 with the requested address and retry control. The previous bare error and the request state were absent from the response body. No login or consent was submitted.
+- Fixture coverage includes discovery on an HTTP 403 without a challenge, rejection when metadata is unavailable, disconnect after denied access, and no pending grant while offline. Successful authorization of the user's application and authenticated ChatGPT tool use remain unverified.
