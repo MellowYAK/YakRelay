@@ -242,3 +242,11 @@ Dev.28: consent HTML uses same-origin referrer policy; callback and all other OA
 - Linux server update passed the Go package tests and build. Both management and private MCP services ran the selected release. Development health reported dev.35 and relay_ready=false.
 - A live request against a disconnected application returned HTTP 503 with the requested address and retry control. The previous bare error and the request state were absent from the response body. No login or consent was submitted.
 - Fixture coverage includes discovery on an HTTP 403 without a challenge, rejection when metadata is unavailable, disconnect after denied access, and no pending grant while offline. Successful authorization of the user's application and authenticated ChatGPT tool use remain unverified.
+
+## dev36
+
+Windows client 8b55f66 · 2026-12-14. Go vet and all eleven tested packages passed. Built and installed the Windows package. Tray and client paths point to dev.36 and the client owns the dashboard listener. No server protocol change or remote restart.
+
+The local HTTP fixture verified automatic handoff via OpenID discovery with dynamic registration, reservation reuse and removal of the bearer query from management requests. Existing tests cover exchange and refresh separately. A single token or access_token query parameter is interpreted as a local Bearer credential. Query-only authentication schemes are unsupported.
+
+The observed local application returned 403 for initialize and the six discovery requests. It offered no authentication challenge or sign-in link. Real upstream approval and authenticated ChatGPT access remain unverified.

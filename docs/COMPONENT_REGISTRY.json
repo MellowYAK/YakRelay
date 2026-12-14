@@ -323,9 +323,10 @@
       ],
       "implementation_status": "PARTIAL",
       "verification_status": "LOCAL_FIXTURE_ONLY",
-      "deployment_status": "DEV_36_CLIENT_PENDING",
+      "deployment_status": "DEV_36_WINDOWS_CLIENT_DEPLOYED",
       "customer_acceptance": "NOT_ACCEPTED",
-      "evidence_dev35": "docs/VALIDATION.md#dev35"
+      "evidence_dev35": "docs/VALIDATION.md#dev35",
+      "evidence_dev36": "docs/VALIDATION.md#dev36"
     },
     {
       "component_id": "REV-01",
@@ -494,9 +495,10 @@
       ],
       "implementation_status": "PARTIAL",
       "verification_status": "DESKTOP_TESTS_AND_WINDOWS_STARTUP_VERIFIED",
-      "deployment_status": "DEV_36_CLIENT_PENDING",
+      "deployment_status": "DEV_36_WINDOWS_CLIENT_DEPLOYED",
       "customer_acceptance": "NOT_ACCEPTED",
-      "evidence_dev35": "docs/VALIDATION.md#dev35"
+      "evidence_dev35": "docs/VALIDATION.md#dev35",
+      "evidence_dev36": "docs/VALIDATION.md#dev36"
     },
     {
       "component_id": "STDIO-01",

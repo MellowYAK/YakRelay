@@ -115,3 +115,7 @@ Dev.34 cloud follow-up: native refresh failure is visible as reauthorization req
 ## 0.1.0-dev.35 (2026-12-14)
 
 Deployed f10980f on the Windows client and Linux development server. Disconnect clears stale prompts and check results. The dashboard distinguishes application sign-in, missing access and rejected credentials. Local discovery tries matching well-known metadata when an authentication challenge is absent. The disconnected authorization page identifies the requested application address and offers retry. See [verification and remaining limitations](docs/VALIDATION.md#dev35).
+
+## 0.1.0-dev.36 (2026-12-14)
+
+The local Windows client accepts one loopback HTTP MCP link. It reuses an unambiguous reservation or generates a name, requests access, launches compatible sign-in and keeps upstream credentials on the device. The running Linux server remains on dev.35 with the same protocol. See [validation](docs/VALIDATION.md#dev36).
