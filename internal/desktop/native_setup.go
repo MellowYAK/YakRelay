@@ -13,6 +13,7 @@ func nativeProbePassed(result string)bool{return strings.HasPrefix(result,"Local
 
 // A failed native refresh invalidates the readiness indication immediately.
 func (s *Session) nativeState(key string) string {
+	if f:=s.nativePending; f!=nil && key==s.transportKey(f.Slug)+"|"+f.Revision && time.Now().Before(f.Until){return "approval_pending"}
 	if a:=s.nativeOAuth[key]; s.nativeStatus[key]=="ready" && a!=nil && a.failed.Load(){return "reauth_required"}
 	return s.nativeStatus[key]
 }
@@ -31,11 +32,19 @@ func(s *Session)clearNativeProject(slug,rev string){
 	key:=s.transportKey(slug)+"|"+rev
 	delete(s.nativeCredentials,key);delete(s.nativePlans,key);delete(s.nativeStatus,key);delete(s.nativeOAuth,key);delete(s.tests,key)
 }
+func (s *Session) waitingApproval(w http.ResponseWriter,r *http.Request) bool {
+	if f:=s.nativePending; f!=nil && time.Now().Before(f.Until) {
+		s.page(w,r,"An approval is already open for "+f.Slug+". Finish it in the original tab. To start over, cancel that approval in YakRelay first.")
+		return true
+	}
+	return false
+}
 func(s *Session)nativeLogin(w http.ResponseWriter,r *http.Request){
 	if _,e:=s.accessTokenLocked(r.Context());e!=nil{s.page(w,r,"Sign in to YakRelay first.");return}
 	p,e:=s.currentProject(r.Context(),r.PostForm.Get("slug"),r.PostForm.Get("revision"))
 	if e!=nil{s.page(w,r,"The project changed. Connect again.");return}
 	key:=s.transportKey(p.Slug)+"|"+p.Revision
+	if s.waitingApproval(w,r){return}
 	plan,ok:=s.nativePlans[key]
 	if !ok||plan.Resource!=p.LocalURL||p.Connection==nil||!p.Connection.Approved||p.Connection.Transport!="https"{s.page(w,r,"Connect first to check the application sign-in.");return}
 	ctx,cancel:=context.WithTimeout(r.Context(),10*time.Second);defer cancel()

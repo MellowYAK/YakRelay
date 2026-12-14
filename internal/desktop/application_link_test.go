@@ -71,6 +71,7 @@ func TestPasteLinkStartsApplicationLogin(t *testing.T) {
 		raw,_ := json.Marshal(data)
 		return &http.Response{StatusCode:200, Body:io.NopCloser(strings.NewReader(string(raw))),Header:make(http.Header)},nil
 	})}
+	var pending *nativeFlow
 	for i:=0;i<2;i++ {
 		form:=url.Values{"local_url":{base+"/mcp?token=private-fixture-key"}}
 		r:=httptest.NewRequest("POST",s.URL()+"add",strings.NewReader(form.Encode()))
@@ -78,6 +79,11 @@ func TestPasteLinkStartsApplicationLogin(t *testing.T) {
 		r.Header.Set("Content-Type","application/x-www-form-urlencoded")
 		w:=httptest.NewRecorder()
 		s.Handler().ServeHTTP(w,r)
+		if i==1 {
+			if created!=1 || s.nativePending!=pending || !strings.Contains(w.Body.String(),"Cancel approval") || strings.Contains(w.Body.String(),"/authorize?"){t.Fatal("duplicate sign-in replaced pending approval")}
+			continue
+		}
+		pending=s.nativePending
 		if w.Code!=200 || created!=1 || s.nativePending==nil || s.nativePending.ClientID!="local-fixture" || !strings.Contains(w.Body.String(),"/authorize?") || strings.Contains(w.Body.String(),"private-fixture-key") || s.transports.view(s.transportKey(projects[0].Slug)).Active {
 			t.Fatalf("expected automatic login before tunnel on attempt %d, status %d, reservations %d",i,w.Code,created)
 		}

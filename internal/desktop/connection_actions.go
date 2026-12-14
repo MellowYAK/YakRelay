@@ -126,9 +126,23 @@ func (s *Session) connectApplication(w http.ResponseWriter, r *http.Request, act
 		return
 	}
 	credentialKey := key + "|" + rev
-	if action=="connect"||action=="reconnect"{s.cancelNativePending(slug)}
+	if action=="cancel_approval" {
+		s.cancelNativePending(slug)
+		s.page(w,r,"Pending approval cancelled. You can start a new sign-in.")
+		return
+	}
+	saveKey := action=="save_key"
+	if saveKey {action="connect"}
+	if (action=="connect"||action=="reconnect") && s.nativeState(credentialKey)=="approval_pending" && !saveKey {
+		s.waitingApproval(w,r)
+		return
+	}
 	provided:=strings.TrimSpace(native)
 	if strings.HasPrefix(strings.ToLower(provided),"bearer "){provided=strings.TrimSpace(provided[7:])}
+	if saveKey && (provided=="" || p.Connection==nil || p.Connection.Transport!="https") {
+		s.page(w,r,"Enter an application connection key. Approval codes belong in the application.")
+		return
+	}
 	native=provided
 	if native==""{
 		native=s.nativeCredentials[credentialKey]
@@ -201,6 +215,10 @@ func (s *Session) connectApplication(w http.ResponseWriter, r *http.Request, act
 		if len(s.tests)>=128{s.tests=map[string]string{}}
 		s.tests[credentialKey]=result
 		if !nativeProbePassed(result){
+			if saveKey || (provided!="" && expectedURL=="") {
+				s.page(w,r,"Key not saved. The application did not verify it. Enter approval codes in the application, not here. No new sign-in started.")
+				return
+			}
 			stopped:=s.transports.stop(key)
 			delete(s.nativeCredentials,credentialKey)
 			delete(s.nativeOAuth,credentialKey)
@@ -231,6 +249,7 @@ func (s *Session) connectApplication(w http.ResponseWriter, r *http.Request, act
 			s.page(w,r,result+". No new connection has been opened.")
 			return
 		}
+		s.cancelNativePending(slug)
 		s.nativeStatus[credentialKey]="ready"
 		delete(s.nativePlans,credentialKey)
 		if provided!=""{
@@ -241,6 +260,10 @@ func (s *Session) connectApplication(w http.ResponseWriter, r *http.Request, act
 
 		if e = s.startReverse(key, p, native, r.PostForm.Get("auto") == "yes", action == "reconnect" || s.transports.view(key).Active); e != nil {
 			s.page(w, r, e.Error())
+			return
+		}
+		if provided!="" {
+			s.page(w,r,"Key verified and saved for this sign-in. Waiting for the relay connection.")
 			return
 		}
 		s.page(w, r, "Application verified. Connecting secure tunnel. ChatGPT authorization is a separate step.")
