@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"github.com/MellowYAK/YakRelay/internal/diagnostic"
 	"github.com/MellowYAK/YakRelay/internal/management"
+ "github.com/MellowYAK/YakRelay/internal/limits"
 	"github.com/MellowYAK/YakRelay/internal/pilot"
 	"github.com/MellowYAK/YakRelay/internal/traffic"
 	"io"
@@ -26,6 +27,7 @@ import (
 
 type transportConfig struct {
 	dynamic      bool
+ limits limits.Config
 	monitor      *traffic.Monitor
 	customRunner func(context.Context, transportConfig, func(string, string)) error
 	Base         string `json:"base"`
@@ -133,6 +135,7 @@ type transportSupervisor struct {
 	workers    map[string]*managedRun
 	runner     func(context.Context, transportConfig, func(string, string)) error
 	retryDelay time.Duration
+ loadLimits func()(limits.Config,error)
 }
 
 func newSupervisor() *transportSupervisor {
@@ -192,17 +195,19 @@ func (t *transportSupervisor) shutdown() {
 		}
 	}
 }
+func(t *transportSupervisor) currentLimits()(limits.Config,error){if t.loadLimits!=nil{return t.loadLimits()};return limits.Default(),nil}
 func (t *transportSupervisor) start(key string, c transportConfig, auto bool, authorize func(context.Context) (bool, error)) error {
+ config,err:=t.currentLimits();if err!=nil{return fmt.Errorf("Local settings invalid: %w",err)};c.limits=config
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if old := t.workers[key]; old != nil && old.view().Active {
 		return fmt.Errorf("Connection already running.")
 	}
 	// Limit both active and retained worker entries. Prune completed workers only at capacity.
- if len(t.workers)>=128{for k,w:=range t.workers{if !w.view().Active{delete(t.workers,k)}}}
- if len(t.workers)>=128{return fmt.Errorf("Local connection capacity reached.")}
+ if config.RetainedConnections>0&&len(t.workers)>=config.RetainedConnections{for k,w:=range t.workers{if !w.view().Active{delete(t.workers,k)}}}
+ if config.RetainedConnections>0&&len(t.workers)>=config.RetainedConnections&&t.workers[key]==nil{return fmt.Errorf("Local connection capacity reached.")}
  activeCount:=0;for _,w:=range t.workers{if w.view().Active{activeCount++}}
- if activeCount>=32{return fmt.Errorf("Local active connection capacity reached.")}
+ if config.ActiveConnections>0&&activeCount>=config.ActiveConnections{return fmt.Errorf("Local active connection capacity reached.")}
  // One independently provisioned pilot per desktop. Never open multiple
 	// copies of an approved remote listening port.
 	for _, w := range t.workers {

@@ -1,0 +1,9 @@
+# Device-owner limits
+
+Local dashboard: Local limits and performance → edit JSON → Save local settings. Values are stored in the OS-user YakRelayClient/limits.json file; no server receives this file. Existing tunnels use their settings snapshot until reconnected.
+
+CLI: `yakrelay settings get`, or pipe a complete JSON settings object into `yakrelay settings set`. Local stdio MCP: configure an explicitly trusted client to launch `yakrelay settings-mcp` with no network listener. Tools: `yakrelay_limits_get`, `yakrelay_limits_set`. The process runs with the launching OS user's authority; do not expose this administrative stdio tool through the public relay. Omitted fields restore defaults; get, modify and submit the complete object to preserve other settings.
+
+All newly introduced operational quotas are editable: rate and burst, request/stream timeout, response bytes, local request body and concurrency preferences, header size/count, active/retained workers and approved bindings. Both rate values must be zero together to disable the rate limit. Zero otherwise disables an optional cap or uses the current wire maximum. A connection with no optional quotas can consume system resources; the recommended defaults are editable. Negative or invalid values are rejected. Invalid stored settings fail closed for new connections.
+
+Scope: these transport limits apply to the reverse HTTPS client. The old SSH pilot retains its separate existing protocol limits, and the current server still enforces existing wire frame/body/concurrency/capacity limits. Negotiating larger wire capacities with server-side owner settings is separate work. No claim that all old server/SSH limits are already configurable. TLS, destination binding, authentication, credential separation, input validation, and local settings authority are not optional quotas.

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/MellowYAK/YakRelay/internal/origin"
+ "github.com/MellowYAK/YakRelay/internal/limits"
 	"github.com/MellowYAK/YakRelay/internal/traffic"
 	"github.com/coder/websocket"
 )
@@ -28,6 +29,10 @@ func RunWithNative(ctx context.Context, base, path, revision, local, native stri
 	return RunObserved(ctx, base, path, revision, local, native, provider, client, token, log, nil)
 }
 func RunObserved(ctx context.Context, base, path, revision, local, native string, provider func(context.Context) (string, error), client *http.Client, token func(context.Context) (string, error), log func(string, string), monitor *traffic.Monitor) error {
+ return RunConfigured(ctx,base,path,revision,local,native,provider,client,token,log,monitor,limits.Default())
+}
+func RunConfigured(ctx context.Context, base, path, revision, local, native string, provider func(context.Context) (string, error), client *http.Client, token func(context.Context) (string, error), log func(string, string), monitor *traffic.Monitor, config limits.Config) error {
+ if err:=config.Validate();err!=nil{return err}
 	if !safeRelayURL(base,path){return errors.New("invalid HTTPS relay endpoint")}
  o, e := origin.Parse(local)
 	if e != nil || o.URL != local || !strings.HasPrefix(local, "http://") {
@@ -60,7 +65,7 @@ func RunObserved(ctx context.Context, base, path, revision, local, native string
 	log("tunnel_connected", "Authenticated outbound HTTPS tunnel connected. Public OAuth is a separate check.")
 	var mu sync.Mutex
 	active := map[uint64]context.CancelFunc{}
- var budget requestBudget
+ budget:=requestBudget{config:config}
 	defer func() {
 		mu.Lock()
 		defer mu.Unlock()
@@ -98,16 +103,17 @@ func RunObserved(ctx context.Context, base, path, revision, local, native string
 			}
 			mu.Unlock()
 		case "request":
-			if f.ID == 0 || f.Token!="" || f.Code!=0 || len(f.Body) > MaxBody || (f.Method != "GET" && f.Method != "POST" && f.Method != "DELETE") {
+			if f.ID == 0 || f.Token!="" || f.Code!=0 || !config.WithinRequest(len(f.Body),MaxBody) || (f.Method != "GET" && f.Method != "POST" && f.Method != "DELETE") {
 				return errors.New("invalid request frame")
 			}
 if !budget.allow(time.Now()){return errors.New("relay request budget exceeded")}
 			mu.Lock()
-			if len(active) >= maxStreams || active[f.ID] != nil {
+			if !config.WithinStreams(len(active),maxStreams) || active[f.ID] != nil {
 				mu.Unlock()
 				return errors.New("relay stream limit")
 			}
-			qctx, stop := context.WithTimeout(ctx,requestLifetime(f.Method))
+			var qctx context.Context;var stop context.CancelFunc
+ if seconds:=config.ContextSeconds(f.Method);seconds>0{qctx,stop=context.WithTimeout(ctx,time.Duration(seconds)*time.Second)}else{qctx,stop=context.WithCancel(ctx)}
 			active[f.ID] = stop
 			mu.Unlock()
 			go func(f frame) {
@@ -137,7 +143,7 @@ if !budget.allow(time.Now()){return errors.New("relay request budget exceeded")}
 					send(frame{Kind: "error"})
 					return
 				}
-				req.Header = headers(f.Header, false)
+				req.Header = configuredHeaders(f.Header,false,config)
 				credential := native
 				if provider != nil {
 					var err error
@@ -173,14 +179,14 @@ if !budget.allow(time.Now()){return errors.New("relay request budget exceeded")}
 				}
 				diagnostic.Local(fmt.Sprintf("component=reverse_client stream=%d event=origin_response status=%d", f.ID, res.StatusCode))
 				defer res.Body.Close()
-				if !send(frame{Kind: "head", Code: res.StatusCode, Header: headers(res.Header, true)}) {
+				if !send(frame{Kind: "head", Code: res.StatusCode, Header: configuredHeaders(res.Header,true,config)}) {
 					return
 				}
 				buf := make([]byte, 32768)
-                sentBytes:=0
+                var sentBytes int64
 				for {
 					n, e := res.Body.Read(buf)
-                    if sentBytes+n>maxResponseBody{send(frame{Kind:"error"});return};sentBytes+=n
+                    if config.ResponseBytes>0&&int64(n)>config.ResponseBytes-sentBytes{send(frame{Kind:"error"});return};sentBytes+=int64(n)
 					if n > 0 && !send(frame{Kind: "data", Body: buf[:n]}) {
 						return
 					}

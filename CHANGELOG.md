@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.1.0-dev.42 (security candidate)
+- Device-owner configurable operational quotas through local UI, CLI and local stdio MCP; no remote settings endpoint.
 - Device-local immutable endpoint approval, dashboard self-target rejection, bounded vault reads, privacy isolation, HTTPS redirect refusal and client-side traffic limits. Security release gates remain open pending evidence.
 
 ## 0.1.0-dev.41

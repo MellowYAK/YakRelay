@@ -37,7 +37,8 @@ func(s *Session) approveLocalBinding(p management.Project,expected string) error
   if old!=expected{return errLocalBinding}
   return nil
  }
- if len(s.localBindings)>=128{return errors.New("Local approval limit reached. Sign out and sign in before adding more applications.")}
+ config,e:=s.transports.currentLimits();if e!=nil{return e}
+ if config.ApprovedBindings>0&&len(s.localBindings)>=config.ApprovedBindings{return errors.New("Local approval limit reached. Change device settings or sign out before adding more applications.")}
  s.localBindings[k]=expected
  return nil
 }
