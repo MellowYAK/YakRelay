@@ -55,13 +55,11 @@ func headers(h http.Header, response bool) http.Header {
 	if response {
 		names = []string{"Content-Type", "Mcp-Protocol-Version", "Mcp-Session-Id", "Retry-After"}
 	}
-	for _, n := range names {
-		for _, v := range h.Values(n) {
-			if len(v) <= 8192 {
-				out.Add(n, v)
-			}
-		}
-	}
+total:=0
+ for _,n:=range names{count:=0;for _,v:=range h.Values(n){
+ if count>=maxHeaderValues||!safeHeaderValue(v)||total+len(n)+len(v)>maxRequestHeaders{continue}
+ out.Add(n,v);count++;total+=len(n)+len(v)
+ }}
 	return out
 }
 

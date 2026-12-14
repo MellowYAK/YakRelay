@@ -95,7 +95,7 @@ func TestDashboardConnectionControls(t *testing.T) {
 		t.Fatal("copy script policy")
 	}
 	post := func(action, origin string) *httptest.ResponseRecorder {
-		f := url.Values{"slug": {"examplemcp"}, "revision": {rev}, "auto": {"yes"}}
+		f := url.Values{"slug": {"examplemcp"}, "revision": {p.Revision}, "expected_url": {p.LocalURL}, "auto": {"yes"}}
 		r := httptest.NewRequest("POST", "http://"+Address+s.Path()+action, strings.NewReader(f.Encode()))
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		r.Header.Set("Origin", origin)
@@ -139,10 +139,13 @@ func TestDashboardConnectionControls(t *testing.T) {
 	}))
 	defer origin.Close()
 	p.LocalURL = origin.URL + "/mcp"
+ if err:=s.approveLocalBinding(p,p.LocalURL);err==nil{t.Fatal("same revision endpoint drift accepted")}
+ p.Revision=strings.Repeat("b",32)
+ p.Connection.Revision=p.Revision
 	p.Connection.Transport = "https"
 	p.Connection.State = "dynamic_ready"
 	p.Connection.LocalURL = p.LocalURL
-	key := s.transportKey(p.Slug) + "|" + rev
+	key := s.transportKey(p.Slug) + "|" + p.Revision
 	for _, action := range []string{"connect", "reconnect"} {
 		w = post(action, "http://"+Address)
 		if s.nativeState(key) != "key_required" || !strings.Contains(w.Body.String(), "HTTP 403") || s.transports.view(s.transportKey(p.Slug)).Active {

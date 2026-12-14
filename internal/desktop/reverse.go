@@ -11,7 +11,8 @@ import (
 )
 
 func (s *Session) startReverse(key string, p management.Project, native string, auto, reconnect bool) error {
-	if len(native) > 8192 || strings.ContainsAny(native, "\r\n") {
+	if !s.localBindingMatches(p){return errLocalBinding}
+ if len(native) > 8192 || strings.ContainsAny(native, "\r\n") {
 		return fmt.Errorf("Invalid local bearer token")
 	}
 	if reconnect && !s.transports.stop(key) {

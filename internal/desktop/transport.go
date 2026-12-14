@@ -168,10 +168,11 @@ func (t *transportSupervisor) stopAll() {
 	all := make([]*managedRun, 0, len(t.workers))
 	for _, w := range t.workers {
 		all = append(all, w)
+        w.monitor=nil // drop the local view when signing out or resetting the account
 	}
 	t.mu.Unlock()
 	for _, w := range all {
-		w.cancel()
+		if w.cancel!=nil{w.cancel()}
 	}
 }
 func (t *transportSupervisor) shutdown() {
@@ -198,7 +199,12 @@ func (t *transportSupervisor) start(key string, c transportConfig, auto bool, au
 	if old := t.workers[key]; old != nil && old.view().Active {
 		return fmt.Errorf("Connection already running.")
 	}
-	// One independently provisioned pilot per desktop. Never open multiple
+	// Limit both active and retained worker entries. Prune completed workers only at capacity.
+ if len(t.workers)>=128{for k,w:=range t.workers{if !w.view().Active{delete(t.workers,k)}}}
+ if len(t.workers)>=128{return fmt.Errorf("Local connection capacity reached.")}
+ activeCount:=0;for _,w:=range t.workers{if w.view().Active{activeCount++}}
+ if activeCount>=32{return fmt.Errorf("Local active connection capacity reached.")}
+ // One independently provisioned pilot per desktop. Never open multiple
 	// copies of an approved remote listening port.
 	for _, w := range t.workers {
 		if !c.dynamic && w.view().Active {
@@ -358,8 +364,7 @@ func runTransport(ctx context.Context, c transportConfig, log func(string, strin
 	}
 }
 func localReachable(raw string) bool {
-	o, e := origin.Parse(raw)
-	if e != nil || o.URL != raw || !strings.HasPrefix(raw, "http://") {
+	if !allowedLocalApplication(raw) {
 		return false
 	}
 	u, e := url.Parse(raw)
@@ -380,7 +385,7 @@ func (t *transportSupervisor) localTraffic(prefix string) map[string]traffic.Sna
 	defer t.mu.Unlock()
 	out := map[string]traffic.Snapshot{}
 	for key, w := range t.workers {
-		if strings.HasPrefix(key, prefix) {
+		if w.monitor!=nil && strings.HasPrefix(key, prefix) {
 			out[strings.TrimPrefix(key, prefix)] = w.monitor.Snapshot()
 		}
 	}

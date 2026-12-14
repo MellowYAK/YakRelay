@@ -39,6 +39,7 @@ type Session struct {
 	transports                                  *transportSupervisor
 	tests                                       map[string]string
 	nativeCredentials                           map[string]string
+ localBindings map[string]string
 	nativeStatus                                map[string]string
 	nativePlans                                 map[string]nativePlan
 	nativeOAuth                                 map[string]*nativeAccess
@@ -340,7 +341,7 @@ func (s *Session) add(w http.ResponseWriter, r *http.Request) {
 func applicationLink(raw string) (origin.Origin, string, error) {
 	endpoint, query, hasQuery := strings.Cut(raw, "?")
 	o, err := origin.Parse(endpoint)
-	if err != nil || !strings.HasPrefix(o.URL, "http://") || strings.Contains(raw, "#") {
+	if err != nil || !allowedLocalApplication(o.URL) || strings.Contains(raw, "#") {
 		return origin.Origin{}, "", errNative
 	}
 	if !hasQuery {
@@ -372,7 +373,9 @@ type view struct {
 
 // liveTraffic does not contact the relay, refresh credentials or inspect payloads.
 func (s *Session) liveTraffic(w http.ResponseWriter, r *http.Request) {
-	if s.user.Slug == "" || s.access == "" || r.URL.RawQuery != "" || r.URL.ForceQuery {
+	if site:=r.Header.Get("Sec-Fetch-Site");site!=""&&site!="same-origin"&&site!="none"{http.Error(w,"forbidden",http.StatusForbidden);return}
+ w.Header().Set("Cross-Origin-Resource-Policy","same-origin")
+ if s.user.Slug == "" || s.access == "" || !time.Now().Before(s.expires) || r.URL.RawQuery != "" || r.URL.ForceQuery {
 		http.Error(w, "local session required", http.StatusUnauthorized)
 		return
 	}
@@ -447,7 +450,7 @@ var page = template.Must(template.New("desktop").Parse(`<!doctype html><html lan
 {{if .Logged}}<section><details><summary>Account · {{.User.Name}}</summary><p>{{.Base}} · Signed in for this session</p><form method="post" action="{{.Path}}logout"><button>Sign out locally</button></form></details></section>
 <section><details><summary>＋ Add an application</summary><form method="post" action="{{.Path}}add" data-link-form target="_blank" rel="noopener" autocomplete="off"><label for="app-link">Paste the application's local MCP link</label><input id="app-link" name="local_url" required type="url" autocomplete="off" spellcheck="false" placeholder="http://127.0.0.1:8000/mcp"><details><summary>Optional name</summary><input name="name" aria-label="Optional name" maxlength="48" pattern="[A-Za-z0-9][A-Za-z0-9-]{0,47}" placeholder="my-app"></details><button>Connect application</button><p role="status" hidden>Checking access and looking for application sign-in…</p></form><p class="small">YakRelay reuses matching connections and opens supported sign-in pages automatically. Check the site before approving. A token or access_token parameter is used locally as a bearer key. Share only the public URL with ChatGPT.</p></details></section>
 <section><div class="projecthead"><h2>Your applications</h2><a style="color:#72e3c2" href="{{.Path}}">Refresh</a></div>{{range .Projects}}<article {{if eq $.ActionSlug .Slug}}id="connection-result"{{end}} data-state="{{.NativeState}}" data-project="{{.Slug}}" data-origin="{{.LocalURL}}" data-transport="{{if .Connection}}{{.Connection.Transport}}{{end}}"><details class="app" {{if eq $.ActionSlug .Slug}}open{{end}}><summary class="row"><span class="appname"><b>{{.Name}}</b><small>{{.LocalURL}}</small><small data-traffic-top>Local traffic: checking…</small></span><div class="live-state" data-live data-mode="idle" role="status" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><span data-live-label>Checking connection status...</span></div><span class="chev" aria-hidden="true">⌄</span></summary>
-<div class="panel"><details open><summary>Live traffic · this device only</summary><p class="small" data-traffic>Waiting for local traffic statistics…</p><p class="small" data-traffic-active></p><p class="small">Body bytes only, not encrypted wire size. No contents, credentials, headers, tool names or arguments collected. Totals reset on manual connection restart or client exit.</p><div data-traffic-events class="small"></div></details>{{if .Revision}}<form method="post" rel="noopener" data-progress><input type="hidden" name="slug" value="{{.Slug}}"><input type="hidden" name="revision" value="{{.Revision}}">
+<div class="panel"><details open><summary>Live traffic · this device only</summary><p class="small" data-traffic>Waiting for local traffic statistics…</p><p class="small" data-traffic-active></p><p class="small">Body bytes only, not encrypted wire size. No contents, credentials, headers, tool names or arguments collected. Totals reset on manual connection restart or client exit.</p><div data-traffic-events class="small"></div></details>{{if .Revision}}<form method="post" rel="noopener" data-progress><input type="hidden" name="slug" value="{{.Slug}}"><input type="hidden" name="revision" value="{{.Revision}}"><input type="hidden" name="expected_url" value="{{.LocalURL}}">
 <div data-wait {{if ne .NativeState "approval_pending"}}hidden{{end}} class="notice"><strong>Approve in the application</strong><p>Keep the tab open. Enter its code in the application that issued it. For YakIndex, open the tray icon near the clock → Approve MCP connection → enter the code → Approve → Yes. If the dialog was already open, reopen it. Leave the key field below empty. YakRelay will receive the token automatically.</p><button class="secondary" formaction="{{$.Path}}cancel_approval">Cancel approval</button></div>
 <div data-actions {{if eq .NativeState "approval_pending"}}hidden{{end}}><button formtarget="_blank" formaction="{{$.Path}}connect" data-connect {{if or .Transport.Active (eq .NativeState "stopped")}}hidden{{end}}>Connect</button><button data-start formaction="{{$.Path}}start" {{if ne .NativeState "stopped"}}hidden{{end}}>Start</button> <button data-stop class="secondary" formaction="{{$.Path}}disconnect" {{if not .Transport.Active}}hidden{{end}}>Stop</button><small>Connect once to save verified access on this Windows account. Stop keeps it for next time.</small></div>
 {{if .Connection}}{{if eq .Connection.Transport "https"}}<div class="keybox"><label for="key-{{.Slug}}">Connection key or access token</label><p class="small">Only for a permanent key or bearer token. The browser approval code belongs in the app's tray dialog.</p><div class="pair"><input id="key-{{.Slug}}" type="password" name="native_token" autocomplete="off" placeholder="Paste a key or token"><button data-save-key formaction="{{$.Path}}save_key">Save key and connect</button></div><small>Verified keys are encrypted on this PC. Use Forget saved access to remove them.</small><details><summary>Import a connection file</summary><label>Or import a connection configuration</label><input type="file" accept=".json,application/json" data-config-file><p class="small">Choose the application-provided JSON connection file. Only a key matching this endpoint is imported locally. The file is not uploaded.</p><p class="small" role="status" data-import-result></p></details></div>{{end}}{{end}}

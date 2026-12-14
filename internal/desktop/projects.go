@@ -12,7 +12,7 @@ func (s *Session) editProject(w http.ResponseWriter, r *http.Request) {
 	old := r.PostForm.Get("old_slug")
 	in := management.EditInput{Name: strings.TrimSpace(r.PostForm.Get("name")), Slug: strings.TrimSpace(r.PostForm.Get("slug")), LocalURL: strings.TrimSpace(r.PostForm.Get("local_url")), Revision: r.PostForm.Get("revision")}
 	o, e := origin.Parse(in.LocalURL)
-	if !management.ValidSlug(old) || !management.ValidName(in.Name) || !management.ValidSlug(in.Slug) || !management.ValidRevision(in.Revision) || e != nil || !strings.HasPrefix(o.URL, "http://") {
+	if !management.ValidSlug(old) || !management.ValidName(in.Name) || !management.ValidSlug(in.Slug) || !management.ValidRevision(in.Revision) || e != nil || !allowedLocalApplication(o.URL) {
 		s.page(w, r, "Invalid project details. Refresh and check the fields.")
 		return
 	}

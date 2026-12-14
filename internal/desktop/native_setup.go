@@ -22,6 +22,7 @@ func (s *Session) nativeState(key string) string {
 }
 func(s *Session)resetNative(){
 	s.nativeCredentials=map[string]string{}
+ s.localBindings=map[string]string{}
 	s.nativeStatus=map[string]string{}
 	s.nativePlans=map[string]nativePlan{}
 	s.nativeOAuth=map[string]*nativeAccess{}
@@ -50,7 +51,7 @@ func(s *Session)nativeLogin(w http.ResponseWriter,r *http.Request){
 	key:=s.transportKey(p.Slug)+"|"+p.Revision
 	if s.waitingApproval(w,r){return}
 	plan,ok:=s.nativePlans[key]
-	if !ok||plan.Resource!=p.LocalURL||p.Connection==nil||!p.Connection.Approved||p.Connection.Transport!="https"{s.page(w,r,"Connect first to check the application sign-in.");return}
+	if !ok||!s.localBindingMatches(p)||plan.Resource!=p.LocalURL||p.Connection==nil||!p.Connection.Approved||p.Connection.Transport!="https"{s.page(w,r,"Connect first to check the application sign-in.");return}
 	ctx,cancel:=context.WithTimeout(r.Context(),10*time.Second);defer cancel()
 	s.nativePending=nil
 	clientID,e:=registerNative(ctx,plan)
@@ -77,7 +78,7 @@ func(s *Session)nativeCallback(w http.ResponseWriter,r *http.Request){
 	fail:=func(message,reason string){s.nativeStatus[key]="key_required";delete(s.nativePlans,key);diagnostic.Local("component=native_oauth event="+reason);s.page(w,r,message)}
 	if q.Get("error")!=""||q.Get("code")==""||len(q.Get("code"))>8192||q.Get("iss")!=""&&q.Get("iss")!=f.Plan.Issuer{fail("Application sign-in was not completed. Connect again or use its connection key.","authorization_rejected");return}
 	p,e:=s.currentProject(r.Context(),f.Slug,f.Revision)
-	if e!=nil||p.LocalURL!=f.Plan.Resource||p.Connection==nil||!p.Connection.Approved||p.Connection.Transport!="https"{fail("Project changed. Connect again.","binding_changed");return}
+	if e!=nil||!s.localBindingMatches(p)||p.LocalURL!=f.Plan.Resource||p.Connection==nil||!p.Connection.Approved||p.Connection.Transport!="https"{fail("Project changed. Connect again.","binding_changed");return}
 	t,e:=nativeExchange(r.Context(),f.Plan,url.Values{"grant_type":{"authorization_code"},"client_id":{f.ClientID},"redirect_uri":{nativeCallbackURL},"code":{q.Get("code")},"code_verifier":{f.Verifier}})
 	if e!=nil{fail("The application's sign-in could not be completed. Connect again.","exchange_failed");return}
 	result:=probeLocalMCP(r.Context(),p.LocalURL,t.Access)
