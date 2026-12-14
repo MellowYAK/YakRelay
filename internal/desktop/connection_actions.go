@@ -149,6 +149,12 @@ func (s *Session) connectApplication(w http.ResponseWriter, r *http.Request, act
 	}
 	provided:=strings.TrimSpace(native)
 	if strings.HasPrefix(strings.ToLower(provided),"bearer "){provided=strings.TrimSpace(provided[7:])}
+	// Do not submit a pairing code to the local MCP bearer endpoint.
+	if (saveKey || action=="test") && s.nativeState(credentialKey)=="approval_pending" && len(provided)==12 && strings.Trim(provided,"0123456789abcdefABCDEF")=="" {
+		diagnostic.Local("component=native_oauth event=pairing_code_not_submitted")
+		s.page(w,r,"Approval code detected. Open the application's tray menu and approve there. For YakIndex select Approve MCP connection, enter the code and click Approve. Keep the browser tab open. If this is a permanent key, cancel approval first.")
+		return
+	}
 	if saveKey && (provided=="" || p.Connection==nil || p.Connection.Transport!="https") {
 		s.page(w,r,"Enter an application connection key. Approval codes belong in the application.")
 		return
@@ -232,11 +238,7 @@ func (s *Session) connectApplication(w http.ResponseWriter, r *http.Request, act
 				} else {s.page(w,r,"Application unavailable. Open it and try Start again.")}
 				return
 			}
-			if saveKey && s.nativeState(credentialKey)=="approval_pending" && len(provided)==12 && strings.Trim(provided,"0123456789abcdefABCDEF")==""{
-		s.page(w,r,"This looks like an approval code. Enter it in the application's approval window. The original request is still pending.")
-		return
-	}
-	if saveKey || (provided!="" && expectedURL=="") {
+			if saveKey || (provided!="" && expectedURL=="") {
 				s.page(w,r,"Key not saved. The application did not verify it. Enter approval codes in the application, not here. No new sign-in started.")
 				return
 			}

@@ -13,7 +13,10 @@ func nativeProbePassed(result string)bool{return strings.HasPrefix(result,"Local
 
 // A failed native refresh invalidates the readiness indication immediately.
 func (s *Session) nativeState(key string) string {
-	if f:=s.nativePending; f!=nil && key==s.transportKey(f.Slug)+"|"+f.Revision && time.Now().Before(f.Until){return "approval_pending"}
+	if f:=s.nativePending; f!=nil && key==s.transportKey(f.Slug)+"|"+f.Revision {
+		if time.Now().Before(f.Until){return "approval_pending"}
+		return "approval_expired"
+	}
 	if a:=s.nativeOAuth[key]; s.nativeStatus[key]=="ready" && a!=nil && a.failed.Load(){return "reauth_required"}
 	return s.nativeStatus[key]
 }
@@ -52,7 +55,7 @@ func(s *Session)nativeLogin(w http.ResponseWriter,r *http.Request){
 	s.nativePending=nil
 	clientID,e:=registerNative(ctx,plan)
 	if e!=nil{s.nativeStatus[key]="key_required";delete(s.nativePlans,key);diagnostic.Local("component=native_oauth event=registration_failed");s.page(w,r,"The application could not register a sign-in client. Use a connection key from the application.");return}
-	f:=nativeFlow{Plan:plan,State:random(),Verifier:random(),ClientID:clientID,Slug:p.Slug,Revision:p.Revision,Account:s.user.Slug,Base:s.base,Until:time.Now().Add(5*time.Minute),Auto:r.PostForm.Get("auto")=="yes"}
+	f:=nativeFlow{Plan:plan,State:random(),Verifier:random(),ClientID:clientID,Slug:p.Slug,Revision:p.Revision,Account:s.user.Slug,Base:s.base,Until:time.Now().Add(11*time.Minute),Auto:r.PostForm.Get("auto")=="yes"}
 	s.nativePending=&f
 	diagnostic.Local("component=native_oauth event=authorization_started")
 	nonce:=random()

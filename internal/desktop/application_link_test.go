@@ -84,6 +84,15 @@ func TestPasteLinkStartsApplicationLogin(t *testing.T) {
 			continue
 		}
 		pending=s.nativePending
+		if pending!=nil && len(projects)==1 {
+			keyForm:=url.Values{"slug":{projects[0].Slug},"revision":{projects[0].Revision},"native_token":{"AABB11223344"}}
+			req:=httptest.NewRequest("POST",s.URL()+"save_key",strings.NewReader(keyForm.Encode()))
+			req.Header.Set("Origin","http://"+Address)
+			req.Header.Set("Content-Type","application/x-www-form-urlencoded")
+			response:=httptest.NewRecorder()
+			s.Handler().ServeHTTP(response,req)
+			if !strings.Contains(response.Body.String(),"Approval code detected") || s.nativePending!=pending || strings.Contains(response.Body.String(),"AABB11223344"){t.Fatal("pairing code not handled locally")}
+		}
 		if w.Code!=200 || created!=1 || s.nativePending==nil || s.nativePending.ClientID!="local-fixture" || !strings.Contains(w.Body.String(),"/authorize?") || strings.Contains(w.Body.String(),"private-fixture-key") || s.transports.view(s.transportKey(projects[0].Slug)).Active {
 			t.Fatalf("expected automatic login before tunnel on attempt %d, status %d, reservations %d",i,w.Code,created)
 		}
