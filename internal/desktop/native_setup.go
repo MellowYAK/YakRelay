@@ -30,6 +30,7 @@ func(s *Session)cancelNativePending(slug string){
 func(s *Session)clearNativeProject(slug,rev string){
 	s.cancelNativePending(slug)
 	key:=s.transportKey(slug)+"|"+rev
+	_ = forgetSaved(key)
 	delete(s.nativeCredentials,key);delete(s.nativePlans,key);delete(s.nativeStatus,key);delete(s.nativeOAuth,key);delete(s.tests,key)
 }
 func (s *Session) waitingApproval(w http.ResponseWriter,r *http.Request) bool {
@@ -79,8 +80,9 @@ func(s *Session)nativeCallback(w http.ResponseWriter,r *http.Request){
 	result:=probeLocalMCP(r.Context(),p.LocalURL,t.Access)
 	if !nativeProbePassed(result){fail("The application did not accept this authorization. Check its permissions.","probe_rejected");return}
 	if len(s.nativeOAuth)>=32{s.nativeOAuth=map[string]*nativeAccess{}}
-	s.nativeOAuth[key]=&nativeAccess{Plan:f.Plan,ClientID:f.ClientID,Access:t.Access,Refresh:t.Refresh,Until:time.Now().Add(time.Duration(t.Expires)*time.Second)}
+	s.nativeOAuth[key]=&nativeAccess{vaultKey:key,Plan:f.Plan,ClientID:f.ClientID,Access:t.Access,Refresh:t.Refresh,Until:time.Now().Add(time.Duration(t.Expires)*time.Second)}
 	delete(s.nativeCredentials,key);delete(s.nativePlans,key)
+	if s.nativeOAuth[key].persist()!=nil{_ = forgetSaved(key);diagnostic.Local("component=native_oauth event=vault_write_failed")}
 	s.nativeStatus[key]="ready";s.tests[key]=result
 	if e=s.startReverse(s.transportKey(p.Slug),p,t.Access,f.Auto,s.transports.view(s.transportKey(p.Slug)).Active);e!=nil{
 		diagnostic.Local("component=native_oauth event=tunnel_start_failed")

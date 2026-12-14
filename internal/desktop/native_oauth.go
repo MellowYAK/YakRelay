@@ -36,6 +36,7 @@ type nativeFlow struct {
 	Auto bool
 }
 type nativeAccess struct {
+ vaultKey string
 	mu sync.Mutex
 	failed atomic.Bool
 	Plan nativePlan
@@ -187,6 +188,7 @@ func (a *nativeAccess) get(ctx context.Context)(string,error){
 	t,e:=nativeExchange(ctx,a.Plan,url.Values{"grant_type":{"refresh_token"},"client_id":{a.ClientID},"refresh_token":{a.Refresh}})
 	if e!=nil{a.failed.Store(true);diagnostic.Local("component=native_oauth event=refresh_failed");return "",e}
 	a.Access=t.Access;a.Until=time.Now().Add(time.Duration(t.Expires)*time.Second);if t.Refresh!=""{a.Refresh=t.Refresh}
+	if a.vaultKey!="" && a.persist()!=nil{diagnostic.Local("component=native_oauth event=vault_write_failed")}
 	a.failed.Store(false)
 	diagnostic.Local("component=native_oauth event=refresh_success");return a.Access,nil
 }

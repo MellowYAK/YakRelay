@@ -105,7 +105,7 @@ func (s *Session) connectApplication(w http.ResponseWriter, r *http.Request, act
 		// the expired attempt and its sign-in prompt.
 		attempt := key + "|" + rev
 		delete(s.nativePlans, attempt)
-		delete(s.nativeStatus, attempt)
+		if s.nativeStatus[attempt]=="ready" || s.nativeOAuth[attempt]!=nil || s.nativeCredentials[attempt]!="" {s.nativeStatus[attempt]="stopped"} else {delete(s.nativeStatus,attempt)}
 		delete(s.tests, attempt)
 		s.page(w, r, "Disconnected. Select Connect to check the application again.")
 		return
@@ -131,6 +131,16 @@ func (s *Session) connectApplication(w http.ResponseWriter, r *http.Request, act
 		s.page(w,r,"Pending approval cancelled. You can start a new sign-in.")
 		return
 	}
+	if action=="forget" {
+		if !s.transports.stop(key){s.page(w,r,"Wait for the connection to stop.");return}
+		if forgetSaved(credentialKey)!=nil{s.page(w,r,"Could not remove saved access.");return}
+		s.clearNativeProject(slug,rev)
+		s.page(w,r,"Saved access removed from this computer.")
+		return
+	}
+	s.restoreAccess(p)
+	startOnly:=action=="start"
+	if startOnly{action="connect";native=""}
 	saveKey := action=="save_key"
 	if saveKey {action="connect"}
 	if (action=="connect"||action=="reconnect") && s.nativeState(credentialKey)=="approval_pending" && !saveKey {
@@ -215,7 +225,18 @@ func (s *Session) connectApplication(w http.ResponseWriter, r *http.Request, act
 		if len(s.tests)>=128{s.tests=map[string]string{}}
 		s.tests[credentialKey]=result
 		if !nativeProbePassed(result){
-			if saveKey || (provided!="" && expectedURL=="") {
+			if startOnly {
+				if challenge.Status==401||challenge.Status==403 {
+					s.nativeStatus[credentialKey]="reauth_required"
+					s.page(w,r,"Access needs renewal. Select Connect to approve again.")
+				} else {s.page(w,r,"Application unavailable. Open it and try Start again.")}
+				return
+			}
+			if saveKey && s.nativeState(credentialKey)=="approval_pending" && len(provided)==12 && strings.Trim(provided,"0123456789abcdefABCDEF")==""{
+		s.page(w,r,"This looks like an approval code. Enter it in the application's approval window. The original request is still pending.")
+		return
+	}
+	if saveKey || (provided!="" && expectedURL=="") {
 				s.page(w,r,"Key not saved. The application did not verify it. Enter approval codes in the application, not here. No new sign-in started.")
 				return
 			}
@@ -252,7 +273,10 @@ func (s *Session) connectApplication(w http.ResponseWriter, r *http.Request, act
 		s.cancelNativePending(slug)
 		s.nativeStatus[credentialKey]="ready"
 		delete(s.nativePlans,credentialKey)
+		remembered:=false
 		if provided!=""{
+			remembered=saveAccess(credentialKey,p.LocalURL,savedAccess{Bearer:provided})==nil
+			if !remembered{_ = forgetSaved(credentialKey)}
 			if len(s.nativeCredentials)>=32{s.nativeCredentials=map[string]string{}}
 			delete(s.nativeOAuth,credentialKey)
 			s.nativeCredentials[credentialKey]=provided
@@ -263,7 +287,7 @@ func (s *Session) connectApplication(w http.ResponseWriter, r *http.Request, act
 			return
 		}
 		if provided!="" {
-			s.page(w,r,"Key verified and saved for this sign-in. Waiting for the relay connection.")
+			if remembered{s.page(w,r,"Verified and saved securely on this PC. Starting relay.")}else{s.page(w,r,"Verified for this session only. Secure storage unavailable.")}
 			return
 		}
 		s.page(w, r, "Application verified. Connecting secure tunnel. ChatGPT authorization is a separate step.")
