@@ -170,7 +170,7 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	}
 	req("GET", consentURL.String(), "", "", nil, 400)
 	w = req("GET", consentURL.String(), "", "", c, 200)
-	if w.Header().Get("Referrer-Policy") != "same-origin" || !strings.Contains(w.Body.String(), "Allow project access") || !strings.Contains(w.Body.String(), "data-message") || !strings.Contains(w.Header().Get("Content-Security-Policy"), "nonce-") {
+	if w.Header().Get("Referrer-Policy") != "same-origin" || !strings.Contains(w.Body.String(), "Allow application access") || !strings.Contains(w.Body.String(), "data-message") || !strings.Contains(w.Header().Get("Content-Security-Policy"), "nonce-") {
 		t.Fatal("consent page must preserve same-origin POST Origin")
 	}
 	formBody := url.Values{"key": {consent}, "decision": {"allow"}}.Encode()
@@ -249,6 +249,13 @@ func TestConsentOfflinePreservesValidGrant(t *testing.T) {
 	g, ok := o.target(context.Background(), base+"/mike/demo/mcp")
 	if !ok {
 		t.Fatal("fixture grant unavailable")
+	}
+	q := url.Values{"resource": {base+"/mike/demo/mcp"}, "response_type": {"code"}, "client_id": {oauthClientID}, "redirect_uri": {chatGPTCallback}, "state": {"private-test-state"}, "code_challenge_method": {"S256"}, "code_challenge": {hashOAuth(randomOAuth())}}
+	w := httptest.NewRecorder()
+	o.ServeHTTP(w, httptest.NewRequest("GET", base+"/oauth/authorize?"+q.Encode(), nil))
+	body := w.Body.String()
+	if w.Code != 503 || !strings.Contains(body, "Check connection again") || !strings.Contains(body, q.Get("resource")) || strings.Contains(body, q.Get("state")) || strings.Contains(body,"decision") || len(o.pending)+len(o.consent)+len(o.codes) != 0 || w.Header().Get("Set-Cookie") != "" {
+		t.Fatal("offline authorization must give recovery instructions without starting a grant")
 	}
 	key, browser := randomOAuth(), randomOAuth()
 	o.consent[key] = oauthFlow{Grant: g, Browser: browser, Until: time.Now().Add(time.Minute), State: "client-state", Challenge: hashOAuth(randomOAuth())}

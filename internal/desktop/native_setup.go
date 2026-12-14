@@ -13,7 +13,7 @@ func nativeProbePassed(result string)bool{return strings.HasPrefix(result,"Local
 
 // A failed native refresh invalidates the readiness indication immediately.
 func (s *Session) nativeState(key string) string {
-	if a:=s.nativeOAuth[key]; a!=nil && a.failed.Load(){return "reauth_required"}
+	if a:=s.nativeOAuth[key]; s.nativeStatus[key]=="ready" && a!=nil && a.failed.Load(){return "reauth_required"}
 	return s.nativeStatus[key]
 }
 func(s *Session)resetNative(){
@@ -73,7 +73,11 @@ func(s *Session)nativeCallback(w http.ResponseWriter,r *http.Request){
 	s.nativeOAuth[key]=&nativeAccess{Plan:f.Plan,ClientID:f.ClientID,Access:t.Access,Refresh:t.Refresh,Until:time.Now().Add(time.Duration(t.Expires)*time.Second)}
 	delete(s.nativeCredentials,key);delete(s.nativePlans,key)
 	s.nativeStatus[key]="ready";s.tests[key]=result
-	if e=s.startReverse(s.transportKey(p.Slug),p,t.Access,f.Auto,s.transports.view(s.transportKey(p.Slug)).Active);e!=nil{fail("Application approved but the tunnel could not start. Reconnect.","tunnel_start_failed");return}
+	if e=s.startReverse(s.transportKey(p.Slug),p,t.Access,f.Auto,s.transports.view(s.transportKey(p.Slug)).Active);e!=nil{
+		diagnostic.Local("component=native_oauth event=tunnel_start_failed")
+		s.page(w,r,"Application verified. The relay connection could not start. Select Reconnect.")
+		return
+	}
 	diagnostic.Local("component=native_oauth event=application_verified_tunnel_requested")
 	http.Redirect(w,r,s.Path(),http.StatusSeeOther)
 }

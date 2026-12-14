@@ -98,7 +98,13 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 			s.page(w, r, "Disconnect requested; owned process has not exited yet.")
 			return
 		}
-		s.page(w, r, "Local connection stopped (only processes owned by this client).")
+		// Keep valid session credentials for the next connection, but discard
+		// the expired attempt and its sign-in prompt.
+		attempt := key + "|" + rev
+		delete(s.nativePlans, attempt)
+		delete(s.nativeStatus, attempt)
+		delete(s.tests, attempt)
+		s.page(w, r, "Disconnected. Select Connect to check the application again.")
 		return
 	}
 	p, e := s.currentProject(r.Context(), slug, rev)
@@ -202,11 +208,16 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 					s.nativePlans[credentialKey]=plan
 					s.nativeStatus[credentialKey]="oauth_ready"
 					diagnostic.Local("component=native_oauth event=discovery_success")
-					s.page(w,r,"This application requires approval. Select Sign in to application to continue.")
+					s.page(w,r,p.Name + " offers sign-in. Select Sign in to application below to grant access.")
 					return
 				}
-				diagnostic.Local("component=native_oauth event=connection_key_required")
-				s.page(w,r,"This application requires a connection key or denied access. Open its connection settings. No new connection has been opened.")
+				diagnostic.Local(fmt.Sprintf("component=native_oauth event=connection_key_required status=%d credential_supplied=%t", challenge.Status, native != ""))
+				if native != "" {
+					s.nativeStatus[credentialKey] = "access_denied"
+					s.page(w, r, fmt.Sprintf("%s refused access with the supplied credentials (HTTP %d). Check access permissions or replace the connection key, then select Connect.", p.Name, challenge.Status))
+					return
+				}
+				s.page(w, r, fmt.Sprintf("%s refused access (HTTP %d). No compatible sign-in was detected. Check the application's MCP permissions, import its connection file or enter its key below, then select Connect.", p.Name, challenge.Status))
 				return
 			}
 			s.nativeStatus[credentialKey]="unavailable"

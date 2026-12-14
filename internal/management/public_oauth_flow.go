@@ -77,7 +77,10 @@ func (o *OAuthBroker) authorize(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !o.online(g) {
-		http.Error(w, "Connect the project in YakRelay before authorizing it.", 503)
+		renderConsent(w, http.StatusServiceUnavailable, consentView{
+			Offline: true, Resource: o.resource(g.User, g.Project),
+			Message: "ChatGPT is requesting access to a local application through YakRelay. The application is not connected to the relay yet.",
+		})
 		return
 	}
 	key := randomOAuth()
@@ -110,9 +113,13 @@ func (o *OAuthBroker) callback(w http.ResponseWriter, r *http.Request) {
 	flowCookie(w, key, "", -1)
 	log.Printf("public_oauth flow=%s event=identity_exchange_start", f.Trace)
 	sub, e := o.Identity.Exchange(r.Context(), q.Get("code"), f.Verifier)
-	if e != nil || sub != f.Grant.Subject || !o.current(r.Context(), f.Grant) || !o.online(f.Grant) {
+	if e != nil || sub != f.Grant.Subject || !o.current(r.Context(), f.Grant) {
 		log.Printf("public_oauth flow=%s event=identity_or_project_rejected", f.Trace)
-		http.Error(w, "Project owner authorization required.", 403)
+		http.Error(w, "Sign in with the YakRelay account that owns this application connection.", 403)
+		return
+	}
+	if !o.online(f.Grant) {
+		renderConsent(w, http.StatusServiceUnavailable, consentView{Failure: true, Message: "The application disconnected during sign-in. Reconnect it in YakRelay, then start a new connection in ChatGPT."})
 		return
 	}
 	consent := randomOAuth()
@@ -137,7 +144,7 @@ func consentFailure(w http.ResponseWriter, status int, reason string) {
 	case "expired_or_used":
 		message = "Authorization expired, was already submitted, or the relay restarted. Start a new connection."
 	case "project_changed":
-		message = "The project reservation changed. Verify it in YakRelay and start a new connection."
+		message = "The application address changed. Verify it in YakRelay and start a new connection."
 	case "origin_rejected":
 		message = "The browser rejected the request origin. Start a new connection."
 	}
@@ -184,7 +191,7 @@ func (o *OAuthBroker) consentGrant(w http.ResponseWriter, r *http.Request, key s
 
 func (o *OAuthBroker) offlineConsent(w http.ResponseWriter, key string, f oauthFlow) {
 	log.Print("public_oauth consent waiting: tunnel_offline")
-	renderConsent(w, http.StatusServiceUnavailable, consentView{Resource: o.resource(f.Grant.User, f.Grant.Project), Key: key, Offline: true, Message: "Reconnect the project in YakRelay, then check again before this authorization expires."})
+	renderConsent(w, http.StatusServiceUnavailable, consentView{Resource: o.resource(f.Grant.User, f.Grant.Project), Key: key, Offline: true, Message: "The connection to your application was interrupted. Reconnect it before this request expires."})
 }
 
 func (o *OAuthBroker) showConsent(w http.ResponseWriter, r *http.Request) {
@@ -207,7 +214,11 @@ func (o *OAuthBroker) showConsent(w http.ResponseWriter, r *http.Request) {
 
 var consentPage = template.Must(template.New("consent").Parse(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="same-origin"><title>YakRelay | Authorization</title><style nonce="{{.Nonce}}">
 :root{color-scheme:dark;font:16px/1.55 system-ui,sans-serif;background:#101827;color:#edf4ff}*{box-sizing:border-box}body{min-height:100vh;margin:0;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at top,#26434e,#101827 70%)}main{width:min(100%,540px);padding:32px;background:#1a2639;border:1px solid #40536b;border-radius:22px;box-shadow:0 20px 70px #0005}.brand{display:flex;align-items:center;gap:12px;font-weight:700;color:#a8bacd}.mark{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#4ad7b0;color:#10251e;font-size:24px}h1{line-height:1.2;margin:26px 0 12px;font-size:29px}p,footer{color:#b4c5d8}.resource{padding:15px;background:#101827;border:1px solid #40536b;border-radius:10px;margin:20px 0;overflow-wrap:anywhere}.resource code{display:block;color:#72e3c2;font-size:13px;margin-top:7px}.notice{background:#29303a;border-left:3px solid #f3cf83;padding:14px;border-radius:6px;font-size:14px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}button,a.button{flex:1;cursor:pointer;border:0;border-radius:10px;background:#4ad7b0;color:#10251e;text-decoration:none;font:inherit;font-weight:700;padding:13px 18px;text-align:center}.secondary{background:#34465e;color:white}button[aria-disabled=true]{opacity:.65;cursor:wait}.waiting{display:flex;align-items:center;gap:10px;margin-top:15px;color:#b5e8db}.waiting[hidden]{display:none}.spin{width:18px;height:18px;border:2px solid #6c8794;border-top-color:#4ad7b0;border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}footer{border-top:1px solid #40536b;margin-top:24px;padding-top:15px;font-size:13px}
-</style></head><body><main><div class="brand"><span class="mark">Y</span>YakRelay | Secure connection</div>{{if .Failure}}<h1>Authorization could not be completed</h1><p role="alert">{{.Message}}</p><div class="actions"><a class="button" href="https://chatgpt.com/">Return to ChatGPT</a></div>{{else if .Offline}}<h1>Waiting for YakRelay</h1><p class="waiting" role="status"><span class="spin" aria-hidden="true"></span>Relay tunnel offline</p><p>{{.Message}}</p><div class="resource">Project<code>{{.Resource}}</code></div><div class="actions"><a class="button" href="/oauth/consent?key={{.Key}}">Check connection again</a></div>{{else}}<h1>Authorize ChatGPT</h1><p>Connect ChatGPT to your local MCP project.</p><div class="resource">Requested project<code>{{.Resource}}</code></div><div class="notice">This grants access to the MCP capabilities exposed by your application, including any write or destructive tools it permits. The application's own permissions still apply.</div><form method="post" action="/oauth/consent"><input type="hidden" name="key" value="{{.Key}}"><div class="actions"><button name="decision" value="allow">Allow project access</button><button class="secondary" name="decision" value="deny">Deny</button></div><div class="waiting" role="status" aria-live="polite" hidden><span class="spin" aria-hidden="true"></span><span data-message></span></div></form><script nonce="{{.Nonce}}">const f=document.querySelector("form");f.addEventListener("submit",function(e){if(f.dataset.busy==="1"){e.preventDefault();return;}f.dataset.busy="1";const choice=e.submitter?e.submitter.value:"";f.querySelectorAll("button").forEach(b=>b.setAttribute("aria-disabled","true"));f.querySelector(".waiting").hidden=false;f.querySelector("[data-message]").textContent=choice==="deny"?"Declining access. Returning to ChatGPT...":"Authorizing project. Returning to ChatGPT...";});window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});</script>{{end}}<footer>Project access is bound to your account and reservation. Your local MCP credentials remain on your device.</footer></main></body></html>`))
+</style></head><body><main><div class="brand"><span class="mark">Y</span>YakRelay | Secure connection</div>{{if .Failure}}<h1>Authorization could not be completed</h1><p role="alert">{{.Message}}</p><div class="actions"><a class="button" href="https://chatgpt.com/">Return to ChatGPT</a></div>{{else if .Offline}}<h1>Waiting for YakRelay</h1><p role="status">{{.Message}}</p><div class="resource">Application address requested by ChatGPT<code>{{.Resource}}</code></div>
+<ol><li>Open YakRelay on your computer. Find the application with this address.</li>
+<li>Select <strong>Connect</strong>. If asked, sign in to that application or add its connection key in YakRelay.</li>
+<li>Once the application is connected, return here and check again.</li></ol>
+<div class="actions">{{if .Key}}<a class="button" href="/oauth/consent?key={{.Key}}">Check connection again</a>{{else}}<button type="button" id="retry">Check connection again</button><script nonce="{{.Nonce}}">document.getElementById("retry").addEventListener("click",function(){window.location.reload();});</script><noscript>Refresh this page to check again.</noscript>{{end}}</div>{{else}}<h1>Authorize ChatGPT</h1><p>Connect ChatGPT to your local application through YakRelay.</p><div class="resource">Application address<code>{{.Resource}}</code></div><div class="notice">This grants access to the MCP capabilities exposed by your application, including any write or destructive tools it permits. The application's own permissions still apply.</div><form method="post" action="/oauth/consent"><input type="hidden" name="key" value="{{.Key}}"><div class="actions"><button name="decision" value="allow">Allow application access</button><button class="secondary" name="decision" value="deny">Deny</button></div><div class="waiting" role="status" aria-live="polite" hidden><span class="spin" aria-hidden="true"></span><span data-message></span></div></form><script nonce="{{.Nonce}}">const f=document.querySelector("form");f.addEventListener("submit",function(e){if(f.dataset.busy==="1"){e.preventDefault();return;}f.dataset.busy="1";const choice=e.submitter?e.submitter.value:"";f.querySelectorAll("button").forEach(b=>b.setAttribute("aria-disabled","true"));f.querySelector(".waiting").hidden=false;f.querySelector("[data-message]").textContent=choice==="deny"?"Declining access. Returning to ChatGPT...":"Authorizing application access. Returning to ChatGPT...";});window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});</script>{{end}}<footer>Your application credentials stay on your computer. Never enter a connection key on this page.</footer></main></body></html>`))
 
 func (o *OAuthBroker) approve(w http.ResponseWriter, r *http.Request) {
 	if !oauthForm(w, r) {

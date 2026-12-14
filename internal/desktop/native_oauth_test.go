@@ -52,6 +52,7 @@ func TestNativeOAuthDiscoveryExchangeAndRefresh(t *testing.T) {
 	ctx,cancel:=context.WithTimeout(context.Background(),10*time.Second);defer cancel()
 	var ch nativeChallenge
 	if got:=probeLocalMCPChallenge(ctx,base+"/mcp",&ch);nativeProbePassed(got)||ch.Status!=401{t.Fatal("expected challenge",got)}
+	if fallback,err:=discoverNative(ctx,base+"/mcp",nativeChallenge{Status:403});err!=nil||fallback.Issuer!=base{t.Fatal("missing challenge should use matching local metadata",err)}
 	plan,e:=discoverNative(ctx,base+"/mcp",ch)
 	if e!=nil||plan.Scope!="read"{t.Fatal("discovery failed",e)}
 	id,e:=registerNative(ctx,plan);if e!=nil||id!="fixture-client"{t.Fatal("registration failed",e)}
@@ -72,7 +73,9 @@ func TestNativeOAuthRejectsUnsafeOrUnsupported(t *testing.T){
 	for _,v:=range []string{"127.0.0.1","10.0.0.1","169.254.169.254","::1","fc00::1","100.64.0.1","::ffff:192.168.1.1","64:ff9b::a00:1"}{
 		if publicNativeIP(netip.MustParseAddr(v)){t.Fatal("nonpublic address accepted")}
 	}
-	if _,e:=discoverNative(context.Background(),local.String(),nativeChallenge{Status:403});e==nil{t.Fatal("invented OAuth from naked 403")}
+	denied:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){w.WriteHeader(403)}))
+	defer denied.Close()
+	if _,e:=discoverNative(context.Background(),denied.URL+"/mcp",nativeChallenge{Status:403});e==nil{t.Fatal("invented OAuth from naked 403")}
 	s:=New();s.nativePending=&nativeFlow{Slug:"demo",State:"fixture",Until:time.Now().Add(time.Minute)}
 	s.cancelNativePending("other");if s.nativePending==nil{t.Fatal("unrelated pending grant cleared")}
 	s.cancelNativePending("demo");if s.nativePending!=nil{t.Fatal("pending authorization not cleared")}

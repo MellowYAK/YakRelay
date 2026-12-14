@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "0.1.0-dev.34",
+  "version": "0.1.0-dev.35",
   "design_baseline": "V3 public component IDs; full research retained separately",
   "status": "BOOTSTRAP",
   "components": [
@@ -295,11 +295,13 @@
       "actual_files": [
         "internal/management/oidc.go",
         "internal/mcpedge/edge.go",
-        "internal/mcpedge/modern.go"
+        "internal/mcpedge/modern.go",
+        "internal/management/public_oauth_flow.go",
+        "internal/management/public_oauth_test.go"
       ],
       "implementation_status": "PARTIAL",
       "verification_status": "PARTIAL_PUBLIC_AUTH_REJECTIONS_AND_CHATGPT_LOGIN_VERIFIED",
-      "deployment_status": "NOT_DEPLOYED",
+      "deployment_status": "DEV_35_PENDING",
       "customer_acceptance": "NOT_ACCEPTED"
     },
     {
@@ -319,7 +321,7 @@
       ],
       "implementation_status": "PARTIAL_SOURCE_CANDIDATE",
       "verification_status": "NOT_RUN",
-      "deployment_status": "NOT_DEPLOYED",
+      "deployment_status": "DEV_35_PENDING",
       "customer_acceptance": "NOT_ACCEPTED"
     },
     {
@@ -481,10 +483,14 @@
         "API-01",
         "CLI-03"
       ],
-      "actual_files": [],
-      "implementation_status": "NOT_STARTED",
+      "actual_files": [
+        "internal/desktop/desktop.go",
+        "internal/desktop/connection_actions.go",
+        "internal/desktop/connection_actions_test.go"
+      ],
+      "implementation_status": "PARTIAL",
       "verification_status": "NOT_RUN",
-      "deployment_status": "NOT_DEPLOYED",
+      "deployment_status": "DEV_35_PENDING",
       "customer_acceptance": "NOT_ACCEPTED"
     },
     {

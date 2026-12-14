@@ -94,9 +94,11 @@ func hasNative(v []string,s string)bool{for _,x:=range v{if x==s{return true}};r
 func discoverNative(ctx context.Context,resource string,ch nativeChallenge)(nativePlan,error){
 	local,e:=url.Parse(resource);if e!=nil{return nativePlan{},errNative}
 	if ch.Status!=401&&ch.Status!=403{return nativePlan{},errNative}
-	if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(ch.Header)),"bearer"){return nativePlan{},errNative}
+	// Some applications omit WWW-Authenticate. Only try well-known
+	// metadata on the selected origin, and still require an exact resource match.
+	if ch.Header != "" && !strings.HasPrefix(strings.ToLower(strings.TrimSpace(ch.Header)),"bearer"){return nativePlan{},errNative}
 	m:=challengeMetadata.FindStringSubmatch(ch.Header)
-	if ch.Status==403&&len(m)==0{return nativePlan{},errNative}
+	if len(m)==0 && strings.Contains(strings.ToLower(ch.Header),"resource_metadata"){return nativePlan{},errNative}
 	candidates:=[]string{}
 	if len(m)==2{candidates=append(candidates,m[1])}else{
 		base:=local.Scheme+"://"+local.Host

@@ -134,6 +134,26 @@ func TestDashboardConnectionControls(t *testing.T) {
 	if w.Code != 200 || s.transports.view(s.transportKey(p.Slug)).Active {
 		t.Fatal("disconnect failed")
 	}
+	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer origin.Close()
+	p.LocalURL = origin.URL + "/mcp"
+	p.Connection.Transport = "https"
+	p.Connection.State = "dynamic_ready"
+	p.Connection.LocalURL = p.LocalURL
+	key := s.transportKey(p.Slug) + "|" + rev
+	for _, action := range []string{"connect", "reconnect"} {
+		w = post(action, "http://"+Address)
+		if s.nativeState(key) != "key_required" || !strings.Contains(w.Body.String(), "HTTP 403") || s.transports.view(s.transportKey(p.Slug)).Active {
+			t.Fatal("access denial not reported correctly", action)
+		}
+	}
+	s.nativePlans[key] = nativePlan{Register: "https://example.invalid/register"}
+	w = post("disconnect", "http://"+Address)
+	if s.nativeState(key) != "" || s.nativePlans[key].Register != "" || s.tests[key] != "" || strings.Contains(w.Body.String(), "HTTP 403") {
+		t.Fatal("stale access prompt after disconnect")
+	}
 	p.Connection.Approved = false
 	p.Connection.State = "binding_mismatch"
 	w = post("connect", "http://"+Address)
