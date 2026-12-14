@@ -7,8 +7,8 @@ func TestRelayTransportBoundary(t *testing.T){
  h:=http.Header{"Authorization":{"secret"},"Cookie":{"secret"},"Accept":{"application/json","bad\r\nHeader:value"},"Mcp-Session-Id":{strings.Repeat("a",8193)}}
  for i:=0;i<20;i++{h.Add("Content-Type","application/json")}
  out:=headers(h,false)
- if out.Get("Authorization")!=""||out.Get("Cookie")!=""||out.Get("Mcp-Session-Id")!=""||len(out.Values("Accept"))!=1||len(out.Values("Content-Type"))!=limits.Default().HeaderValues{t.Fatal("header boundary failed")}
- b:=requestBudget{config:limits.Default()};now:=time.Now();for i:=0;i<b.config.RequestBurst;i++{if !b.allow(now){t.Fatal("legitimate burst rejected")}};if b.allow(now){t.Fatal("budget exceeded")};if !b.allow(now.Add(time.Second)){t.Fatal("budget failed to replenish")}
+ if out.Get("Authorization")!=""||out.Get("Cookie")!=""||out.Get("Mcp-Session-Id")!=""||len(out.Values("Accept"))!=1||len(out.Values("Content-Type"))!=20{t.Fatal("header boundary failed")}
+ b:=requestBudget{config:limits.Recommended()};now:=time.Now();for i:=0;i<b.config.RequestBurst;i++{if !b.allow(now){t.Fatal("legitimate burst rejected")}};if b.allow(now){t.Fatal("budget exceeded")};if !b.allow(now.Add(time.Second)){t.Fatal("budget failed to replenish")}
 }
 
 func TestOwnerConfigurableBudget(t *testing.T){c:=limits.Default();c.RequestBurst=3;c.RequestsPerSecond=2;b:=requestBudget{config:c};now:=time.Now();for i:=0;i<3;i++{if !b.allow(now){t.Fatal("early limit")}};if b.allow(now){t.Fatal("configured burst ignored")};c.RequestBurst=0;c.RequestsPerSecond=0;b=requestBudget{config:c};for i:=0;i<100;i++{if !b.allow(now){t.Fatal("disabled quota still enforced")}}}

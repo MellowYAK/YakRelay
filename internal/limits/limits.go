@@ -29,7 +29,9 @@ type Config struct {
  RetainedConnections int `json:"retained_connections"`
  ApprovedBindings int `json:"approved_bindings"`
 }
-func Default()Config{return Config{40,10,900,3600,64*1024*1024,1024*1024,8,32768,8,8192,32,128,128}}
+// Keep dev.41 throughput behavior unless the device owner enables new quotas.
+func Default()Config{return Config{HeaderValueBytes:8192}}
+func Recommended()Config{return Config{40,10,900,3600,64*1024*1024,1024*1024,8,32768,8,8192,32,128,128}}
 func(c Config)Validate()error{
  for _,v:=range []int{c.RequestBurst,c.RequestsPerSecond,c.RequestTimeoutSeconds,c.StreamTimeoutSeconds,c.RequestBytes,c.ConcurrentRequests,c.HeaderBytes,c.HeaderValues,c.HeaderValueBytes,c.ActiveConnections,c.RetainedConnections,c.ApprovedBindings}{if v<0{return errors.New("limits must be nonnegative integers")}}
  if c.ResponseBytes<0{return errors.New("response bytes must be nonnegative")}
