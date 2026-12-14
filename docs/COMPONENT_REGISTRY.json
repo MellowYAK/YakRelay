@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "0.1.0-dev.35",
+  "version": "0.1.0-dev.36",
   "design_baseline": "V3 public component IDs; full research retained separately",
   "status": "BOOTSTRAP",
   "components": [
@@ -318,11 +318,12 @@
         "internal/desktop/local_probe.go",
         "internal/desktop/connection_actions.go",
         "internal/desktop/reverse.go",
-        "internal/reverse/client.go"
+        "internal/reverse/client.go",
+        "internal/desktop/application_link_test.go"
       ],
       "implementation_status": "PARTIAL",
       "verification_status": "LOCAL_FIXTURE_ONLY",
-      "deployment_status": "DEV_35_DEPLOYED",
+      "deployment_status": "DEV_36_CLIENT_PENDING",
       "customer_acceptance": "NOT_ACCEPTED",
       "evidence_dev35": "docs/VALIDATION.md#dev35"
     },
@@ -488,11 +489,12 @@
       "actual_files": [
         "internal/desktop/desktop.go",
         "internal/desktop/connection_actions.go",
-        "internal/desktop/connection_actions_test.go"
+        "internal/desktop/connection_actions_test.go",
+        "internal/desktop/application_link_test.go"
       ],
       "implementation_status": "PARTIAL",
       "verification_status": "DESKTOP_TESTS_AND_WINDOWS_STARTUP_VERIFIED",
-      "deployment_status": "DEV_35_DEPLOYED",
+      "deployment_status": "DEV_36_CLIENT_PENDING",
       "customer_acceptance": "NOT_ACCEPTED",
       "evidence_dev35": "docs/VALIDATION.md#dev35"
     },

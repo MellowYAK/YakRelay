@@ -55,7 +55,13 @@ func probeLocalMCPChallenge(ctx context.Context, raw string, challenge *nativeCh
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == 401 || resp.StatusCode == 403 {
-		if challenge != nil { challenge.Status = resp.StatusCode; challenge.Header = resp.Header.Get("WWW-Authenticate") }
+		if challenge != nil { challenge.Status = resp.StatusCode; challenge.Header = resp.Header.Get("WWW-Authenticate")
+			for _, h := range resp.Header.Values("WWW-Authenticate") {
+				if strings.HasPrefix(strings.ToLower(strings.TrimSpace(h)), "bearer ") {
+					challenge.Header = h
+					break
+				}
+			} }
 		return "Local MCP: authentication required or access denied (use the service's existing credentials)"
 	}
 	if resp.StatusCode != 200 {

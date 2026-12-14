@@ -27,6 +27,7 @@ var challengeScope = regexp.MustCompile(`(?i)(?:^|[ ,])scope="([^"]*)"`)
 
 type nativePlan struct {
 	Resource, Issuer, Authorize, Token, Register, Scope string
+	RequirePublicConfirmation bool
 }
 type nativeFlow struct {
 	Plan nativePlan
@@ -111,30 +112,60 @@ func discoverNative(ctx context.Context,resource string,ch nativeChallenge)(nati
 	for _,raw:=range candidates{
 		u,e:=nativeURL(raw,local);if e!=nil||!sameNativeOrigin(u,local){continue}
 		pr.Resource="";pr.Servers=nil
-		if nativeJSON(ctx,c,"GET",u.String(),"",nil,&pr)==nil&&pr.Resource==resource&&len(pr.Servers)==1{found=true;break}
+		if nativeJSON(ctx,c,"GET",u.String(),"",nil,&pr)==nil {
+			if pr.Resource!=resource || len(pr.Servers)!=1 {return nativePlan{},errNative}
+			found=true
+			break
+		}
 	}
-	if !found{return nativePlan{},errNative}
-	issuer,e:=nativeURL(pr.Servers[0],local);if e!=nil{return nativePlan{},errNative}
-	meta:=*issuer;meta.Path="/.well-known/oauth-authorization-server"+strings.TrimSuffix(issuer.Path,"/");meta.RawPath=""
-	var a struct{
-		Issuer string `json:"issuer"`
-		Auth string `json:"authorization_endpoint"`
-		Token string `json:"token_endpoint"`
-		Register string `json:"registration_endpoint"`
-		PKCE []string `json:"code_challenge_methods_supported"`
-		Methods []string `json:"token_endpoint_auth_methods_supported"`
+	// Older MCP servers advertise authorization metadata directly. Never
+	// replace an explicit resource metadata challenge with a guessed issuer.
+	if !found && len(m)!=0 { return nativePlan{},errNative }
+	issuers := pr.Servers
+	if !found {
+		root := local.Scheme + "://" + local.Host
+		issuers = []string{root}
+		if local.Path!="/" { issuers=append(issuers,resource) }
 	}
-	if nativeJSON(ctx,c,"GET",meta.String(),"",nil,&a)!=nil||a.Issuer!=pr.Servers[0]||!hasNative(a.PKCE,"S256")||!hasNative(a.Methods,"none"){return nativePlan{},errNative}
+	for _,id := range issuers {
+		issuer,err := nativeURL(id,local)
+		if err!=nil || issuer.RawPath!="" || issuer.String()!=id {return nativePlan{},errNative}
+		path:=strings.TrimSuffix(issuer.Path,"/")
+		base:=issuer.Scheme+"://"+issuer.Host
+		paths:=[]string{"/.well-known/oauth-authorization-server"+path,"/.well-known/openid-configuration"+path}
+		if path!="" {paths=append(paths,path+"/.well-known/openid-configuration")}
+		for _,route:=range paths {
+			if ctx.Err()!=nil { return nativePlan{},errNative }
+			var a nativeServerMetadata
+			if nativeJSON(ctx,c,http.MethodGet,base+route,"",nil,&a)!=nil {continue}
+			if a.Issuer!=id && !(issuer.Path=="" && a.Issuer==id+"/"){return nativePlan{},errNative}
+			if a.Register==""||!hasNative(a.PKCE,"S256")||len(a.Methods)>0&&!hasNative(a.Methods,"none"){continue}
+			return checkedNativePlan(ctx,resource,ch,local,issuer,a)
+		}
+	}
+	return nativePlan{},errNative
+}
+
+type nativeServerMetadata struct {
+	Issuer string `json:"issuer"`
+	Auth string `json:"authorization_endpoint"`
+	Token string `json:"token_endpoint"`
+	Register string `json:"registration_endpoint"`
+	PKCE []string `json:"code_challenge_methods_supported"`
+	Methods []string `json:"token_endpoint_auth_methods_supported"`
+}
+
+func checkedNativePlan(ctx context.Context,resource string,ch nativeChallenge,local,issuer *url.URL,a nativeServerMetadata)(nativePlan,error) {
 	for _,raw:=range []string{a.Auth,a.Token,a.Register}{u,e:=nativeURL(raw,local);if e!=nil||!sameNativeOrigin(u,issuer){return nativePlan{},errNative}}
 	if !sameNativeOrigin(issuer,local){ips,e:=net.DefaultResolver.LookupNetIP(ctx,"ip",issuer.Hostname());if e!=nil||len(ips)==0{return nativePlan{},errNative};for _,ip:=range ips{if !publicNativeIP(ip){return nativePlan{},errNative}}}
 	scope:="";if v:=challengeScope.FindStringSubmatch(ch.Header);len(v)==2&&len(v[1])<=1024{scope=v[1]}
-	return nativePlan{Resource:resource,Issuer:a.Issuer,Authorize:a.Auth,Token:a.Token,Register:a.Register,Scope:scope},nil
+	return nativePlan{Resource:resource,Issuer:a.Issuer,Authorize:a.Auth,Token:a.Token,Register:a.Register,Scope:scope,RequirePublicConfirmation:len(a.Methods)==0},nil
 }
 func registerNative(ctx context.Context,p nativePlan)(string,error){
 	local,_:=url.Parse(p.Resource);c:=nativeClient(local);defer c.CloseIdleConnections()
 	b,_:=json.Marshal(map[string]any{"client_name":"YakRelay","application_type":"native","redirect_uris":[]string{nativeCallbackURL},"grant_types":[]string{"authorization_code","refresh_token"},"response_types":[]string{"code"},"token_endpoint_auth_method":"none"})
 	var reg struct{ID string `json:"client_id"`; Secret string `json:"client_secret"`; Method string `json:"token_endpoint_auth_method"`}
-	if nativeJSON(ctx,c,"POST",p.Register,"application/json",strings.NewReader(string(b)),&reg)!=nil||reg.ID==""||len(reg.ID)>1024||reg.Secret!=""||reg.Method!=""&&reg.Method!="none"{return "",errNative}
+	if nativeJSON(ctx,c,"POST",p.Register,"application/json",strings.NewReader(string(b)),&reg)!=nil||reg.ID==""||len(reg.ID)>1024||reg.Secret!=""||p.RequirePublicConfirmation&&reg.Method!="none"||reg.Method!=""&&reg.Method!="none"{return "",errNative}
 	return reg.ID,nil
 }
 func (f nativeFlow) target()string{

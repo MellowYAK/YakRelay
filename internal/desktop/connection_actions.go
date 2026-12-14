@@ -82,6 +82,9 @@ func (s *Session) authorizeTransport(c transportConfig) func(context.Context) (b
 	}
 }
 func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action string) {
+	s.connectApplication(w,r,action,"")
+}
+func (s *Session) connectApplication(w http.ResponseWriter, r *http.Request, action, expectedURL string) {
 	slug := r.PostForm.Get("slug")
 	rev := r.PostForm.Get("revision")
 	if _, err := s.accessTokenLocked(r.Context()); !management.ValidSlug(slug) || err != nil {
@@ -110,6 +113,10 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 	p, e := s.currentProject(r.Context(), slug, rev)
 	if e != nil {
 		s.page(w, r, e.Error())
+		return
+	}
+	if expectedURL != "" && p.LocalURL != expectedURL {
+		s.page(w,r,"The application address changed. No credentials were sent.")
 		return
 	}
 	native := r.PostForm.Get("native_token")
@@ -208,7 +215,7 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 					s.nativePlans[credentialKey]=plan
 					s.nativeStatus[credentialKey]="oauth_ready"
 					diagnostic.Local("component=native_oauth event=discovery_success")
-					s.page(w,r,p.Name + " offers sign-in. Select Sign in to application below to grant access.")
+					s.nativeLogin(w,r)
 					return
 				}
 				diagnostic.Local(fmt.Sprintf("component=native_oauth event=connection_key_required status=%d credential_supplied=%t", challenge.Status, native != ""))
@@ -217,7 +224,7 @@ func (s *Session) transportAction(w http.ResponseWriter, r *http.Request, action
 					s.page(w, r, fmt.Sprintf("%s refused access with the supplied credentials (HTTP %d). Check access permissions or replace the connection key, then select Connect.", p.Name, challenge.Status))
 					return
 				}
-				s.page(w, r, fmt.Sprintf("%s refused access (HTTP %d). No compatible sign-in was detected. Check the application's MCP permissions, import its connection file or enter its key below, then select Connect.", p.Name, challenge.Status))
+				s.page(w, r, fmt.Sprintf("%s refused access (HTTP %d). No compatible automatic sign-in was found. Use a link with access, a connection file or a key.", p.Name, challenge.Status))
 				return
 			}
 			s.nativeStatus[credentialKey]="unavailable"
