@@ -250,3 +250,8 @@ Windows client 8b55f66 · 2026-12-14. Go vet and all eleven tested packages pass
 The local HTTP fixture verified automatic handoff via OpenID discovery with dynamic registration, reservation reuse and removal of the bearer query from management requests. Existing tests cover exchange and refresh separately. A single token or access_token query parameter is interpreted as a local Bearer credential. Query-only authentication schemes are unsupported.
 
 The observed local application returned 403 for initialize and the six discovery requests. It offered no authentication challenge or sign-in link. Real upstream approval and authenticated ChatGPT access remain unverified.
+
+
+## dev.41 local live traffic monitor (2026-12-14)
+
+Go vet and all 12 Go test packages passed. Additional two-route TLS forwarding and managed adapter fixture tests passed, including per-connection counters, denied request exclusion, existing native credential forwarding and SSE response bytes. Local dashboard API tests verified account isolation, capability path, origin rejection, no-store and signed-out denial; metadata tests verified bounded history and no payload/credential retention. Windows package built, hash-verified side-by-side installation succeeded, desktop shortcut updated and installed executable reported 0.1.0-dev.41. Running client was not restarted, so live UI and public ChatGPT route on the new version remain unaccepted. No server deployment or production gate changes.

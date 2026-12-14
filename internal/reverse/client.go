@@ -14,16 +14,20 @@ import (
 	"time"
 
 	"github.com/MellowYAK/YakRelay/internal/origin"
+	"github.com/MellowYAK/YakRelay/internal/traffic"
 	"github.com/coder/websocket"
 )
 
 // Run connects over HTTPS/WSS with an existing desktop account token.
 // The native credential remains on this device and is never sent to relay.
 func Run(ctx context.Context, base, path, revision, local, native string, client *http.Client, token func(context.Context) (string, error), log func(string, string)) error {
-	return RunWithNative(ctx,base,path,revision,local,native,nil,client,token,log)
+	return RunWithNative(ctx, base, path, revision, local, native, nil, client, token, log)
 }
 
-func RunWithNative(ctx context.Context, base,path,revision,local,native string, provider func(context.Context)(string,error), client *http.Client,token func(context.Context)(string,error),log func(string,string))error{
+func RunWithNative(ctx context.Context, base, path, revision, local, native string, provider func(context.Context) (string, error), client *http.Client, token func(context.Context) (string, error), log func(string, string)) error {
+	return RunObserved(ctx, base, path, revision, local, native, provider, client, token, log, nil)
+}
+func RunObserved(ctx context.Context, base, path, revision, local, native string, provider func(context.Context) (string, error), client *http.Client, token func(context.Context) (string, error), log func(string, string), monitor *traffic.Monitor) error {
 	o, e := origin.Parse(local)
 	if e != nil || o.URL != local || !strings.HasPrefix(local, "http://") {
 		return errors.New("unsupported local endpoint")
@@ -102,29 +106,48 @@ func RunWithNative(ctx context.Context, base,path,revision,local,native string, 
 			mu.Unlock()
 			go func(f frame) {
 				start := time.Now()
+				observation := monitor.Begin(f.Method, f.Body)
+				defer observation.End()
 				diagnostic.Local(fmt.Sprintf("component=reverse_client stream=%d event=origin_request_start method=%s native_bearer_configured=%t", f.ID, f.Method, native != "" || provider != nil))
 				defer func() {
 					diagnostic.Local(fmt.Sprintf("component=reverse_client stream=%d event=origin_request_end duration_ms=%d", f.ID, time.Since(start).Milliseconds()))
 				}()
 				defer func() { stop(); mu.Lock(); delete(active, f.ID); mu.Unlock() }()
-				send := func(v frame) bool { v.ID = f.ID; return write(qctx, c, v) == nil }
+				send := func(v frame) bool {
+					v.ID = f.ID
+					if write(qctx, c, v) != nil {
+						return false
+					}
+					if v.Kind == "head" {
+						observation.Status(v.Code)
+					}
+					if v.Kind == "data" {
+						observation.Send(len(v.Body))
+					}
+					return true
+				}
 				req, e := http.NewRequestWithContext(qctx, f.Method, local, bytes.NewReader(f.Body))
 				if e != nil {
 					send(frame{Kind: "error"})
 					return
 				}
 				req.Header = headers(f.Header, false)
-				credential:=native
-				if provider!=nil{
+				credential := native
+				if provider != nil {
 					var err error
-					credential,err=provider(qctx)
-					if err!=nil||credential==""||len(credential)>8192||strings.ContainsAny(credential,"\r\n"){
-						diagnostic.Local(fmt.Sprintf("component=reverse_client stream=%d event=native_authorization_unavailable",f.ID))
-						if send(frame{Kind:"head",Code:403,Header:http.Header{"Content-Type":{"text/plain"}}}){send(frame{Kind:"data",Body:[]byte("Local application authorization expired. Reconnect in YakRelay.")});send(frame{Kind:"end"})}
+					credential, err = provider(qctx)
+					if err != nil || credential == "" || len(credential) > 8192 || strings.ContainsAny(credential, "\r\n") {
+						diagnostic.Local(fmt.Sprintf("component=reverse_client stream=%d event=native_authorization_unavailable", f.ID))
+						if send(frame{Kind: "head", Code: 403, Header: http.Header{"Content-Type": {"text/plain"}}}) {
+							send(frame{Kind: "data", Body: []byte("Local application authorization expired. Reconnect in YakRelay.")})
+							send(frame{Kind: "end"})
+						}
 						return
 					}
 				}
-				if credential!=""{req.Header.Set("Authorization","Bearer "+credential)}
+				if credential != "" {
+					req.Header.Set("Authorization", "Bearer "+credential)
+				}
 				res, e := localClient.Do(req)
 				if e != nil {
 					reason := "transport_failed"

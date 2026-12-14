@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "0.1.0-dev.40",
+  "version": "0.1.0-dev.41",
   "design_baseline": "V3 public component IDs; full research retained separately",
   "status": "BOOTSTRAP",
   "components": [
@@ -259,6 +259,32 @@
       "implementation_status": "NOT_STARTED",
       "verification_status": "NOT_RUN",
       "deployment_status": "NOT_DEPLOYED",
+      "customer_acceptance": "NOT_ACCEPTED"
+    },
+    {
+      "component_id": "CLI-04",
+      "name": "Client-only live traffic monitor",
+      "phase": "P2",
+      "dependencies": [
+        "CLI-02",
+        "TUN-02"
+      ],
+      "actual_files": [
+        "internal/traffic/traffic.go",
+        "internal/traffic/traffic_test.go",
+        "internal/reverse/client.go",
+        "internal/reverse/reverse_test.go",
+        "internal/desktop/reverse.go",
+        "internal/desktop/transport.go",
+        "internal/desktop/desktop.go",
+        "internal/desktop/traffic_test.go",
+        "internal/pilot/edge.go",
+        "internal/pilot/traffic_test.go",
+        "docs/LOCAL_TRAFFIC_MONITOR.md"
+      ],
+      "implementation_status": "IMPLEMENTED",
+      "verification_status": "FIXTURE_TESTED",
+      "deployment_status": "WINDOWS_INSTALLED_NOT_ACTIVATED",
       "customer_acceptance": "NOT_ACCEPTED"
     },
     {

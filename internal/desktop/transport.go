@@ -11,6 +11,7 @@ import (
 	"github.com/MellowYAK/YakRelay/internal/management"
 	"github.com/MellowYAK/YakRelay/internal/origin"
 	"github.com/MellowYAK/YakRelay/internal/pilot"
+	"github.com/MellowYAK/YakRelay/internal/traffic"
 	"io"
 	"net"
 	"net/http"
@@ -26,6 +27,7 @@ import (
 
 type transportConfig struct {
 	dynamic      bool
+	monitor      *traffic.Monitor
 	customRunner func(context.Context, transportConfig, func(string, string)) error
 	Base         string `json:"base"`
 	Account      string `json:"account"`
@@ -95,13 +97,14 @@ type transportView struct {
 	Logs         []string
 }
 type managedRun struct {
-	trace  string
-	mu     sync.Mutex
-	state  string
-	logs   []string
-	auto   bool
-	cancel context.CancelFunc
-	done   chan struct{}
+	monitor *traffic.Monitor
+	trace   string
+	mu      sync.Mutex
+	state   string
+	logs    []string
+	auto    bool
+	cancel  context.CancelFunc
+	done    chan struct{}
 }
 
 func (w *managedRun) log(state, msg string) {
@@ -203,7 +206,8 @@ func (t *transportSupervisor) start(key string, c transportConfig, auto bool, au
 		}
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	w := &managedRun{trace: diagnostic.ID(), state: "starting", auto: auto, cancel: cancel, done: make(chan struct{})}
+	c.monitor = &traffic.Monitor{}
+	w := &managedRun{monitor: c.monitor, trace: diagnostic.ID(), state: "starting", auto: auto, cancel: cancel, done: make(chan struct{})}
 	diagnostic.Local("component=transport connection=" + w.trace + " event=start_requested")
 	t.workers[key] = w
 	go func() {
@@ -309,7 +313,7 @@ func runTransport(ctx context.Context, c transportConfig, log func(string, strin
 	if fmt.Sprintf("%x", sha256.Sum256(cert.Certificate[0])) != c.approval.Pin {
 		return fmt.Errorf("adapter certificate is not approved")
 	}
-	h, e := pilot.ManagedAdapter(c.LocalURL, digest, native)
+	h, e := pilot.ManagedAdapterObserved(c.LocalURL, digest, native, c.monitor)
 	if e != nil {
 		return e
 	}
@@ -368,4 +372,17 @@ func localReachable(raw string) bool {
 	}
 	c.Close()
 	return true
+}
+
+// localTraffic returns only this signed-in account's owned connection metadata.
+func (t *transportSupervisor) localTraffic(prefix string) map[string]traffic.Snapshot {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	out := map[string]traffic.Snapshot{}
+	for key, w := range t.workers {
+		if strings.HasPrefix(key, prefix) {
+			out[strings.TrimPrefix(key, prefix)] = w.monitor.Snapshot()
+		}
+	}
+	return out
 }

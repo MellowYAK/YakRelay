@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.0-dev.41
+- Client-only live connection traffic: active operations, body bytes in/out, sampled rate and bounded recent request metadata. No payload capture, credentials, analytics upload or wire protocol changes. See docs/LOCAL_TRAFFIC_MONITOR.md.
+
 ## 0.1.0-dev.34 (source candidate; not built or deployed)
 - Discover application OAuth through MCP resource and issuer metadata, with public client registration, browser approval, PKCE and local token refresh.
 - Block new HTTPS tunnel on failed native MCP preflight; reveal connection key only when needed. No application-specific source or secret-file discovery.

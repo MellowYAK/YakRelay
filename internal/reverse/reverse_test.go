@@ -3,6 +3,7 @@ package reverse
 import (
 	"context"
 	"fmt"
+	"github.com/MellowYAK/YakRelay/internal/traffic"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -54,11 +55,12 @@ func TestTwoIndependentHTTPSRoutes(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	var wg sync.WaitGroup
+	monitors := map[string]*traffic.Monitor{"one": {}, "two": {}}
 	start := func(key, local, native string) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_ = Run(ctx, server.URL, "/tunnel/"+key, "rev", local, native, server.Client(), func(context.Context) (string, error) { return "desktop-token", nil }, func(string, string) {})
+			_ = RunObserved(ctx, server.URL, "/tunnel/"+key, "rev", local, native, nil, server.Client(), func(context.Context) (string, error) { return "desktop-token", nil }, func(string, string) {}, monitors[key])
 		}()
 	}
 	start("one", one.URL+"/custom-one", "native-one")
@@ -93,6 +95,22 @@ func TestTwoIndependentHTTPSRoutes(t *testing.T) {
 		go func(k string) { defer requests.Done(); check(k) }(key)
 	}
 	requests.Wait()
+	for key, m := range monitors {
+		deadline := time.Now().Add(2 * time.Second)
+		for {
+			s := m.Snapshot()
+			if s.Active == 0 && s.Requests == 1 {
+				if s.Received != 7 || s.Sent != uint64(len("data: "+key+"\n\n")) || len(s.Recent) != 1 || s.Recent[0].Status != 200 {
+					t.Fatalf("incorrect local traffic %s: %+v", key, s)
+				}
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("missing completed local traffic %s: %+v", key, s)
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
 	hub.Revoke("one")
 	deadline = time.Now().Add(3 * time.Second)
 	for hub.Connected("one", "rev") {

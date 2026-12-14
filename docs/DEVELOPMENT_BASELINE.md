@@ -49,3 +49,7 @@ Handoff reports Windows vet, tests in 11 packages, build/install/startup at dev.
 | dev.60 | Optional team product |
 
 The roadmap is provisional; update against HEAD and keep future features distinct from verified current capabilities. YakIndex is an external development tool only. No product dependency or special-case integration.
+
+## Additional owner-requested development scope
+
+Local-only live traffic monitor (dev.41): see LOCAL_TRAFFIC_MONITOR.md. The previously proposed dev.41 approval/manual-key separation remains pending; future labels are provisional.

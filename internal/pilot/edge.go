@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/MellowYAK/YakRelay/internal/traffic"
 	"io"
 	"log"
 	"net"
@@ -79,6 +80,9 @@ func exactRoutes(routes map[string]http.Handler) http.Handler {
 	})
 }
 func ManagedAdapter(raw, bridgeDigest, nativeToken string) (http.Handler, error) {
+	return ManagedAdapterObserved(raw, bridgeDigest, nativeToken, nil)
+}
+func ManagedAdapterObserved(raw, bridgeDigest, nativeToken string, monitor *traffic.Monitor) (http.Handler, error) {
 	o, e := validateOrigin(raw)
 	if e != nil {
 		return nil, e
@@ -90,12 +94,15 @@ func ManagedAdapter(raw, bridgeDigest, nativeToken string) (http.Handler, error)
 	if e != nil {
 		return nil, e
 	}
-	return exactRoutes(map[string]http.Handler{local.Path: boundedProxyWithNative(local, local.Host, local.Path, bridgeDigest, nil, nativeToken)}), nil
+	return exactRoutes(map[string]http.Handler{local.Path: boundedProxyObserved(local, local.Host, local.Path, bridgeDigest, nil, nativeToken, monitor)}), nil
 }
 func boundedProxy(target *url.URL, host, path, tokenDigest string, tlsConfig *tls.Config) http.Handler {
 	return boundedProxyWithNative(target, host, path, tokenDigest, tlsConfig, "")
 }
 func boundedProxyWithNative(target *url.URL, host, path, tokenDigest string, tlsConfig *tls.Config, nativeToken string) http.Handler {
+	return boundedProxyObserved(target, host, path, tokenDigest, tlsConfig, nativeToken, nil)
+}
+func boundedProxyObserved(target *url.URL, host, path, tokenDigest string, tlsConfig *tls.Config, nativeToken string, monitor *traffic.Monitor) http.Handler {
 	digest, _ := hex.DecodeString(tokenDigest)
 	proxy := &httputil.ReverseProxy{
 		Rewrite: func(p *httputil.ProxyRequest) {
@@ -163,6 +170,7 @@ func boundedProxyWithNative(target *url.URL, host, path, tokenDigest string, tls
 			http.Error(w, "request too large", 413)
 			return
 		}
+		var observation *traffic.Request
 		if q.Body != nil {
 			b, e := io.ReadAll(io.LimitReader(q.Body, 131073))
 			q.Body.Close()
@@ -170,6 +178,7 @@ func boundedProxyWithNative(target *url.URL, host, path, tokenDigest string, tls
 				http.Error(w, "invalid or oversized request body", 413)
 				return
 			}
+			observation = monitor.Begin(q.Method, b)
 			q.Body = io.NopCloser(bytes.NewReader(b))
 			q.ContentLength = int64(len(b))
 			q.TransferEncoding = nil
@@ -205,6 +214,13 @@ func boundedProxyWithNative(target *url.URL, host, path, tokenDigest string, tls
 		defer cancel()
 		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(2 * time.Minute))
 		w.Header().Set("Cache-Control", "no-store")
+		if observation == nil {
+			observation = monitor.Begin(q.Method, nil)
+		}
+		defer observation.End()
+		if observation != nil {
+			w = &traffic.Writer{ResponseWriter: w, Request: observation}
+		}
 		proxy.ServeHTTP(w, q.WithContext(ctx))
 	})
 }
