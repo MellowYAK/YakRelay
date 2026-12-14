@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"github.com/MellowYAK/YakRelay/internal/diagnostic"
 	"github.com/MellowYAK/YakRelay/internal/management"
-	"github.com/MellowYAK/YakRelay/internal/origin"
 	"github.com/MellowYAK/YakRelay/internal/pilot"
 	"github.com/MellowYAK/YakRelay/internal/traffic"
 	"io"
