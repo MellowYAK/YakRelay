@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-dev.43 - 2026-12-18
+- Add a distinct, fixed Claude OAuth client and its published callback to the public MCP broker. Preserve the existing ChatGPT client, project owner checks, PKCE S256 and native origin authorization.
+- Record registration acceptance or a fixed rejection category with the existing request ID, HTTP status and duration. Request bodies, redirect URLs, codes and tokens are excluded from logs.
+- Local management tests and Go vet passed. Live Claude sign-in and server deployment remain pending the security release gate.
+
 ## 0.1.0-dev.42 (security candidate)
 - Device-owner configurable operational quotas through local UI, CLI and local stdio MCP; no remote settings endpoint.
 - Device-local immutable endpoint approval, dashboard self-target rejection, bounded vault reads, privacy isolation, HTTPS redirect refusal and client-side traffic limits. Security release gates remain open pending evidence.

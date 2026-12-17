@@ -67,7 +67,7 @@ func browserCookie(r *http.Request, k string) string {
 }
 func (o *OAuthBroker) authorize(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	if r.Method != "GET" || q.Get("client_id") != oauthClientID || q.Get("redirect_uri") != chatGPTCallback || q.Get("response_type") != "code" || q.Get("code_challenge_method") != "S256" || !validChallenge(q.Get("code_challenge")) || len(q.Get("state")) == 0 || len(q.Get("state")) > 2048 || (q.Get("scope") != "" && q.Get("scope") != OAuthScope) {
+	if r.Method != "GET" || !registeredClient(q.Get("client_id"), q.Get("redirect_uri")) || q.Get("response_type") != "code" || q.Get("code_challenge_method") != "S256" || !validChallenge(q.Get("code_challenge")) || len(q.Get("state")) == 0 || len(q.Get("state")) > 2048 || (q.Get("scope") != "" && q.Get("scope") != OAuthScope) {
 		oauthError(w, 400, "invalid_request")
 		return
 	}
@@ -76,15 +76,16 @@ func (o *OAuthBroker) authorize(w http.ResponseWriter, r *http.Request) {
 		oauthError(w, 400, "invalid_target")
 		return
 	}
+	g.Client = q.Get("client_id")
 	if !o.online(g) {
 		renderConsent(w, http.StatusServiceUnavailable, consentView{
 			Offline: true, Resource: o.resource(g.User, g.Project),
-			Message: "ChatGPT is requesting access to a local application through YakRelay. The application is not connected to the relay yet.",
+			Message: "An external application is requesting access through YakRelay. The local application is not connected yet.",
 		})
 		return
 	}
 	key := randomOAuth()
-	f := oauthFlow{Trace: diagnostic.ID(), Grant: g, State: q.Get("state"), Challenge: q.Get("code_challenge"), Verifier: randomOAuth(), Browser: randomOAuth(), Until: time.Now().Add(5 * time.Minute)}
+	f := oauthFlow{Trace: diagnostic.ID(), Grant: g, Redirect: q.Get("redirect_uri"), State: q.Get("state"), Challenge: q.Get("code_challenge"), Verifier: randomOAuth(), Browser: randomOAuth(), Until: time.Now().Add(5 * time.Minute)}
 	if !o.put(o.pending, key, f) {
 		oauthError(w, 503, "temporarily_unavailable")
 		return
@@ -270,7 +271,7 @@ func (o *OAuthBroker) approve(w http.ResponseWriter, r *http.Request) {
 	}
 	// Chromium applies the originating document's form-action policy to POST
 	// redirects. Finish the same-origin form submission before navigating.
-	renderOAuthHandoff(w, chatGPTCallback+"?"+q.Encode(), q.Has("code"))
+	renderOAuthHandoff(w, f.Redirect+"?"+q.Encode(), q.Has("code"))
 }
 
 // The destination is constructed exclusively from the registered callback and

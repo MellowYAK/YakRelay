@@ -69,6 +69,28 @@ func (s *oauthFixture) RevokeOAuth(_ context.Context, h, c string) error {
 
 type oauthIdentityFixture struct{}
 
+func TestClaudeRegistrationIsRestricted(t *testing.T) {
+	o := NewOAuthBroker("https://relay.example.invalid", nil, nil, nil)
+	for _, tc := range []struct {
+		redirect string
+		client   string
+		status   int
+	}{
+		{chatGPTCallback, oauthClientID, 201},
+		{claudeCallback, claudeClientID, 201},
+		{"https://attacker.example/callback", "", 400},
+	} {
+		body, _ := json.Marshal(map[string]any{"redirect_uris": []string{tc.redirect}, "token_endpoint_auth_method": "none", "grant_types": []string{"authorization_code"}, "response_types": []string{"code"}})
+		r := httptest.NewRequest("POST", "https://relay.example.invalid/oauth/register", strings.NewReader(string(body)))
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		o.ServeHTTP(w, r)
+		if w.Code != tc.status || tc.client != "" && !strings.Contains(w.Body.String(), `"client_id":"`+tc.client+`"`) {
+			t.Fatalf("registration redirect %s returned %d: %s", tc.redirect, w.Code, w.Body.String())
+		}
+	}
+}
+
 func (oauthIdentityFixture) Login(s, c string) string {
 	return "https://identity.example/authorize?" + url.Values{"state": {s}, "code_challenge": {c}}.Encode()
 }
@@ -250,11 +272,11 @@ func TestConsentOfflinePreservesValidGrant(t *testing.T) {
 	if !ok {
 		t.Fatal("fixture grant unavailable")
 	}
-	q := url.Values{"resource": {base+"/mike/demo/mcp"}, "response_type": {"code"}, "client_id": {oauthClientID}, "redirect_uri": {chatGPTCallback}, "state": {"private-test-state"}, "code_challenge_method": {"S256"}, "code_challenge": {hashOAuth(randomOAuth())}}
+	q := url.Values{"resource": {base + "/mike/demo/mcp"}, "response_type": {"code"}, "client_id": {oauthClientID}, "redirect_uri": {chatGPTCallback}, "state": {"private-test-state"}, "code_challenge_method": {"S256"}, "code_challenge": {hashOAuth(randomOAuth())}}
 	w := httptest.NewRecorder()
 	o.ServeHTTP(w, httptest.NewRequest("GET", base+"/oauth/authorize?"+q.Encode(), nil))
 	body := w.Body.String()
-	if w.Code != 503 || !strings.Contains(body, "Check connection again") || !strings.Contains(body, q.Get("resource")) || strings.Contains(body, q.Get("state")) || strings.Contains(body,"decision") || len(o.pending)+len(o.consent)+len(o.codes) != 0 || w.Header().Get("Set-Cookie") != "" {
+	if w.Code != 503 || !strings.Contains(body, "Check connection again") || !strings.Contains(body, q.Get("resource")) || strings.Contains(body, q.Get("state")) || strings.Contains(body, "decision") || len(o.pending)+len(o.consent)+len(o.codes) != 0 || w.Header().Get("Set-Cookie") != "" {
 		t.Fatal("offline authorization must give recovery instructions without starting a grant")
 	}
 	key, browser := randomOAuth(), randomOAuth()

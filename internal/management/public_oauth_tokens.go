@@ -19,7 +19,7 @@ func (o *OAuthBroker) token(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := r.PostForm
-	if f.Get("client_id") != oauthClientID || f.Get("client_secret") != "" || r.Header.Get("Authorization") != "" {
+	if !knownClient(f.Get("client_id")) || f.Get("client_secret") != "" || r.Header.Get("Authorization") != "" {
 		oauthTokenError(w, 400, "invalid_client")
 		return
 	}
@@ -28,11 +28,12 @@ func (o *OAuthBroker) token(w http.ResponseWriter, r *http.Request) {
 		oauthTokenError(w, 400, "invalid_target")
 		return
 	}
+	g.Client = f.Get("client_id")
 	access, refresh := randomOAuth(), randomOAuth()
 	switch f.Get("grant_type") {
 	case "authorization_code":
 		code, verifier := f.Get("code"), f.Get("code_verifier")
-		if !validChallenge(code) || !validVerifier(verifier) || f.Get("redirect_uri") != chatGPTCallback {
+		if !validChallenge(code) || !validVerifier(verifier) || !registeredClient(g.Client, f.Get("redirect_uri")) {
 			oauthTokenError(w, 400, "invalid_grant")
 			return
 		}
@@ -68,12 +69,12 @@ func (o *OAuthBroker) revoke(w http.ResponseWriter, r *http.Request) {
 	if !oauthForm(w, r) {
 		return
 	}
-	if r.PostForm.Get("client_id") != oauthClientID {
+	if !knownClient(r.PostForm.Get("client_id")) {
 		oauthError(w, 400, "invalid_client")
 		return
 	}
 	if t := r.PostForm.Get("token"); validChallenge(t) {
-		if e := o.Store.RevokeOAuth(r.Context(), hashOAuth(t), oauthClientID); e != nil {
+		if e := o.Store.RevokeOAuth(r.Context(), hashOAuth(t), r.PostForm.Get("client_id")); e != nil {
 			oauthError(w, 503, "temporarily_unavailable")
 			return
 		}
@@ -106,7 +107,8 @@ func (o *OAuthBroker) forward(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	granted, e := o.Store.AccessOAuth(r.Context(), hashOAuth(strings.TrimPrefix(a[0], "Bearer ")))
-	if e != nil || granted != g {
+	g.Client = granted.Client
+	if e != nil || !knownClient(granted.Client) || granted != g {
 		reject()
 		return
 	}

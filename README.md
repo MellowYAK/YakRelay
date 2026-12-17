@@ -153,7 +153,7 @@ The approved8766 write origin uses yakrelay.mcp.write for MCP OAuth. Public expo
 Dev.26 adds opt-in self-service private HTTPS tunnels without SSH provisioning. The public OAuth gateway is still a separate deployment feature; arbitrary reservations are not yet automatically public. See docs/CONNECTION_LIFECYCLE.md.
 
 
-Dev.27 introduces a resource-bound OAuth broker for owner-connected HTTPS tunnels. No per-project Keycloak client or SSH setup is required. See docs/PUBLIC_OAUTH.md for exact deployment and scope.
+Dev.27 introduces a resource-bound OAuth broker for owner-connected HTTPS tunnels. Dev.43 adds a fixed Claude OAuth client alongside ChatGPT, with distinct verified callbacks and secret-free registration diagnostics. See docs/PUBLIC_OAUTH.md for exact deployment and scope.
 
 
 Dev.28: consent HTML uses same-origin referrer policy; callback and all other OAuth responses retain no-referrer. Regression checks verify valid same-origin consent and reject null or untrusted Origin.

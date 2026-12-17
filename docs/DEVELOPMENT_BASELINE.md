@@ -1,4 +1,6 @@
-# YakRelay development baseline (dev.40)
+# YakRelay development baseline (dev.43)
+
+Dev.43 source checkpoint: Git HEAD 19f619a before the OAuth edit. YakIndex MCP projects_list failed with an internal error and installed CLI could not read its database schema. The owner explicitly authorized a documented checkpoint exception on 2026-12-18. No YakIndex checkpoint, refresh or capability record is claimed. Public OAuth client changes are limited to fixed ChatGPT and Claude identities and callbacks; live deployment remains subject to the security gate.
 
 Source baseline: 4b983d872799c978cad734c41d25d67adc35bc11. Windows dev.40 and Linux dev.35 are the last deployments reported in the 2026-12-14 handoff; recheck before deployment. This document is a development record, not a runtime dependency.
 

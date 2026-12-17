@@ -20,7 +20,23 @@ import (
 const OAuthScope = "yakrelay.mcp.access"
 const oauthClientID = "yakrelay-public-mcp"
 const chatGPTCallback = "https://chatgpt.com/connector_platform_oauth_redirect"
+const claudeClientID = "yakrelay-claude-mcp"
+const claudeCallback = "https://claude.ai/api/mcp/auth_callback"
 const brokerClientID = "yakrelay-oauth-broker"
+
+func registeredClient(id, redirect string) bool {
+	return id == oauthClientID && redirect == chatGPTCallback || id == claudeClientID && redirect == claudeCallback
+}
+func clientForRedirect(redirect string) string {
+	switch redirect {
+	case chatGPTCallback:
+		return oauthClientID
+	case claudeCallback:
+		return claudeClientID
+	}
+	return ""
+}
+func knownClient(id string) bool { return id == oauthClientID || id == claudeClientID }
 
 type OAuthGrant struct{ Subject, User, Project, Revision, Client string }
 type PublicStore interface {
@@ -39,6 +55,7 @@ type oauthFlow struct {
 	Grant                               OAuthGrant
 	State, Challenge, Verifier, Browser string
 	Trace                               string
+	Redirect                            string
 	Until                               time.Time
 }
 type OAuthBroker struct {
@@ -105,7 +122,8 @@ func (o *OAuthBroker) target(ctx context.Context, raw string) (OAuthGrant, bool)
 }
 func (o *OAuthBroker) current(ctx context.Context, g OAuthGrant) bool {
 	v, ok := o.target(ctx, o.resource(g.User, g.Project))
-	return ok && v == g
+	v.Client = g.Client
+	return ok && knownClient(g.Client) && v == g
 }
 func (o *OAuthBroker) online(g OAuthGrant) bool {
 	return o.Hub.Connected(reverseKey(g.Subject, g.Project), g.Revision)
@@ -259,8 +277,12 @@ func (o *OAuthBroker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	o.forward(w, r)
 }
 func (o *OAuthBroker) register(w http.ResponseWriter, r *http.Request) {
-	if r.Method != "POST" || r.URL.RawQuery != "" || !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+	reject := func(reason string) {
+		log.Printf("public_oauth event=registration_rejected reason=%s status=400", reason)
 		oauthError(w, 400, "invalid_client_metadata")
+	}
+	if r.Method != "POST" || r.URL.RawQuery != "" || !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+		reject("method_query_or_content_type")
 		return
 	}
 	var m struct {
@@ -271,21 +293,23 @@ func (o *OAuthBroker) register(w http.ResponseWriter, r *http.Request) {
 	}
 	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384))
 	var extra any
-	if d.Decode(&m) != nil || d.Decode(&extra) != io.EOF || len(m.Redirects) != 1 || m.Redirects[0] != chatGPTCallback || (m.Auth != "" && m.Auth != "none") {
-		oauthError(w, 400, "invalid_client_metadata")
+	if d.Decode(&m) != nil || d.Decode(&extra) != io.EOF || len(m.Redirects) != 1 || clientForRedirect(strings.Join(m.Redirects, "")) == "" || (m.Auth != "" && m.Auth != "none") {
+		reject("redirect_or_metadata")
 		return
 	}
 	for _, v := range m.Grants {
 		if v != "authorization_code" && v != "refresh_token" {
-			oauthError(w, 400, "invalid_client_metadata")
+			reject("grant_type")
 			return
 		}
 	}
 	for _, v := range m.Responses {
 		if v != "code" {
-			oauthError(w, 400, "invalid_client_metadata")
+			reject("response_type")
 			return
 		}
 	}
-	send(w, 201, map[string]any{"client_id": oauthClientID, "redirect_uris": []string{chatGPTCallback}, "token_endpoint_auth_method": "none", "grant_types": []string{"authorization_code", "refresh_token"}, "response_types": []string{"code"}, "scope": OAuthScope})
+	client := clientForRedirect(m.Redirects[0])
+	log.Printf("public_oauth event=registration_accepted client=%s status=201", client)
+	send(w, 201, map[string]any{"client_id": client, "redirect_uris": m.Redirects, "token_endpoint_auth_method": "none", "grant_types": []string{"authorization_code", "refresh_token"}, "response_types": []string{"code"}, "scope": OAuthScope})
 }
