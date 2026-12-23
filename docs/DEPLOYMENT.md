@@ -24,3 +24,14 @@ The owner deploys from Windows with `Deploy-Server.cmd` and reverts with `Rollba
 `scripts/server-release.sh` runs on the server as root. It reuses the `releases/`, `current` and `previous` layout of `serverctl.sh` and restarts only active services that execute that binary: `yakrelay-dev` (user unit), `yakrelay-management` and `yakrelay-mcp-private`. Release directories are named with 40 hex characters derived from the build ID, so `serverctl.sh status` and `rollback` still work. `serverctl.sh update` refuses to run over such a release.
 
 Units under `deploy/systemd` are templates. Deployment does not install or change units, Caddy, Keycloak or any configuration.
+
+Observed layout on 2026-12-23:
+
+| Kind | Location |
+|---|---|
+| Shared binary for the three services | `/home/yakrelay/.local/share/yakrelay/current/yakrelay-server` |
+| Versions | `/home/yakrelay/.local/share/yakrelay/releases/` |
+| Configuration and secrets, owner-only files | `/home/yakrelay/.config/yakrelay/`, `/etc/yakrelay-central/` |
+| Persistent data | PostgreSQL 16 on loopback; Keycloak 26.8.2 in `/opt/keycloak-26.8.2` |
+| Public edge | `/etc/caddy/Caddyfile`; route template in `deploy/caddy` |
+| Deployment history | `/var/lib/yakrelay-deploy/history.jsonl`, created by the first deployment |

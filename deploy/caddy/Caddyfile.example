@@ -1,0 +1,108 @@
+# Template of the YakRelay routes in /etc/caddy/Caddyfile. Never deployed automatically.
+# Replace relay.example.com and OPERATOR_IP. Settings that are not part of YakRelay are left out.
+{
+	admin 127.0.0.1:2019
+	servers {
+		protocols h1
+	}
+}
+
+relay.example.com {
+	tls {
+		issuer acme {
+			dir https://acme-v02.api.letsencrypt.org/directory
+			disable_tlsalpn_challenge
+		}
+	}
+	header {
+		Cache-Control "no-store"
+		X-Content-Type-Options "nosniff"
+	}
+	@oidc_private {
+		path /auth/realms/yakrelay/* /auth/resources/*
+	}
+	handle @oidc_private {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy 127.0.0.1:18080 {
+			transport http {
+				max_conns_per_host 8
+				response_header_timeout 30s
+			}
+		}
+	}
+	@yakrelay_oauth_public {
+		path /.well-known/oauth-authorization-server/oauth /oauth/authorize /oauth/callback /oauth/consent /oauth/token /oauth/register /oauth/revoke
+	}
+	handle @yakrelay_oauth_public {
+		request_body {
+			max_size 16KB
+		}
+		reverse_proxy 127.0.0.1:18780 {
+			transport http {
+				max_conns_per_host 8
+				response_header_timeout 25s
+			}
+		}
+	}
+	@yakrelay_public_mcp {
+		path_regexp yakrelay_public_mcp ^/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*/mcp$
+	}
+	handle @yakrelay_public_mcp {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy 127.0.0.1:18780 {
+			transport http {
+				max_conns_per_host 8
+				response_header_timeout 25s
+			}
+		}
+	}
+	@yakrelay_public_metadata {
+		path_regexp yakrelay_public_metadata ^/\.well-known/oauth-protected-resource/[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*/mcp$
+	}
+	handle @yakrelay_public_metadata {
+		reverse_proxy 127.0.0.1:18780 {
+			transport http {
+				max_conns_per_host 8
+				response_header_timeout 10s
+			}
+		}
+	}
+	@yakrelay_tunnel_private {
+		remote_ip 127.0.0.1 ::1 OPERATOR_IP
+		path /api/v1/projects/*/tunnel
+	}
+	handle @yakrelay_tunnel_private {
+		request_body {
+			max_size 8KB
+		}
+		reverse_proxy 127.0.0.1:18780 {
+			transport http {
+				max_conns_per_host 4
+				response_header_timeout 25s
+			}
+		}
+	}
+	@api_private {
+		remote_ip 127.0.0.1 ::1 OPERATOR_IP
+		path /api/v1/me /api/v1/projects /api/v1/projects/*
+		not path /api/v1/projects/*/tunnel
+	}
+	handle @api_private {
+		request_body {
+			max_size 8KB
+		}
+		reverse_proxy 127.0.0.1:18780 {
+			transport http {
+				max_conns_per_host 4
+				response_header_timeout 25s
+			}
+		}
+	}
+	handle {
+		respond "YakRelay is not available yet." 503
+	}
+}

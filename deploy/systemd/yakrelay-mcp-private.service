@@ -1,0 +1,26 @@
+[Unit]
+Description=YakRelay approved MCP OAuth gateway
+After=network-online.target yakrelay-management.service yakrelay-keycloak.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=yakrelay
+Group=yakrelay
+ExecStart=/home/yakrelay/.local/share/yakrelay/current/yakrelay-server mcp-serve /home/yakrelay/.config/yakrelay/mcp-edge-dev15.json
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

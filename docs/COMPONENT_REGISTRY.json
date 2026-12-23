@@ -568,6 +568,9 @@
         "deploy/server.example.json",
         "deploy/systemd/yakrelay-management.service",
         "deploy/systemd/yakrelay-keycloak.service",
+        "deploy/systemd/yakrelay-mcp-private.service",
+        "deploy/caddy/Caddyfile.example",
+        "deploy/caddy/yakrelay-edge.conf",
         "docs/DEPLOY_SERVER_HE.md",
         "tests/server-release-fixture.sh"
       ],
@@ -594,7 +597,7 @@
         "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3",
         "docs/VALIDATION.md#owner-deployment-tooling-2026-12-23"
       ],
-      "verification_scope": "Non-root development install, systemd lifecycle/crash recovery and user journal; live GitHub commit update/rollback/re-update/no-op and automatic startup-failure recovery with unchanged synthetic config/state hashes; isolated broken-build fixture; no host reboot, version-number upgrade or real database recovery. Owner deployment tooling: see its evidence entry; not yet run against the live server."
+      "verification_scope": "Non-root development install, systemd lifecycle/crash recovery and user journal; live GitHub commit update/rollback/re-update/no-op and automatic startup-failure recovery with unchanged synthetic config/state hashes; isolated broken-build fixture; no host reboot, version-number upgrade or real database recovery. Owner deployment tooling: live read-only status verified; deployment and rollback not yet run against the live server."
     },
     {
       "component_id": "OPS-03",
