@@ -1,5 +1,5 @@
 # Template of the YakRelay routes in /etc/caddy/Caddyfile. Never deployed automatically.
-# Replace relay.example.com and OPERATOR_IP. Settings that are not part of YakRelay are left out.
+# Replace relay.example.com. Settings that are not part of YakRelay are left out.
 {
 	admin 127.0.0.1:2019
 	servers {
@@ -72,8 +72,9 @@ relay.example.com {
 			}
 		}
 	}
+	# Open to every network: users have changing addresses. The management service
+	# requires a valid sign-in on every /api/v1 route.
 	@yakrelay_tunnel_private {
-		remote_ip 127.0.0.1 ::1 OPERATOR_IP
 		path /api/v1/projects/*/tunnel
 	}
 	handle @yakrelay_tunnel_private {
@@ -88,7 +89,6 @@ relay.example.com {
 		}
 	}
 	@api_private {
-		remote_ip 127.0.0.1 ::1 OPERATOR_IP
 		path /api/v1/me /api/v1/projects /api/v1/projects/*
 		not path /api/v1/projects/*/tunnel
 	}

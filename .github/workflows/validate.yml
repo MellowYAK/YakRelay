@@ -42,6 +42,9 @@ jobs:
       - name: Server deployment and rollback fixture (Linux)
         if: runner.os == 'Linux'
         run: sudo env "PATH=$PATH" GITHUB_ACTIONS=true bash tests/server-release-fixture.sh
+      - name: Password reset tool (Linux)
+        if: runner.os == 'Linux'
+        run: python3 tests/server_reset_password_test.py
       - name: Build server and client
         run: go build ./cmd/yakrelay ./cmd/yakrelay-server
       - name: Build Windows package
