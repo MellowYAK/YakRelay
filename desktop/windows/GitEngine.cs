@@ -198,21 +198,8 @@ public sealed class GitEngine
     {
         ValidateRepository();
         RequireReady();
-        message = (message ?? "").Trim();
-        if (message.Length == 0) throw new GitToolException(GitText.MessageRequired);
-        if (UploadRules.HasNewSecret(message, "")) throw new GitToolException(GitText.MessageSecret);
-        var wanted = new HashSet<string>(paths, StringComparer.Ordinal);
-        var selected = Changes().FindAll(delegate(FileChange f) { return wanted.Contains(f.Path); });
-        if (selected.Count == 0) throw new GitToolException(GitText.NothingSelected);
-        var blocked = new List<string>();
-        foreach (var f in selected)
-        {
-            if (f.Kind == ChangeKind.Conflict) throw new GitToolException(GitText.UnfinishedConflict);
-            var reason = CheckWorkingFile(f);
-            if (reason != null) blocked.Add(f.Path + " - " + reason);
-        }
-        if (blocked.Count > 0) throw new GitToolException(GitText.CommitBlocked + List(blocked));
-
+        var selected = CheckSelection(paths, message, false);
+        message = message.Trim();
         var newFiles = selected.FindAll(delegate(FileChange f) { return f.Untracked; });
         var file = Path.GetTempFileName();
         var added = Path.GetTempFileName();
@@ -233,6 +220,28 @@ public sealed class GitEngine
         }
         finally { File.Delete(file); File.Delete(added); File.Delete(all); }
         log(string.Format(GitText.CommitDone, Text("rev-parse", "--short", "HEAD"), selected.Count));
+    }
+
+    // Returns the selected changes, or explains why they may not be saved. everything also refuses changes left out.
+    public List<FileChange> CheckSelection(List<string> paths, string message, bool everything)
+    {
+        message = (message ?? "").Trim();
+        if (message.Length == 0) throw new GitToolException(GitText.MessageRequired);
+        if (UploadRules.HasNewSecret(message, "")) throw new GitToolException(GitText.MessageSecret);
+        var wanted = new HashSet<string>(paths, StringComparer.Ordinal);
+        var changes = Changes();
+        var selected = changes.FindAll(delegate(FileChange f) { return wanted.Contains(f.Path); });
+        if (everything && selected.Count < changes.Count) throw new GitToolException(GitText.ReleaseNeedsAll);
+        if (selected.Count == 0 && !everything) throw new GitToolException(GitText.NothingSelected);
+        var blocked = new List<string>();
+        foreach (var f in selected)
+        {
+            if (f.Kind == ChangeKind.Conflict) throw new GitToolException(GitText.UnfinishedConflict);
+            var reason = CheckWorkingFile(f);
+            if (reason != null) blocked.Add(f.Path + " - " + reason);
+        }
+        if (blocked.Count > 0) throw new GitToolException(GitText.CommitBlocked + List(blocked));
+        return selected;
     }
 
     public void Push()
@@ -260,6 +269,29 @@ public sealed class GitEngine
         Commit(paths, message);
         try { Push(); }
         catch (GitToolException e) { throw new GitToolException(GitText.CommittedNotPushed + e.Message); }
+    }
+
+    // ---- For releases (GitRelease.cs) ----
+
+    public void RequireRepository() { ValidateRepository(); RequireReady(); }
+
+    public void RequireUpToDate() { RequireRepository(); RequireFetch(); RequireNotBehind(); }
+
+    // The current commit, or null while anything in the folder is not saved in it.
+    public string CleanCommit() { return Changes().Count == 0 ? Text("rev-parse", "HEAD") : null; }
+
+    // The commit a tag points to on GitHub, or null when it does not exist there.
+    public string RemoteTag(string tag)
+    {
+        var rows = Lines(Check(Run(NetworkTimeout, null, "ls-remote", "origin", "refs/tags/" + tag, "refs/tags/" + tag + "^{}")).Out);
+        return rows.Length == 0 ? null : rows[rows.Length - 1].Split('\t')[0];
+    }
+
+    public void RequireOnGitHub(string commit, string version)
+    {
+        RequireFetch();
+        if (Run(LocalTimeout, null, "merge-base", "--is-ancestor", commit, RemoteRef).Code != 0) throw new GitToolException(GitText.PushFirst);
+        if (VersionsOf(new List<string> { commit })[commit] != version) throw new GitToolException(GitText.PackageChanged);
     }
 
     // ---- Checks ----
@@ -410,7 +442,7 @@ public sealed class GitEngine
         return null;
     }
 
-    private string ReadLocalVersion()
+    public string ReadLocalVersion()
     {
         var path = Path.Combine(repo, "VERSION");
         return File.Exists(path) ? File.ReadAllText(path).Trim() : "?";
@@ -543,24 +575,30 @@ public sealed class GitEngine
 
     private string FindGit()
     {
-        if (gitExe != null) return gitExe;
+        if (gitExe == null) gitExe = FindProgram("git.exe", @"Git\cmd");
+        if (gitExe == null) throw new GitToolException(GitText.GitMissing);
+        return gitExe;
+    }
+
+    internal static string FindProgram(string file, string folderName)
+    {
         var folders = new List<string>((Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'));
-        folders.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Git\cmd"));
-        folders.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Git\cmd"));
+        folders.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), folderName));
+        folders.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", folderName));
         foreach (var folder in folders)
         {
             try
             {
-                var path = Path.Combine(folder.Trim().Trim('"'), "git.exe");
-                if (Path.IsPathRooted(path) && File.Exists(path)) return gitExe = path;
+                var path = Path.Combine(folder.Trim().Trim('"'), file);
+                if (Path.IsPathRooted(path) && File.Exists(path)) return path;
             }
             catch (ArgumentException) { }
         }
-        throw new GitToolException(GitText.GitMissing);
+        return null;
     }
 
     // Standard Windows command line quoting.
-    private static string Quote(string arg)
+    internal static string Quote(string arg)
     {
         if (arg.Length > 0 && arg.IndexOfAny(new[] { ' ', '\t', '"' }) < 0) return arg;
         return "\"" + Regex.Replace(Regex.Replace(arg, @"(\\*)""", @"$1$1\"""), @"(\\+)$", "$1$1") + "\"";

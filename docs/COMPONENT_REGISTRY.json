@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "0.1.0-dev.44",
+  "version": "0.1.0-dev.45",
   "design_baseline": "V3 public component IDs; full research retained separately",
   "status": "BOOTSTRAP",
   "components": [
@@ -577,6 +577,9 @@
         "YakRelay-Git.cmd",
         "YakRelay-Git-CLI.cmd",
         "desktop/windows/GitCli.cs",
+        "desktop/windows/GitRelease.cs",
+        "desktop/windows/Updater.cs",
+        "scripts/package-client.ps1",
         "scripts/start-git-tool.ps1",
         "desktop/windows/GitEngine.cs",
         "desktop/windows/GitText.cs",

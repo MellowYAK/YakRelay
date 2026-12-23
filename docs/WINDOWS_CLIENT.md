@@ -33,3 +33,7 @@ Dev.12 adds Edit project and Delete project, editable display name, public URL s
 
 
 Dev.13 adds real Connect, Disconnect, Reconnect, Test connection, Copy URL and lifecycle logs. Requires server dev.13 plus exact operator-approved device configuration. See CONNECTION_LIFECYCLE.md. No automatic enrollment, session refresh or public OAuth acceptance yet.
+
+## Updates (dev.45)
+
+An installed client checks this repository's GitHub Releases 30 seconds after start and every 6 hours. When a newer version exists, the tray shows a notification and an Install item. Installing asks once, verifies the download, runs the package's own installer, keeps the previous release directory and restarts the client. Connections stop during the restart and sign-in may be needed again. Turn checking off with Check for updates automatically in the tray menu. A copy that was not installed opens the Releases page instead. See SECURITY_ASSURANCE.md for what the checks do and do not prove.

@@ -29,7 +29,12 @@ internal static class GitText
     public const string LogLabel = "תוצאות:";
     public const string BtnRefresh = "רענון";
     public const string BtnGitHub = "פתיחת GitHub";
-    public const string Footer = "הכלי מעלה ומוריד קוד בלבד. הוא לא פורס את השרת ולא בונה או מתקין את הלקוח.";
+    public const string Footer = "Push מעלה קוד בלבד. בנייה ופרסום הם כפתורים נפרדים. הכלי לא פורס את השרת ולא מתקין את הלקוח.";
+    public const string ReleaseLabel = "גרסה להורדה:";
+    public const string BtnBuild = "בניית חבילה";
+    public const string BtnPublish = "פרסום Release";
+    public const string BtnRelease = "הוצאת גרסה חדשה";
+    public const string BtnReleases = "דף ההורדות";
     public const string Hint = "לחיצה כפולה על שורה מציגה את פרטי השינוי.";
 
     // Status line
@@ -100,6 +105,37 @@ internal static class GitText
     public const string BlockedLink = "קישור לקובץ אחר";
     public const string BlockedUnreadable = "לא ניתן לקרוא את הקובץ";
 
+    // Building and publishing a version
+    public const string AskPublish = "לפרסם את {0} ב-GitHub Releases?\n\nהמאגר ציבורי, וכל אחד יוכל להוריד את החבילה.";
+    public const string AskRelease = "להוציא גרסה חדשה?\n\nגרסה נוכחית: {0}\nתיאור: {1}\n\nהכלי יקדם את מספר הגרסה, ישמור את כל הקבצים שהשתנו, יבנה, יעלה ל-GitHub, יחכה לבדיקות ויפרסם חבילה פתוחה להורדה לכולם. זה נמשך כמה דקות.";
+    public const string VersionFormat = "מספר הגרסה {0} אינו בתבנית שהכלי יודע לקדם.";
+    public const string VersionFile = "לא ניתן לעדכן את מספר הגרסה ב-{0}. לא השתנה דבר.";
+    public const string VersionStarted = "מספר הגרסה קודם ל-{0}.";
+    public const string ReleaseNeedsAll = "הוצאת גרסה כוללת את כל הקבצים שהשתנו. סמן את כולם, או שמור והסר קודם את מה שלא שייך.";
+    public const string BuildPublished = "גרסה {0} כבר פורסמה, ואי אפשר לבנות אותה שוב עם תוכן אחר. בחר בהוצאת גרסה חדשה.";
+    public const string BuildDone = "החבילה מוכנה: {0}";
+    public const string BuildLocalOnly = "יש שינויים שלא נשמרו ב-Commit, ולכן החבילה הזאת מיועדת לבדיקה במחשב בלבד. לפרסום צריך Commit ובנייה מחדש.";
+    public const string BuildFirst = "אין חבילה של {0} שמוכנה לפרסום. שמור את כל השינויים ב-Commit ואז בנה.";
+    public const string AlreadyPublished = "גרסה {0} כבר פורסמה. גרסה שפורסמה אינה משתנה.";
+    public const string PackageChanged = "החבילה השתנתה מאז שנבנתה, או אינה תואמת לגרסה. בנה אותה מחדש.";
+    public const string PushFirst = "הקוד של החבילה עוד לא נמצא ב-GitHub. בצע קודם Push.";
+    public const string WaitingChecks = "מחכה לבדיקות האוטומטיות של GitHub. בדרך כלל זה לוקח כ-3 דקות...";
+    public const string ChecksPassed = "הבדיקות ב-GitHub עברו.";
+    public const string ChecksFailed = "הבדיקות ב-GitHub נכשלו, ולכן הגרסה לא פורסמה.";
+    public const string ChecksMissing = "GitHub לא הריץ בדיקות לקוד הזה, ולכן הגרסה לא פורסמה.";
+    public const string ChecksSlow = "הבדיקות ב-GitHub עוד לא הסתיימו. הגרסה לא פורסמה. נסה לפרסם שוב מאוחר יותר.";
+    public const string Uploading = "מעלה את {0}...";
+    public const string DraftDiffers = "ב-GitHub יש כבר טיוטה של {0} מקוד אחר. בדוק אותה בדף ההורדות.";
+    public const string DraftMissing = "הטיוטה נוצרה, אבל GitHub עוד לא מציג אותה. נסה לפרסם שוב.";
+    public const string UploadDiffers = "הקבצים שהתקבלו ב-GitHub אינם זהים לקבצים במחשב. הגרסה נשארה טיוטה ולא פורסמה.";
+    public const string PublishUnverified = "הגרסה פורסמה, אבל התג שלה מצביע על קוד אחר. בדוק בדף ההורדות.";
+    public const string PublishDone = "גרסה {0} פורסמה להורדה.";
+    public const string NoNotes = "אין ב-CHANGELOG.md תיאור לגרסה {0}.";
+    public const string GhMissing = "GitHub CLI לא נמצא במחשב. הוא נדרש רק לפרסום גרסה.";
+    public const string HintGh = "צריך להתחבר ל-GitHub CLI עם gh auth login.\n";
+    public const string ProgramTimedOut = "{0} נמשך יותר מדי זמן ונעצר.";
+    public const string ProgramFailed = "{0} הסתיים עם קוד {1}.";
+
     // Command line
     public const string CliNeedsMerge = "יש עדכונים שונים במחשב וב-GitHub, והם לא מתנגשים. לא השתנה דבר. כדי לשלב אותם: pull --merge";
     public const string CliNotChanged = "הקובץ לא השתנה או לא נמצא: {0}";
@@ -111,5 +147,8 @@ internal static class GitText
         "  commit      (-m <text> | -F <file>) (--all | <path>...)\n" +
         "  push\n" +
         "  commit-push (-m <text> | -F <file>) (--all | <path>...)\n" +
+        "  build\n" +
+        "  publish\n" +
+        "  release     (-m <text> | -F <file>)\n" +
         "  help";
 }

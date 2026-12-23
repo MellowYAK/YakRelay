@@ -21,6 +21,7 @@ internal sealed class GitWindow : Form
     private static readonly Color Red = Color.FromArgb(170, 32, 32);
 
     private readonly GitEngine engine;
+    private readonly ReleaseEngine releases;
     private readonly string logFile;
     private readonly HashSet<string> skipped = new HashSet<string>(); // files the owner unticked
     private RepoState state;
@@ -35,12 +36,13 @@ internal sealed class GitWindow : Form
     private readonly ListView files = MakeList(), pending = MakeList(), history = MakeList();
     private readonly TextBox message = new TextBox { Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, AcceptsReturn = true };
     private readonly TextBox output = new TextBox { Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, ReadOnly = true, BackColor = Dark, ForeColor = Color.FromArgb(220, 239, 240) };
-    private readonly Button refresh, pull, commit, push, commitPush;
+    private readonly Button refresh, pull, commit, push, commitPush, build, publish, release;
 
     internal GitWindow(string repo, string logFile)
     {
         this.logFile = logFile;
         engine = new GitEngine(repo, RepositoryUrl, Log);
+        releases = new ReleaseEngine(repo, RepositoryUrl, engine, Log);
         Text = GitText.Title;
         Font = new Font("Segoe UI", 10f);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -48,7 +50,7 @@ internal sealed class GitWindow : Form
         RightToLeft = RightToLeft.Yes;
         RightToLeftLayout = true;
         BackColor = Color.FromArgb(244, 246, 248);
-        ClientSize = new Size(980, 760);
+        ClientSize = new Size(980, 800);
         MinimumSize = new Size(780, 620);
         StartPosition = FormStartPosition.CenterScreen;
 
@@ -58,6 +60,11 @@ internal sealed class GitWindow : Form
         push = MakeButton("Push", Green, delegate { DoPush(); });
         commitPush = MakeButton("Commit && Push", Green, delegate { DoCommitPush(); });
         var github = MakeButton(GitText.BtnGitHub, Color.Gray, delegate { Process.Start(RepositoryUrl); });
+
+        build = MakeButton(GitText.BtnBuild, Dark, delegate { Work(string.Format(GitText.StatusWorking, GitText.BtnBuild), releases.Build, false, null); });
+        publish = MakeButton(GitText.BtnPublish, Dark, delegate { DoPublish(); });
+        release = MakeButton(GitText.BtnRelease, Amber, delegate { DoRelease(); });
+        var downloads = MakeButton(GitText.BtnReleases, Color.Gray, delegate { Process.Start(RepositoryUrl + "/releases"); });
 
         files.CheckBoxes = true;
         Columns(files, GitText.ColFile, 470, GitText.ColChange, 90, GitText.ColNote, 320);
@@ -105,6 +112,9 @@ internal sealed class GitWindow : Form
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, Margin = new Padding(0, 6, 0, 6) };
         buttons.Controls.AddRange(new Control[] { commitPush, commit, push, pull, refresh, github });
 
+        var versionButtons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, Margin = new Padding(0, 0, 0, 6) };
+        versionButtons.Controls.AddRange(new Control[] { Caption(GitText.ReleaseLabel), release, build, publish, downloads });
+
         var page = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Padding = new Padding(16, 12, 16, 10) };
         page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         AddRow(page, summary, new RowStyle(SizeType.AutoSize));
@@ -114,6 +124,7 @@ internal sealed class GitWindow : Form
         AddRow(page, Caption(GitText.MessageLabel), new RowStyle(SizeType.AutoSize));
         AddRow(page, message, new RowStyle(SizeType.Absolute, 62));
         AddRow(page, buttons, new RowStyle(SizeType.AutoSize));
+        AddRow(page, versionButtons, new RowStyle(SizeType.AutoSize));
         AddRow(page, Caption(GitText.LogLabel), new RowStyle(SizeType.AutoSize));
         AddRow(page, output, new RowStyle(SizeType.Percent, 40));
         AddRow(page, Note(GitText.Footer), new RowStyle(SizeType.AutoSize));
@@ -160,6 +171,20 @@ internal sealed class GitWindow : Form
         if (!Ready(paths, text)) return;
         if (!Ask(string.Format(GitText.AskCommitPush, paths.Count, state.LocalVersion, text.Trim()))) return;
         Work(string.Format(GitText.StatusWorking, "Commit && Push"), delegate { engine.CommitAndPush(paths, text); }, false, ClearAfterCommit());
+    }
+
+    private void DoPublish()
+    {
+        if (Ask(string.Format(GitText.AskPublish, state.LocalVersion))) Work(string.Format(GitText.StatusWorking, GitText.BtnPublish), releases.Publish, false, null);
+    }
+
+    private void DoRelease()
+    {
+        var paths = Selected();
+        var text = message.Text;
+        if (text.Trim().Length == 0) { Tell(GitText.MessageRequired); message.Focus(); return; }
+        if (!Ask(string.Format(GitText.AskRelease, state.LocalVersion, text.Trim()))) return;
+        Work(string.Format(GitText.StatusWorking, GitText.BtnRelease), delegate { releases.Release(paths, text); }, false, ClearAfterCommit());
     }
 
     // Keeps the typed description unless a commit was really created, even when the push after it failed.
@@ -303,7 +328,7 @@ internal sealed class GitWindow : Form
         UseWaitCursor = value;
         refresh.Enabled = !value;
         var usable = !value && state != null && state.Branch == "main" && state.InProgress == null;
-        foreach (var b in new[] { pull, commit, push, commitPush }) b.Enabled = usable;
+        foreach (var b in new[] { pull, commit, push, commitPush, build, publish, release }) b.Enabled = usable;
         files.Enabled = !value;
         message.ReadOnly = value;
     }

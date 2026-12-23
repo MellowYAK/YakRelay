@@ -22,6 +22,7 @@ internal static class GitCli
         {
             if (args.Length < 2) throw new UsageException();
             var engine = new GitEngine(args[0], RepositoryUrl, Console.WriteLine);
+            var releases = new ReleaseEngine(args[0], RepositoryUrl, engine, Console.WriteLine);
             var rest = new List<string>(args).GetRange(2, args.Length - 2);
             switch (args[1])
             {
@@ -31,6 +32,9 @@ internal static class GitCli
                 case "push": None(rest); engine.Push(); return 0;
                 case "commit": Commit(engine, rest, false); return 0;
                 case "commit-push": Commit(engine, rest, true); return 0;
+                case "build": None(rest); releases.Build(); return 0;
+                case "publish": None(rest); releases.Publish(); return 0;
+                case "release": Release(engine, releases, rest); return 0;
                 case "help": Console.WriteLine(GitText.CliUsage); return 0;
                 default: throw new UsageException();
             }
@@ -83,6 +87,16 @@ internal static class GitCli
         if (s.Ahead > 0 && s.Behind > 0 && s.Conflicts.Count == 0 && !merge) throw new GitToolException(GitText.CliNeedsMerge);
         engine.Pull();
         return 0;
+    }
+
+    // Includes every changed file, so the package matches the saved code. A forbidden file stops the release.
+    private static void Release(GitEngine engine, ReleaseEngine releases, List<string> args)
+    {
+        if (args.Count != 2 || (args[0] != "-m" && args[0] != "-F")) throw new UsageException();
+        var message = args[0] == "-m" ? args[1] : File.ReadAllText(args[1]);
+        var paths = new List<string>();
+        foreach (var f in engine.Load(false).Files) paths.Add(f.Path);
+        releases.Release(paths, message);
     }
 
     private static void Commit(GitEngine engine, List<string> args, bool push)

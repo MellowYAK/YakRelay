@@ -24,7 +24,7 @@ try {
     Set-Content -LiteralPath $versionSource -Encoding ASCII -Value @(
         "[assembly: System.Reflection.AssemblyVersion(""$numeric"")]",
         "[assembly: System.Reflection.AssemblyInformationalVersion(""$version"")]")
-    & $csc /nologo /target:winexe /optimize+ /platform:anycpu "/out:$(Join-Path $out 'YakRelay.exe.tray.tmp.exe')" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll (Join-Path $repo 'desktop\windows\Tray.cs') $versionSource
+    & $csc /nologo /target:winexe /optimize+ /platform:anycpu "/out:$(Join-Path $out 'YakRelay.exe.tray.tmp.exe')" /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll (Join-Path $repo 'desktop\windows\Tray.cs') (Join-Path $repo 'desktop\windows\Updater.cs') $versionSource
     $code = $LASTEXITCODE
     Remove-Item -LiteralPath $versionSource -Force
     if ($code) { throw 'Tray build failed' }

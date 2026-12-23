@@ -23,6 +23,17 @@ internal sealed class TrayContext : ApplicationContext
     private string url;
     private bool closing;
     private ToolStripMenuItem status;
+    private readonly ToolStripMenuItem updateItem;
+    private readonly ToolStripMenuItem autoItem;
+    private readonly string clientRoot;       // null when not running from an installed release
+    private readonly string autoOffFile;
+    private UpdateInfo update;
+    private Task<UpdateInfo> checking;
+    private Task<string> installing;
+    private bool askedByUser;
+    private bool balloonOffersUpdate;
+    private bool confirming;
+    private DateTime nextCheck = DateTime.UtcNow.AddSeconds(30);
 
     internal TrayContext(EventWaitHandle signal, EventWaitHandle exit)
     {
@@ -37,14 +48,25 @@ internal sealed class TrayContext : ApplicationContext
         menu.Items.Add("Copy dashboard address (for another browser)", null, delegate { CopyAddress(); });
         menu.Items.Add("About / release history", null, delegate { Open("about"); });
         menu.Items.Add(new ToolStripSeparator());
+        updateItem = new ToolStripMenuItem("Check for updates", null, delegate { UpdateClicked(); });
+        menu.Items.Add(updateItem);
+        var folder = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
+        var expected = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YakRelayClient");
+        if (string.Equals(Path.GetDirectoryName(folder), Path.Combine(expected, "releases"), StringComparison.OrdinalIgnoreCase)) clientRoot = expected;
+        autoOffFile = Path.Combine(expected, "automatic-update-check-off");
+        autoItem = new ToolStripMenuItem("Check for updates automatically", null, delegate { ToggleAutomatic(); }) { Checked = !File.Exists(autoOffFile) };
+        menu.Items.Add(autoItem);
+        menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Stop client and exit", null, delegate { ExitThread(); });
         tray.ContextMenuStrip = menu;
+        tray.BalloonTipClicked += delegate { if (balloonOffersUpdate) UpdateClicked(); };
         tray.MouseClick += delegate(object sender, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Open(); };
         timer = new System.Windows.Forms.Timer { Interval = 300 };
         timer.Tick += delegate {
             if (leave.WaitOne(0)) { ExitThread(); return; }
             if (reopen.WaitOne(0)) Open();
             if (child != null && child.HasExited) { status.Text = "Local client stopped"; url = null; }
+            UpdateTick();
         };
         timer.Start();
         if (Start()) Open();
@@ -118,6 +140,101 @@ internal sealed class TrayContext : ApplicationContext
         return url != null;
     }
 
+    // ---- Updates: checking is automatic, installing always needs a click ----
+
+    private void UpdateTick()
+    {
+        if (installing != null) {
+            if (!installing.IsCompleted) return;
+            var done = installing;
+            installing = null;
+            if (done.IsFaulted) {
+                ShowUpdateItem();
+                MessageBox.Show("The update was not installed: " + done.Exception.GetBaseException().Message + "\nThis version keeps running.", "YakRelay", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            Program.StartAfterExit = done.Result;
+            ExitThread();
+            return;
+        }
+        if (checking != null) {
+            if (!checking.IsCompleted) return;
+            var done = checking;
+            checking = null;
+            var byUser = askedByUser;
+            askedByUser = false;
+            if (done.IsFaulted) {
+                var reason = done.Exception.GetBaseException().Message; // an automatic check stays silent and tries again later
+                ShowUpdateItem();
+                if (byUser) MessageBox.Show("Could not check for updates: " + reason, "YakRelay");
+                return;
+            }
+            var before = update;
+            update = done.Result;
+            ShowUpdateItem();
+            if (byUser) {
+                if (update != null) InstallUpdate();
+                else MessageBox.Show("YakRelay " + Program.Version + " is the latest version.", "YakRelay");
+            }
+            else if (update != null && (before == null || before.Version != update.Version)) {
+                balloonOffersUpdate = true;
+                tray.ShowBalloonTip(10000, "YakRelay " + update.Version + " is available", "Click here to install it, or use the tray menu.", ToolTipIcon.Info);
+            }
+            return;
+        }
+        if (autoItem.Checked && DateTime.UtcNow >= nextCheck) StartCheck(false);
+    }
+
+    private void StartCheck(bool byUser)
+    {
+        askedByUser = byUser;
+        nextCheck = DateTime.UtcNow.AddHours(6);
+        updateItem.Enabled = false;
+        updateItem.Text = "Checking for updates";
+        checking = Task.Factory.StartNew(delegate { return Updater.Check(Program.Version); });
+    }
+
+    private void ShowUpdateItem()
+    {
+        updateItem.Enabled = true;
+        updateItem.Text = update == null ? "Check for updates" : "Install YakRelay " + update.Version;
+    }
+
+    private void UpdateClicked()
+    {
+        if (checking != null || installing != null || confirming) return;
+        if (update != null) InstallUpdate(); else StartCheck(true);
+    }
+
+    private void InstallUpdate()
+    {
+        if (clientRoot == null) { // a copy that was not installed; the owner decides where to put the new one
+            try { Process.Start(new ProcessStartInfo(Updater.ReleasesPage) { UseShellExecute = true }); }
+            catch (System.ComponentModel.Win32Exception) { MessageBox.Show("Could not open the default browser.", "YakRelay"); }
+            return;
+        }
+        var chosen = update;
+        confirming = true;
+        var answer = MessageBox.Show("Install YakRelay " + chosen.Version + " and restart?\nActive connections stop and you may need to sign in again. Version " + Program.Version + " stays on this computer.",
+            "YakRelay", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        confirming = false;
+        if (answer != DialogResult.Yes || closing) return;
+        updateItem.Enabled = false;
+        updateItem.Text = "Installing YakRelay " + chosen.Version;
+        installing = Task.Factory.StartNew(delegate { return Updater.Install(chosen, clientRoot); });
+    }
+
+    private void ToggleAutomatic()
+    {
+        try {
+            if (autoItem.Checked) { Directory.CreateDirectory(Path.GetDirectoryName(autoOffFile)); File.WriteAllText(autoOffFile, ""); }
+            else { File.Delete(autoOffFile); nextCheck = DateTime.UtcNow; }
+            autoItem.Checked = !autoItem.Checked;
+        }
+        catch (IOException) { MessageBox.Show("The setting could not be saved.", "YakRelay"); }
+        catch (UnauthorizedAccessException) { MessageBox.Show("The setting could not be saved.", "YakRelay"); }
+    }
+
     // The address contains this session's local access key. It works in any browser
     // on this computer until the client stops.
     private void CopyAddress()
@@ -125,6 +242,7 @@ internal sealed class TrayContext : ApplicationContext
         if (!Ready()) return;
         try {
             Clipboard.SetDataObject(url, true, 5, 100);
+            balloonOffersUpdate = false;
             tray.ShowBalloonTip(4000, "YakRelay", "Dashboard address copied. Paste it into any browser on this computer. Do not share it.", ToolTipIcon.Info);
         }
         catch (ExternalException) { MessageBox.Show("The clipboard is in use by another program. Try again.", "YakRelay"); }
@@ -236,6 +354,7 @@ internal sealed class TrayContext : ApplicationContext
 internal static class Program
 {
     internal static readonly string Version = Application.ProductVersion;
+    internal static string StartAfterExit; // the updated tray program, started once this one has released its lock
 
     // Another version holds the single-instance lock. Without this, opening an
     // updated client would only show the old one again.
@@ -288,6 +407,10 @@ internal static class Program
             if (!created && !Replace(mutex, signal, leave)) return;
             try { Application.Run(new TrayContext(signal, leave)); }
             finally { mutex.ReleaseMutex(); }
+        }
+        if (StartAfterExit != null) {
+            try { Process.Start(new ProcessStartInfo(StartAfterExit) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(StartAfterExit) }); }
+            catch (System.ComponentModel.Win32Exception) { MessageBox.Show("YakRelay was updated. Open it from the desktop shortcut.", "YakRelay"); }
         }
     }
 }

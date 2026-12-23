@@ -271,7 +271,7 @@ NOT_RUN: first live deployment, live rollback and owner acceptance; the owner as
 
 ## dev44
 
-2026-12-23 · source checkpoint 2e15c7a · YakIndex unavailable, no checkpoint claimed.
+2026-12-23 · source checkpoint 47b9c9d · YakIndex unavailable, no checkpoint claimed.
 
 Tray version: the running tray and dashboard were both from the installed dev.42 directory. The tray label was a constant left at dev.40, so the installation itself was current. Opening a newer client while an older one ran only reopened the older one, because of the single-instance lock.
 
@@ -281,12 +281,20 @@ Go vet and all package tests passed, including parallel tabs, replay, expiry, un
 
 ## Owner Git window
 
-2026-12-23 · source b212b91 · YakIndex revision 12 refreshed through the installed CLI, source checkpoint 726c850c-42fc-4344-9e0f-5b9f26417bae taken before the change.
+2026-12-23 · source 60f191c · YakIndex revision 12 refreshed through the installed CLI, source checkpoint 726c850c-42fc-4344-9e0f-5b9f26417bae taken before the change.
 
 Compiled with the .NET Framework C# compiler already used for the tray. The Git engine was exercised on Windows against throwaway local repositories only: exact file selection, Hebrew message and paths, staged deletion, refusal of a private key, token, .env, private configuration, log and binary files, refusal to push a secret that a later commit removed, Pull refusal over uncommitted and ignored files, conflict detection without changes, clean merge, wrong remote, other branch and unreachable remote. All passed. The window was opened through the desktop shortcut and read both versions and commits from GitHub. No product source, server or client package changed. Go vet and all Go package tests passed.
 
-The owner then committed and pushed the tool's five source files with the window's Commit & Push button; the window log and origin/main both show e9ae76e.
+The owner then committed and pushed the tool's five source files with the window's Commit & Push button; the window log and origin/main both show the commit now numbered 4a00297.
 
 Command line: running it in a UTF-8 console exposed a byte order mark that .NET placed before the text sent to git, which hid a version and could reject the first file of a commit. Fixed in the engine; the same 33 checks passed in a default and in a UTF-8 console (25 passed before the fix). Status, history and refusal of wrong usage, --force and unchanged files were run on this repository, and the command line uploaded its own source.
 
 NOT_RUN: Pull and the separate Commit and Push buttons in the window, an expired GitHub sign-in, and full owner acceptance. The secret scan recognizes known key formats only. Gates G0-G4 remain open.
+
+## dev45
+
+2026-12-23. The updater was run on Windows against the live GitHub releases without installing: from dev.28 it chose dev.44, downloaded and unpacked it with a matching SHA-256; from dev.44 it reported nothing newer; a wrong SHA-256, a draft and a release without a digest were refused. The Git engine's 33 checks passed again in both console types. The package command ran go vet and all Go package tests and built the client, tray and archive; the tray reports dev.45. Building or publishing the already published dev.44, and publishing a package built from unsaved changes, were refused.
+
+History: on the owner's request, nine commits after 98e1822 were replaced on main, and the v0.1.0-dev.44 tag moved with them, to remove a credit line from the messages. File contents, authors and dates are identical. The dev.44 package was built as b212b91, now 60f191c.
+
+NOT_RUN: publishing a release through the tool, the combined release action, installing an update from the tray and restarting into it, and the update menu in a live session. Packages are unsigned. Gates G0-G4 remain open.

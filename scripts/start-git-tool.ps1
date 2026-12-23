@@ -26,8 +26,8 @@ function Get-Tool([string]$name, [string]$target, [string[]]$files) {
 }
 
 try {
-    if ($Cli) { return (Get-Tool 'YakRelayGitCli' 'exe' @('GitEngine.cs', 'GitText.cs', 'GitCli.cs')) }
-    $exe = Get-Tool 'YakRelayGit' 'winexe' @('GitEngine.cs', 'GitText.cs', 'GitWindow.cs')
+    if ($Cli) { return (Get-Tool 'YakRelayGitCli' 'exe' @('GitEngine.cs', 'GitRelease.cs', 'GitText.cs', 'GitCli.cs')) }
+    $exe = Get-Tool 'YakRelayGit' 'winexe' @('GitEngine.cs', 'GitRelease.cs', 'GitText.cs', 'GitWindow.cs')
     if ($InstallShortcut) {
         $desktop = [Environment]::GetFolderPath('DesktopDirectory')
         if (!(Test-Path -LiteralPath $desktop -PathType Container)) { throw 'Desktop folder unavailable' }
