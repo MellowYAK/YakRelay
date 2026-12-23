@@ -268,3 +268,13 @@ Windows: go vet and all Go package tests passed. Two Linux builds of the same so
 Live server, read-only: key login with the pinned host key and `Deploy-Server -Status` passed through the same upload and checksum path that deployment uses. The dev, management and MCP services all run 98e1822 (dev.43) and answered their health probes. Current and previous (f10980f, dev.35) match their SHA256SUMS. The management, Keycloak, MCP and dev unit templates match the installed units, apart from an added comment in the Keycloak template.
 
 NOT_RUN: first live deployment, live rollback and owner acceptance; the owner asked for no demonstration upgrade. The Caddy template leaves out operator addresses and two installed settings that are not part of YakRelay. Gates G0-G4 remain open.
+
+## dev44
+
+2026-12-23 · source checkpoint 2e15c7a · YakIndex unavailable, no checkpoint claimed.
+
+Tray version: the running tray and dashboard were both from the installed dev.42 directory. The tray label was a constant left at dev.40, so the installation itself was current. Opening a newer client while an older one ran only reopened the older one, because of the single-instance lock.
+
+Sign-in: the client accepted a return for 5 minutes and kept one pending attempt; the realm allows 30 minutes. On 2026-12-23 the identity server logged three rejected new passwords (too short) during a required password change in the desktop sign-in flow, and no account request from a client followed. This matches an expired local attempt, but the affected user's own client log was not available, so the cause of that specific failure is not proven. Opening a second sign-in tab or restarting the client produced the same message.
+
+Go vet and all package tests passed, including parallel tabs, replay, expiry, unknown state, bounded attempts and no dashboard key in rejections. The Windows package build checks the tray version against VERSION. NOT_RUN: tray menu and replacement dialog in a live session, and the affected user's sign-in. No server change is needed for this release.

@@ -33,8 +33,10 @@ const Callback = "http://" + Address + "/oauth/callback"
 
 type Session struct {
 	mu                                          sync.Mutex
-	key, base, state, verifier, access, refresh string
-	stateUntil, expires                         time.Time
+	key, base, access, refresh                  string
+	expires                                     time.Time
+	logins                                      map[string]pendingLogin
+	finishedLogins                              map[string]time.Time
 	user                                        management.User
 	client                                      *http.Client
 	transports                                  *transportSupervisor
@@ -47,6 +49,17 @@ type Session struct {
 	nativePending                               *nativeFlow
 }
 
+// The server allows 30 minutes to finish signing in, including a required
+// password change. A shorter local limit rejected sign-ins the server accepted.
+const loginLifetime = 30 * time.Minute
+const maxPendingLogins = 8
+
+// pendingLogin belongs to one sign-in tab. Each has its own state and PKCE verifier.
+type pendingLogin struct {
+	verifier, base string
+	until          time.Time
+}
+
 func random() string {
 	b := make([]byte, 32)
 	if _, e := rand.Read(b); e != nil {
@@ -55,7 +68,7 @@ func random() string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 func New() *Session {
-	return &Session{key: random(), base: DefaultBase, transports: newSupervisor(), tests: map[string]string{}, nativeCredentials: map[string]string{}, nativeStatus: map[string]string{}, nativePlans: map[string]nativePlan{}, nativeOAuth: map[string]*nativeAccess{}, client: &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{Proxy: nil}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	return &Session{key: random(), base: DefaultBase, logins: map[string]pendingLogin{}, finishedLogins: map[string]time.Time{}, transports: newSupervisor(), tests: map[string]string{}, nativeCredentials: map[string]string{}, nativeStatus: map[string]string{}, nativePlans: map[string]nativePlan{}, nativeOAuth: map[string]*nativeAccess{}, client: &http.Client{Timeout: 15 * time.Second, Transport: &http.Transport{Proxy: nil}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 func (s *Session) Path() string { return "/local/" + s.key + "/" }
 func (s *Session) URL() string  { return "http://" + Address + s.Path() }
@@ -124,8 +137,7 @@ func (s *Session) Handler() http.Handler {
 				s.refresh = ""
 				s.expires = time.Time{}
 				s.user = management.User{}
-				s.state = ""
-				s.verifier = ""
+				s.closeLogins()
 				http.Redirect(w, r, s.Path(), 303)
 			case "native_login":
 				s.nativeLogin(w, r)
@@ -159,11 +171,9 @@ func (s *Session) login(w http.ResponseWriter, r *http.Request) {
 	s.access = ""
 	s.refresh = ""
 	s.user = management.User{}
-	s.state = random()
-	s.verifier = random()
-	s.stateUntil = time.Now().Add(5 * time.Minute)
-	sum := sha256.Sum256([]byte(s.verifier))
-	q := url.Values{"client_id": {"yakrelay-desktop"}, "response_type": {"code"}, "scope": {"openid"}, "redirect_uri": {Callback}, "state": {s.state}, "code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"}}
+	state, verifier := s.startLogin(base)
+	sum := sha256.Sum256([]byte(verifier))
+	q := url.Values{"client_id": {"yakrelay-desktop"}, "response_type": {"code"}, "scope": {"openid"}, "redirect_uri": {Callback}, "state": {state}, "code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"}}
 	target := base + "/auth/realms/yakrelay/protocol/openid-connect/auth?" + q.Encode()
 	// A cross-origin form redirect may be blocked by Chromium's form-action
 	// policy. Use a separate, nonce-protected top-level navigation document.
@@ -176,15 +186,79 @@ func (s *Session) login(w http.ResponseWriter, r *http.Request) {
 
 var loginHandoff = template.Must(template.New("handoff").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>YakRelay · Sign in</title><p>Opening your server sign-in page...</p><p><a href="{{.Target}}" rel="noreferrer">Continue to sign in</a></p><script nonce="{{.Nonce}}">location.replace({{.Target}});</script></html>`))
 
+// startLogin adds a sign-in attempt without cancelling one open in another tab.
+func (s *Session) startLogin(base string) (state, verifier string) {
+	now := time.Now()
+	for k, p := range s.logins {
+		if now.After(p.until) {
+			s.finishLogin(k)
+		}
+	}
+	for len(s.logins) >= maxPendingLogins {
+		oldest := ""
+		for k, p := range s.logins {
+			if oldest == "" || p.until.Before(s.logins[oldest].until) {
+				oldest = k
+			}
+		}
+		s.finishLogin(oldest)
+	}
+	state, verifier = random(), random()
+	s.logins[state] = pendingLogin{verifier: verifier, base: base, until: now.Add(loginLifetime)}
+	return state, verifier
+}
+
+// finishLogin makes a state unusable. It is remembered only to explain a repeat.
+func (s *Session) finishLogin(state string) {
+	delete(s.logins, state)
+	for k, at := range s.finishedLogins {
+		if time.Since(at) > loginLifetime {
+			delete(s.finishedLogins, k)
+		}
+	}
+	if len(s.finishedLogins) < 64 {
+		s.finishedLogins[state] = time.Now()
+	}
+}
+func (s *Session) closeLogins() {
+	for state := range s.logins {
+		s.finishLogin(state)
+	}
+}
+
+// loginRejected never reveals the dashboard address: the caller proved nothing.
+func (s *Session) loginRejected(w http.ResponseWriter, state string, expired bool) {
+	reason, message := "unknown_state", "This sign-in was not started by the YakRelay client that is running now. The client may have been restarted, or this link may belong to another computer."
+	if state == "" {
+		reason = "missing_state"
+	} else if expired {
+		reason, message = "expired_state", "This sign-in took more than 30 minutes and expired."
+	} else if _, ok := s.finishedLogins[state]; ok {
+		reason, message = "finished_state", "This sign-in link was already used or replaced. You may already be signed in."
+	}
+	diagnostic.Local("component=desktop event=operation_failed reason=login_" + reason)
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(http.StatusBadRequest)
+	_ = loginStopped.Execute(w, message)
+}
+
+var loginStopped = template.Must(template.New("stopped").Parse(`<!doctype html><html lang="en"><meta charset="utf-8"><title>YakRelay · Sign-in not completed</title><h1>Sign-in not completed</h1><p>{{.}}</p><p>Open YakRelay from its icon near the clock. If you are not signed in, select Sign in through server again.</p></html>`))
+
 func (s *Session) callback(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	if s.state == "" || time.Now().After(s.stateUntil) || q.Get("state") != s.state {
-		http.Error(w, "invalid login state", 400)
+	state := q.Get("state")
+	login, ok := s.logins[state]
+	expired := ok && time.Now().After(login.until)
+	if ok {
+		s.finishLogin(state) // One use only, whatever happens next.
+	}
+	if !ok || expired {
+		s.loginRejected(w, state, expired)
 		return
 	}
-	verifier := s.verifier
-	s.state = ""
-	s.verifier = ""
+	verifier := login.verifier
+	s.base = login.base
 	issuer := s.base + "/auth/realms/yakrelay"
 	if q.Get("error") != "" || q.Get("code") == "" || q.Get("iss") != "" && q.Get("iss") != issuer {
 		diagnostic.Local("component=desktop event=operation_failed reason=identity_exchange_failed")
@@ -221,6 +295,7 @@ func (s *Session) callback(w http.ResponseWriter, r *http.Request) {
 		s.page(w, r, "Account not provisioned or server API unavailable.")
 		return
 	}
+	s.closeLogins() // Another open tab must not replace this account.
 	http.Redirect(w, r, s.Path(), 303)
 }
 func (s *Session) do(req *http.Request, v any) error {

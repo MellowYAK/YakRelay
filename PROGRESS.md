@@ -123,3 +123,7 @@ The local Windows client accepts one loopback HTTP MCP link. It reuses an unambi
 ## Owner deployment tooling (2026-12-23)
 
 Local build, SSH deployment, history and rollback written for the existing server layout. No product code changed. First live deployment and owner acceptance are pending. See [validation](docs/VALIDATION.md#owner-deployment-tooling-2026-12-23).
+
+## 0.1.0-dev.44 (2026-12-23)
+
+Client-only: 30-minute parallel sign-in attempts with clear rejection reasons, tray version from VERSION, replacement of an older running client, and a menu item that copies the dashboard address. Owner acceptance pending. See [validation](docs/VALIDATION.md#dev44).

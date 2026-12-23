@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 
 [assembly: System.Reflection.AssemblyTitle("YakRelay Client")]
 [assembly: System.Reflection.AssemblyProduct("YakRelay")]
-[assembly: System.Reflection.AssemblyVersion("0.1.0.34")]
+// Version attributes are generated from the VERSION file by build-client-windows.ps1.
 
 internal sealed class TrayContext : ApplicationContext
 {
@@ -17,21 +17,24 @@ internal sealed class TrayContext : ApplicationContext
     private readonly Icon icon;
     private readonly System.Windows.Forms.Timer timer;
     private readonly EventWaitHandle reopen;
+    private readonly EventWaitHandle leave;
     private Process child;
     private IntPtr childJob;
     private string url;
     private bool closing;
     private ToolStripMenuItem status;
 
-    internal TrayContext(EventWaitHandle signal)
+    internal TrayContext(EventWaitHandle signal, EventWaitHandle exit)
     {
         reopen = signal;
+        leave = exit;
         icon = MakeIcon();
-        tray = new NotifyIcon { Icon = icon, Text = "YakRelay 0.1.0-dev.40", Visible = true };
+        tray = new NotifyIcon { Icon = icon, Text = "YakRelay " + Program.Version, Visible = true };
         var menu = new ContextMenuStrip();
         status = new ToolStripMenuItem("Starting local client") { Enabled = false };
         menu.Items.Add(status);
         menu.Items.Add("Open YakRelay", null, delegate { Open(); });
+        menu.Items.Add("Copy dashboard address (for another browser)", null, delegate { CopyAddress(); });
         menu.Items.Add("About / release history", null, delegate { Open("about"); });
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Stop client and exit", null, delegate { ExitThread(); });
@@ -39,6 +42,7 @@ internal sealed class TrayContext : ApplicationContext
         tray.MouseClick += delegate(object sender, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Open(); };
         timer = new System.Windows.Forms.Timer { Interval = 300 };
         timer.Tick += delegate {
+            if (leave.WaitOne(0)) { ExitThread(); return; }
             if (reopen.WaitOne(0)) Open();
             if (child != null && child.HasExited) { status.Text = "Local client stopped"; url = null; }
         };
@@ -95,7 +99,7 @@ internal sealed class TrayContext : ApplicationContext
             if (child.HasExited) throw new InvalidOperationException("Local client exited.");
             url = target.AbsoluteUri;
             status.Text = "Local dashboard running";
-            tray.Text = "YakRelay 0.1.0-dev.40 - running";
+            tray.Text = "YakRelay " + Program.Version + " - running";
             return true;
         }
         catch (Exception ex)
@@ -107,11 +111,28 @@ internal sealed class TrayContext : ApplicationContext
         }
     }
 
+    private bool Ready()
+    {
+        if (closing) return false;
+        if (url == null && (child == null || child.HasExited)) { if (!StopOwned() || !Start()) return false; }
+        return url != null;
+    }
+
+    // The address contains this session's local access key. It works in any browser
+    // on this computer until the client stops.
+    private void CopyAddress()
+    {
+        if (!Ready()) return;
+        try {
+            Clipboard.SetDataObject(url, true, 5, 100);
+            tray.ShowBalloonTip(4000, "YakRelay", "Dashboard address copied. Paste it into any browser on this computer. Do not share it.", ToolTipIcon.Info);
+        }
+        catch (ExternalException) { MessageBox.Show("The clipboard is in use by another program. Try again.", "YakRelay"); }
+    }
+
     private void Open(string suffix = "")
     {
-        if (closing) return;
-        if (url == null && (child == null || child.HasExited)) { if (!StopOwned() || !Start()) return; }
-        if (url == null) return;
+        if (!Ready()) return;
         try { Process.Start(new ProcessStartInfo(url + suffix) { UseShellExecute = true }); }
         catch { MessageBox.Show("Could not open the default browser.", "YakRelay"); }
     }
@@ -214,6 +235,47 @@ internal sealed class TrayContext : ApplicationContext
 
 internal static class Program
 {
+    internal static readonly string Version = Application.ProductVersion;
+
+    // Another version holds the single-instance lock. Without this, opening an
+    // updated client would only show the old one again.
+    private static bool Replace(Mutex mutex, EventWaitHandle signal, EventWaitHandle leave)
+    {
+        string own = Application.ExecutablePath;
+        string root = Path.GetDirectoryName(Path.GetDirectoryName(own)) + Path.DirectorySeparatorChar;
+        int session = Process.GetCurrentProcess().SessionId;
+        Process other = null;
+        string running = null;
+        foreach (var p in Process.GetProcessesByName("YakRelayTray")) {
+            try {
+                string path = p.MainModule.FileName;
+                if (p.SessionId != session || !path.StartsWith(root, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(path, own, StringComparison.OrdinalIgnoreCase)) continue;
+                other = p;
+                running = Path.GetFileName(Path.GetDirectoryName(path));
+                break;
+            } catch (System.ComponentModel.Win32Exception) { } catch (InvalidOperationException) { }
+        }
+        if (other == null) { signal.Set(); return false; }
+        if (MessageBox.Show("YakRelay " + running + " is still running. Close it and start " + Version + "?\nActive connections stop and you may need to sign in again.",
+            "YakRelay", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) { signal.Set(); return false; }
+        leave.Set();
+        if (Acquire(mutex, 12000)) { leave.Reset(); return true; }
+        leave.Reset();
+        // Versions before dev.44 do not listen for this request. Ending the tray also
+        // ends its dashboard, which is bound to it by a kill-on-close job.
+        try { if (!other.HasExited) other.Kill(); }
+        catch (System.ComponentModel.Win32Exception) { } catch (InvalidOperationException) { }
+        if (Acquire(mutex, 5000)) return true;
+        MessageBox.Show("The running version did not close. Use Stop client and exit in its tray menu, then open YakRelay again.", "YakRelay");
+        return false;
+    }
+    private static bool Acquire(Mutex mutex, int milliseconds)
+    {
+        try { return mutex.WaitOne(milliseconds); }
+        catch (AbandonedMutexException) { return true; }
+    }
+
     [STAThread] private static void Main()
     {
         Application.EnableVisualStyles();
@@ -221,9 +283,10 @@ internal static class Program
         bool created;
         using (var mutex = new Mutex(true, "Local\\YakRelay.Desktop.v1", out created))
         using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\YakRelay.Desktop.Open.v1"))
+        using (var leave = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\YakRelay.Desktop.Exit.v1"))
         {
-            if (!created) { signal.Set(); return; }
-            try { Application.Run(new TrayContext(signal)); }
+            if (!created && !Replace(mutex, signal, leave)) return;
+            try { Application.Run(new TrayContext(signal, leave)); }
             finally { mutex.ReleaseMutex(); }
         }
     }

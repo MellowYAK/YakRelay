@@ -1,4 +1,6 @@
-# YakRelay development baseline (dev.43)
+# YakRelay development baseline (dev.44)
+
+Dev.44 source checkpoint: Git 2e15c7a. YakIndex was unavailable; see docs/VALIDATION.md#dev44.
 
 Dev.43 source checkpoint: Git HEAD 19f619a before the OAuth edit. YakIndex MCP projects_list failed with an internal error and installed CLI could not read its database schema. The owner explicitly authorized a documented checkpoint exception on 2026-12-18. No YakIndex checkpoint, refresh or capability record is claimed. Public OAuth client changes are limited to fixed ChatGPT and Claude identities and callbacks; live deployment remains subject to the security gate.
 
@@ -19,6 +21,8 @@ Source baseline: 4b983d872799c978cad734c41d25d67adc35bc11. Windows dev.40 and Li
 | Live status and copy readiness | dev.38 | internal/desktop/desktop.go, connection_actions.go | Copy only when origin and tunnel verified; do not imply remote consent |
 | Start/Stop and protected credential storage | dev.39 | internal/desktop/saved.go, saved_windows.go, saved_windows_test.go, connection_actions_test.go | DPAPI, bind to account/target/revision, stopped restore, explicit forget; never plaintext |
 | Pairing-code guard and expiry | dev.40 | internal/desktop/desktop.go, native_oauth.go, application_link_test.go | No pairing code as Bearer during approval; local 11-minute limit is not provider expiry |
+| Client sign-in attempts | dev.44 | internal/desktop/desktop.go (startLogin, callback), login_test.go | One-time state and separate PKCE per tab, 30-minute limit matching the server, rejection never reveals the dashboard address |
+| Consistent client version and replacement | dev.44 | desktop/windows/Tray.cs, scripts/build-client-windows.ps1 | Tray version generated from VERSION; replaces another running version only after confirmation |
 | Owner deployment and rollback | dev.43 | Deploy-Server.ps1, Rollback-Server.ps1, scripts/server-release.sh, scripts/server-deploy-common.ps1, tests/server-release-fixture.sh | Pinned host key, checksums, single deployment at a time, automatic recovery; never touches data, configuration, Keycloak or Caddy |
 | Packaging and diagnostics | dev.32–40 | internal/diagnostic/, scripts/build-client-windows.ps1, scripts/install-client-windows.ps1, scripts/serverctl.sh, .github/workflows/validate.yml | Filter secrets, preserve installed releases, focused tests and rollback |
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-dev.44 - 2026-12-23
+- Sign-in: allow 30 minutes, matching the server, instead of 5. Changing a required password no longer outlasts the local limit. Several sign-in tabs can be open at once, each with its own one-time state and PKCE verifier. A rejected return shows the reason instead of "invalid login state", and the log records it.
+- Tray: show the installed version. Earlier releases displayed dev.40 regardless of version.
+- Tray: opening an updated client while another version runs offers to replace it.
+- Tray: add "Copy dashboard address" for opening the dashboard in another browser.
+
 ## 0.1.0-dev.43 - 2026-12-18
 - Owner deployment tooling (2026-12-23, no product code change): Deploy-Server and Rollback-Server build locally and update the server over SSH with checksums, history and automatic recovery.
 - Add a distinct, fixed Claude OAuth client and its published callback to the public MCP broker. Preserve the existing ChatGPT client, project owner checks, PKCE S256 and native origin authorization.

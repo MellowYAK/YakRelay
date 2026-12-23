@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "0.1.0-dev.43",
+  "version": "0.1.0-dev.44",
   "design_baseline": "V3 public component IDs; full research retained separately",
   "status": "BOOTSTRAP",
   "components": [
@@ -74,7 +74,8 @@
       "actual_files": [
         "internal/desktop/desktop.go",
         "internal/management/api_test.go",
-        "internal/management/oidc.go"
+        "internal/management/oidc.go",
+        "internal/desktop/login_test.go"
       ],
       "implementation_status": "PARTIAL",
       "verification_status": "PARTIAL_REAL_PKCE_TESTED",
@@ -615,7 +616,8 @@
         "scripts/check-windows-transport-security.ps1",
         "scripts/install-client-windows.ps1",
         "scripts/Install-YakRelay.cmd",
-        "scripts/prepare-windows-openssh.ps1"
+        "scripts/prepare-windows-openssh.ps1",
+        "desktop/windows/Tray.cs"
       ],
       "implementation_status": "PARTIAL",
       "verification_status": "PARTIAL_READONLY_DEFENDER_DIAGNOSTIC_TESTED",
