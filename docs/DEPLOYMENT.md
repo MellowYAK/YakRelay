@@ -25,7 +25,13 @@ The owner deploys from Windows with `Deploy-Server.cmd` and reverts with `Rollba
 
 Units under `deploy/systemd` are templates. Deployment does not install or change units, Caddy, Keycloak or any configuration.
 
-Observed layout on 2026-12-23:
+## Checking sign-ins
+
+`Login-Status.cmd` shows, for the last 24 hours, which step each client sign-in reached: password, return to the client, and YakRelay account. It also reports when a network rule in Caddy blocks a user after a correct password. Use `-Hours 72` for a longer period. It is read-only and prints no passwords, tokens or codes. Account names in the third step need server version dev.45 or later.
+
+## Server layout
+
+Observed on 2026-12-23:
 
 | Kind | Location |
 |---|---|

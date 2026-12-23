@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/MellowYAK/YakRelay/internal/diagnostic"
 	"html/template"
@@ -291,12 +292,37 @@ func (s *Session) callback(w http.ResponseWriter, r *http.Request) {
 		s.access = ""
 		s.refresh = ""
 		s.user = management.User{}
-		diagnostic.Local("component=desktop event=operation_failed reason=account_unavailable")
-		s.page(w, r, "Account not provisioned or server API unavailable.")
+		reason, message := accountFailure(e)
+		diagnostic.Local("component=desktop event=operation_failed reason=" + reason)
+		s.page(w, r, message)
 		return
 	}
 	s.closeLogins() // Another open tab must not replace this account.
 	http.Redirect(w, r, s.Path(), 303)
+}
+
+// httpStatusError keeps the status so that a failure can name the step that stopped.
+type httpStatusError int
+
+func (e httpStatusError) Error() string { return fmt.Sprintf("server returned HTTP %d", int(e)) }
+
+// accountFailure explains a failure after the server accepted the password.
+// Signing in again cannot fix any of these.
+func accountFailure(err error) (reason, message string) {
+	const passed = "Your sign-in was accepted, but the dashboard could not open. "
+	var status httpStatusError
+	if !errors.As(err, &status) {
+		return "account_no_answer", passed + "The YakRelay server did not answer. Check the internet connection and try again."
+	}
+	switch status {
+	case http.StatusUnauthorized:
+		return "account_token_rejected", passed + "The YakRelay server did not accept the sign-in (HTTP 401). Contact the server owner."
+	case http.StatusForbidden:
+		return "account_not_provisioned", passed + "This user has no YakRelay account yet (HTTP 403). Contact the server owner."
+	case http.StatusServiceUnavailable:
+		return "account_blocked_or_unavailable", passed + "The YakRelay server is unavailable or does not allow connections from this network (HTTP 503). Contact the server owner."
+	}
+	return "account_unavailable", passed + fmt.Sprintf("The YakRelay server returned an error (HTTP %d). Contact the server owner.", int(status))
 }
 func (s *Session) do(req *http.Request, v any) error {
 	resp, e := s.client.Do(req)
@@ -305,7 +331,7 @@ func (s *Session) do(req *http.Request, v any) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("server returned HTTP %d", resp.StatusCode)
+		return httpStatusError(resp.StatusCode)
 	}
 	b, e := io.ReadAll(io.LimitReader(resp.Body, 1048577))
 	if e != nil || len(b) > 1048576 || json.Unmarshal(b, v) != nil {

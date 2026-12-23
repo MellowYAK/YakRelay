@@ -159,27 +159,44 @@ func (a API) decorate(u User, p *Project) {
 	st := a.Connection.match(u, *p)
 	p.Connection = &st
 }
+// signIn records how the account check that ends a client sign-in went.
+// Only a fixed result and a validated account name are written.
+func signIn(r *http.Request, result, account string) {
+	if r.URL.Path != "/api/v1/me" {
+		return
+	}
+	line := "component=sign_in step=account result=" + result
+	if ValidSlug(account) {
+		line += " account=" + account
+	}
+	diagnostic.Server(line)
+}
 func (a API) withUser(fn func(http.ResponseWriter, *http.Request, User, string)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		v := r.Header.Values("Authorization")
 		if len(v) != 1 || !strings.HasPrefix(v[0], "Bearer ") || len(v[0]) < 8 || len(v[0]) > 16384 {
+			signIn(r, "no_token", "")
 			send(w, 401, map[string]string{"error": "authentication required"})
 			return
 		}
 		sub, e := a.Auth.Subject(r.Context(), strings.TrimPrefix(v[0], "Bearer "))
 		if e != nil || sub == "" {
+			signIn(r, "token_rejected", "")
 			send(w, 401, map[string]string{"error": "authentication failed"})
 			return
 		}
 		u, e := a.Store.User(r.Context(), sub)
 		if errors.Is(e, ErrMissing) {
+			signIn(r, "account_not_provisioned", "")
 			send(w, 403, map[string]string{"error": "account not provisioned"})
 			return
 		}
 		if e != nil || !ValidSlug(u.Slug) {
+			signIn(r, "account_unavailable", "")
 			send(w, 503, map[string]string{"error": "account unavailable"})
 			return
 		}
+		signIn(r, "ok", u.Slug)
 		fn(w, r, u, sub)
 	}
 }

@@ -74,16 +74,16 @@ function Send-Bundle($Config, [string]$Directory, [string]$Id) {
         return $hash
     } finally { Remove-Item -LiteralPath $tar -Force -ErrorAction SilentlyContinue }
 }
-function Get-RemoteCommand([string]$Id, [string]$Hash, [string]$Arguments) {
+function Get-RemoteCommand([string]$Id, [string]$Hash, [string]$Arguments, [string]$Script = 'server-release.sh') {
     # No double quotes here: Windows PowerShell would strip them. @DIR@ is the unpacked upload.
     $c = 'f=/root/.yakrelay-upload-@ID@.tar; d=$(mktemp -d /root/.yakrelay-deploy.XXXXXX) || exit 1; ' +
         'if printf ''%s  %s\n'' @HASH@ $f | sha256sum -c --status && tar -xf $f -C $d --no-same-owner; ' +
-        'then bash $d/server-release.sh @ARGS@; rc=$?; else echo ERROR: upload verification failed; rc=1; fi; rm -rf -- $d $f; exit $rc'
-    return $c.Replace('@ARGS@', $Arguments).Replace('@DIR@', '$d').Replace('@HASH@', $Hash).Replace('@ID@', $Id)
+        'then bash $d/@SCRIPT@ @ARGS@; rc=$?; else echo ERROR: upload verification failed; rc=1; fi; rm -rf -- $d $f; exit $rc'
+    return $c.Replace('@SCRIPT@', $Script).Replace('@ARGS@', $Arguments).Replace('@DIR@', '$d').Replace('@HASH@', $Hash).Replace('@ID@', $Id)
 }
-function Copy-RemoteScript([string]$Directory) {
-    $text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'server-release.sh')).Replace("`r`n", "`n")
-    [IO.File]::WriteAllText((Join-Path $Directory 'server-release.sh'), $text, $Utf8)
+function Copy-RemoteScript([string]$Directory, [string]$Script = 'server-release.sh') {
+    $text = [IO.File]::ReadAllText((Join-Path $PSScriptRoot $Script)).Replace("`r`n", "`n")
+    [IO.File]::WriteAllText((Join-Path $Directory $Script), $text, $Utf8)
 }
 function New-TempDirectory([string]$Name) {
     $d = Join-Path $DeployDir $Name

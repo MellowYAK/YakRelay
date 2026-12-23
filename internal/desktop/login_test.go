@@ -114,3 +114,24 @@ func beginLoginDirect(s *Session, base string) attempt {
 	state, verifier := s.startLogin(base)
 	return attempt{state, challengeOf(verifier)}
 }
+
+// A correct password followed by a refused account request must not look like a
+// silent return to the sign-in page.
+func TestAcceptedSignInExplainsAccountFailure(t *testing.T) {
+	for status, want := range map[int]string{401: "HTTP 401", 403: "no YakRelay account", 503: "does not allow connections from this network", 500: "HTTP 500"} {
+		s := New()
+		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasSuffix(r.URL.Path, "/token") {
+				_, _ = w.Write([]byte(`{"access_token":"a","refresh_token":"r","expires_in":300,"token_type":"Bearer"}`))
+				return
+			}
+			w.WriteHeader(status)
+		}))
+		s.client = srv.Client()
+		body := finish(s, beginLoginDirect(s, srv.URL).state).Body.String()
+		srv.Close()
+		if !strings.Contains(body, "Your sign-in was accepted") || !strings.Contains(body, want) || s.access != "" || s.user.Slug != "" {
+			t.Fatal("failure not explained or session kept", status)
+		}
+	}
+}
