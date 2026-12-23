@@ -573,7 +573,13 @@
         "deploy/caddy/Caddyfile.example",
         "deploy/caddy/yakrelay-edge.conf",
         "docs/DEPLOY_SERVER_HE.md",
-        "tests/server-release-fixture.sh"
+        "tests/server-release-fixture.sh",
+        "YakRelay-Git.cmd",
+        "scripts/start-git-tool.ps1",
+        "desktop/windows/GitEngine.cs",
+        "desktop/windows/GitText.cs",
+        "desktop/windows/GitWindow.cs",
+        "docs/GIT_TOOL_HE.md"
       ],
       "implementation_status": "PARTIAL",
       "verification_status": "PARTIAL_LINUX_VPS_HEADLESS_TESTED",

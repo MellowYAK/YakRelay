@@ -278,3 +278,13 @@ Tray version: the running tray and dashboard were both from the installed dev.42
 Sign-in: the client accepted a return for 5 minutes and kept one pending attempt; the realm allows 30 minutes. On 2026-12-23 the identity server logged three rejected new passwords (too short) during a required password change in the desktop sign-in flow, and no account request from a client followed. This matches an expired local attempt, but the affected user's own client log was not available, so the cause of that specific failure is not proven. Opening a second sign-in tab or restarting the client produced the same message.
 
 Go vet and all package tests passed, including parallel tabs, replay, expiry, unknown state, bounded attempts and no dashboard key in rejections. The Windows package build checks the tray version against VERSION. NOT_RUN: tray menu and replacement dialog in a live session, and the affected user's sign-in. No server change is needed for this release.
+
+## Owner Git window
+
+2026-12-23 · source b212b91 · YakIndex revision 12 refreshed through the installed CLI, source checkpoint 726c850c-42fc-4344-9e0f-5b9f26417bae taken before the change.
+
+Compiled with the .NET Framework C# compiler already used for the tray. The Git engine was exercised on Windows against throwaway local repositories only: exact file selection, Hebrew message and paths, staged deletion, refusal of a private key, token, .env, private configuration, log and binary files, refusal to push a secret that a later commit removed, Pull refusal over uncommitted and ignored files, conflict detection without changes, clean merge, wrong remote, other branch and unreachable remote. All passed. The window was opened through the desktop shortcut and read both versions and commits from GitHub. No product source, server or client package changed. Go vet and all Go package tests passed.
+
+The owner then committed and pushed the tool's five source files with the window's Commit & Push button; the window log and origin/main both show e9ae76e.
+
+NOT_RUN: Pull and the separate Commit and Push buttons in the window, an expired GitHub sign-in, and full owner acceptance. The secret scan recognizes known key formats only. Gates G0-G4 remain open.
