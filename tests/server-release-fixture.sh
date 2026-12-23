@@ -46,7 +46,7 @@ mkdir -p "$root/$first" "$home/.config/yakrelay"; cp "$work/v1/"{yakrelay-server
 echo 'private settings' > "$home/.config/yakrelay/management.json"; chown -R yakrelay: "$home"
 settings=$(sha256sum "$home/.config/yakrelay/management.json")
 units=(yakrelay-dev.service yakrelay-management.service yakrelay-mcp-private.service)
-for u in "${units[@]}"; do systemctl restart "$u"; done; sleep 1
+for u in "${units[@]}"; do systemctl restart "$u"; done; chmod 666 /run/yrfix/*; sleep 1
 release(){ # expected-exit upload|- arguments...
   local want=$1 src=$2 d rc=0; shift 2; d=$(mktemp -d /root/.yakrelay-deploy.XXXXXX); [[ $src == - ]] || cp "$src"/* "$d/"
   if [[ $1 == deploy ]]; then set -- deploy "$d"; fi

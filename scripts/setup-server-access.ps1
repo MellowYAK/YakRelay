@@ -10,9 +10,20 @@ try {
     $keygen = Join-Path $env:WINDIR 'System32\OpenSSH\ssh-keygen.exe'
     if (!(Test-Path -LiteralPath $key)) {
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $key) | Out-Null
-        Write-Host 'Creating a deployment key. Press Enter twice for one-click use, or choose a passphrase to be asked for it on every deployment.'
-        & $keygen -t ed25519 -f $key -C 'yakrelay-deploy'
+        # No passphrase, so that deployment is one click. Windows file permissions protect the key.
+        # To add a passphrase later: ssh-keygen -p -f <key>
+        & $keygen -q -t ed25519 -f $key -C 'yakrelay-deploy' -N '""'
         if ($LASTEXITCODE -ne 0) { throw 'The key was not created.' }
+    } else {
+        $ErrorActionPreference = 'Continue'
+        $null = & $keygen -y -P '""' -f $key 2>&1
+        $locked = $LASTEXITCODE -ne 0
+        $ErrorActionPreference = 'Stop'
+        if ($locked) {
+            Write-Host 'The deployment key has a passphrase. Type it once, then press Enter twice to remove it.'
+            & $keygen -p -f $key
+            if ($LASTEXITCODE -ne 0) { throw 'The passphrase was not changed.' }
+        }
     }
     $public = ([IO.File]::ReadAllText("$key.pub")).Trim()
     if ($public -notmatch '^ssh-ed25519 [A-Za-z0-9+/]+=*( [A-Za-z0-9._@-]+)?$') { throw 'Unexpected public key format.' }
