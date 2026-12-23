@@ -18,14 +18,14 @@ const fixtureToken = "synthetic-token-only-12345678901234567890"
 
 func digest(s string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(s))) }
 func fixture(port int) Route {
-	return Route{User: "mike", Project: "examplemcp", Device: "desktop", Origin: "http://127.0.0.1:8766/mcp", RelayPort: port, TokenSHA256: digest(fixtureToken), AdapterCertSHA256: digest("test-cert-pin")}
+	return Route{User: "alice", Project: "examplemcp", Device: "desktop", Origin: "http://127.0.0.1:8766/mcp", RelayPort: port, TokenSHA256: digest(fixtureToken), AdapterCertSHA256: digest("test-cert-pin")}
 }
 func TestRegistry(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "pilot.json")
-	if e := Init(p, "MIKE"); e != nil {
+	if e := Init(p, "ALICE"); e != nil {
 		t.Fatal(e)
 	}
-	if e := Init(p, "MIKE"); e == nil {
+	if e := Init(p, "ALICE"); e == nil {
 		t.Fatal("overwrote registry")
 	}
 	r := fixture(20001)
@@ -99,7 +99,7 @@ func TestGateway(t *testing.T) {
 	r := fixture(port)
 	r.Origin = origin.URL + "/mcp"
 	r.AdapterCertSHA256 = fmt.Sprintf("%x", sha256.Sum256(tlsServer.Certificate().Raw))
-	reg := Registry{Schema: 1, Users: []User{{"mike", "MIKE"}}, Routes: []Route{r}}
+	reg := Registry{Schema: 1, Users: []User{{"alice", "ALICE"}}, Routes: []Route{r}}
 	h, e := Handler(reg)
 	if e != nil {
 		t.Fatal(e)
@@ -108,7 +108,7 @@ func TestGateway(t *testing.T) {
 		method, path, token, origin string
 		code                        int
 	}{
-		{"POST", "/mike/examplemcp/mcp", fixtureToken, "", 200}, {"POST", "/mike/examplemcp/mcp", "wrong", "", 403}, {"POST", "/mike/other/mcp", fixtureToken, "", 404}, {"POST", "/mike/examplemcp/mcp?x=1", fixtureToken, "", 400}, {"POST", "/mike/examplemcp/mcp", fixtureToken, "https://foreign.invalid", 400}, {"PUT", "/mike/examplemcp/mcp", fixtureToken, "", 405}, {"POST", "/mike/examplemcp/%6dcp", fixtureToken, "", 404},
+		{"POST", "/alice/examplemcp/mcp", fixtureToken, "", 200}, {"POST", "/alice/examplemcp/mcp", "wrong", "", 403}, {"POST", "/alice/other/mcp", fixtureToken, "", 404}, {"POST", "/alice/examplemcp/mcp?x=1", fixtureToken, "", 400}, {"POST", "/alice/examplemcp/mcp", fixtureToken, "https://foreign.invalid", 400}, {"PUT", "/alice/examplemcp/mcp", fixtureToken, "", 405}, {"POST", "/alice/examplemcp/%6dcp", fixtureToken, "", 404},
 	} {
 		req := httptest.NewRequest(tc.method, tc.path, strings.NewReader("{}"))
 		req.Header.Set("Authorization", "Bearer "+tc.token)

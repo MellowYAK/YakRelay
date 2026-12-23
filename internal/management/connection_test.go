@@ -52,12 +52,12 @@ func TestPrivateConnectionStatus(t *testing.T) {
 	tlsServer.StartTLS()
 	defer tlsServer.Close()
 	p := Project{Slug: "examplemcp", Name: "ExampleMCP", LocalURL: "http://127.0.0.1:8767/mcp", Revision: revA}
-	route := pilot.Route{User: "mike", Project: "examplemcp", Device: "desktop", Origin: p.LocalURL, RelayPort: port, TokenSHA256: fmt.Sprintf("%x", sha256.Sum256([]byte(bridge))), AdapterCertSHA256: fmt.Sprintf("%x", sha256.Sum256(tlsServer.Certificate().Raw))}
+	route := pilot.Route{User: "alice", Project: "examplemcp", Device: "desktop", Origin: p.LocalURL, RelayPort: port, TokenSHA256: fmt.Sprintf("%x", sha256.Sum256([]byte(bridge))), AdapterCertSHA256: fmt.Sprintf("%x", sha256.Sum256(tlsServer.Certificate().Raw))}
 	approval := &ConnectionApproval{Route: route, Revision: revA, SSHAccount: "yakrelay-device-desktop", BridgeToken: bridge}
 	if e := approval.Validate(); e != nil {
 		t.Fatal(e)
 	}
-	s := &fixtureStore{map[string][]Project{"mike-sub": {p}}}
+	s := &fixtureStore{map[string][]Project{"alice-sub": {p}}}
 	h := API{Store: s, Auth: fixtureAuth{}, Base: "https://relay.example.invalid", Connection: approval}.Handler()
 	req := func(method, token string, code int, state string) {
 		r := httptest.NewRequest(method, "/api/v1/projects/examplemcp/connection", nil)
@@ -79,23 +79,23 @@ func TestPrivateConnectionStatus(t *testing.T) {
 	}
 	req("GET", "bad", 401, "")
 	req("POST", "other-token", 404, "")
-	req("GET", "mike-token", 200, "private_tls_verified")
+	req("GET", "alice-token", 200, "private_tls_verified")
 	if calls.Load() != 0 {
 		t.Fatal("status called MCP")
 	}
-	req("POST", "mike-token", 200, "private_mcp_verified")
+	req("POST", "alice-token", 200, "private_mcp_verified")
 	if calls.Load() != 1 {
 		t.Fatal("initialize not called")
 	}
-	s.items["mike-sub"][0].Revision = revB
-	req("POST", "mike-token", 200, "binding_mismatch")
+	s.items["alice-sub"][0].Revision = revB
+	req("POST", "alice-token", 200, "binding_mismatch")
 	if calls.Load() != 1 {
 		t.Fatal("stale binding reached MCP")
 	}
-	s.items["mike-sub"][0].Revision = revA
+	s.items["alice-sub"][0].Revision = revA
 	approval.Route.AdapterCertSHA256 = strings.Repeat("0", 64)
-	req("GET", "mike-token", 200, "offline")
-	req("POST", "mike-token", 200, "offline")
+	req("GET", "alice-token", 200, "offline")
+	req("POST", "alice-token", 200, "offline")
 	if calls.Load() != 1 {
 		t.Fatal("wrong pin reached MCP")
 	}

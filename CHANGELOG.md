@@ -3,9 +3,8 @@
 ## 0.1.0-dev.45 - 2026-12-23
 - Tray: check GitHub Releases for a newer version shortly after start and every 6 hours, and offer to install it. Installing needs one click, verifies the published SHA-256 and the package checksums, keeps the previous version and restarts the client. Automatic checking can be turned off in the tray menu.
 - Sign-in: when the server accepts the password but the dashboard cannot open, say which step stopped and why. Earlier versions returned to the sign-in page, which looked like a loop.
-- Server: record the result of the account step of each client sign-in, without tokens. Login-Status shows the steps to the owner.
+- Server: record the result of the account step of each client sign-in, without tokens.
 - Edge: `/api/v1` is no longer limited by source address, so accounts can sign in from any network. Every route there still requires a valid sign-in.
-- Owner tooling: Reset-Password sets a new password for one existing account. Sign-Out-All ends every user sign-in.
 
 ## 0.1.0-dev.44 - 2026-12-23
 - Sign-in: allow 30 minutes, matching the server, instead of 5. Changing a required password no longer outlasts the local limit. Several sign-in tabs can be open at once, each with its own one-time state and PKCE verifier. A rejected return shows the reason instead of "invalid login state", and the log records it.
@@ -14,7 +13,6 @@
 - Tray: add "Copy dashboard address" for opening the dashboard in another browser.
 
 ## 0.1.0-dev.43 - 2026-12-18
-- Owner deployment tooling (2026-12-23, no product code change): Deploy-Server and Rollback-Server build locally and update the server over SSH with checksums, history and automatic recovery.
 - Add a distinct, fixed Claude OAuth client and its published callback to the public MCP broker. Preserve the existing ChatGPT client, project owner checks, PKCE S256 and native origin authorization.
 - Record registration acceptance or a fixed rejection category with the existing request ID, HTTP status and duration. Request bodies, redirect URLs, codes and tokens are excluded from logs.
 - Local management tests and Go vet passed. Live Claude sign-in and server deployment remain pending the security release gate.
@@ -93,11 +91,11 @@
 
 ## 0.1.0-dev.19 - 2026-12-13
 - Record only the approved MCP request method and protocol header presence in gateway diagnostics. This identifies the native 400 without logging credentials, request bodies or user paths.
-- ChatGPT MIKE OAuth reached the gateway and the approved origin, which returned HTTP 400; tool discovery remains blocked pending protocol diagnosis.
+- ChatGPT owner OAuth reached the gateway and the approved origin, which returned HTTP 400; tool discovery remains blocked pending protocol diagnosis.
 
 ## 0.1.0-dev.18 - 2026-12-13
-- Add secret-free MCP gateway and upstream status diagnostics to identify why ChatGPT tool refresh fails after successful MIKE OAuth connection. No request bodies, tokens or private endpoints are logged.
-- Dev.17 public HTTPS route and owner/invalid-token rejection were verified; ChatGPT connected MIKE but did not discover tools. End-to-end MCP acceptance remains open.
+- Add secret-free MCP gateway and upstream status diagnostics to identify why ChatGPT tool refresh fails after successful owner OAuth connection. No request bodies, tokens or private endpoints are logged.
+- Dev.17 public HTTPS route and owner/invalid-token rejection were verified; ChatGPT connected owner but did not discover tools. End-to-end MCP acceptance remains open.
 
 ## 0.1.0-dev.17 - 2026-12-13
 - Fix Keycloak introspection for the dedicated MCP resource client whose exact client ID is a URL. Send that client's credentials in the HTTPS form body; retain Basic authentication for existing management clients.
@@ -126,7 +124,7 @@
 - Add project edit and confirmed delete in the desktop dashboard and owner-scoped central API.
 - Separate display name from URL name; allow local MCP URL changes and refresh of reservations.
 - Add additive PostgreSQL revision migration and enforce explicit approved binding revision in the MCP gateway.
-- Live VPS migration and isolated authenticated HTTPS CRUD verified; existing MIKE/independent MCP server preserved. Windows dev.12 MIKE sign-in and disposable dashboard create/edit/reload/delete verified.
+- Live VPS migration and isolated authenticated HTTPS CRUD verified; existing owner/independent MCP server preserved. Windows dev.12 owner sign-in and disposable dashboard create/edit/reload/delete verified.
 - Private SSH MCP and manual reconnect verified; public MCP OAuth and automatic lifecycle remain pending.
 
 ## 0.1.0-dev.11 - 2026-12-13
@@ -150,7 +148,7 @@
 - Go tests and official frps config syntax verification passed; live admission, real MCP OAuth/FRP/WAN and ChatGPT remain unverified. See docs/MANAGED_MCP_PILOT.md.
 
 ## 0.1.0-dev.7 - 2026-12-12
-- VPS operational checkpoint: persistent 2 GiB swap, constrained PostgreSQL/Keycloak, real MIKE provisioning and isolated live PKCE/API/database tests. First MIKE browser password change/client reservation pending.
+- VPS operational checkpoint: persistent 2 GiB swap, constrained PostgreSQL/Keycloak, real owner provisioning and isolated live PKCE/API/database tests. First owner browser password change/client reservation pending.
 - Isolated Linux FRP WSS two routes, reconnect and wrong-CA denial passed with private Caddy TLS termination; public MCP/admission remain unaccepted. No client reinstall or application code change.
 - Add About and release history to dashboard and Windows tray.
 - Display installed client version and recorded local installation date/time; embed this Git changelog in the binary.
@@ -168,7 +166,7 @@
 - Actual local dashboard HTTP 200 and owned-child shutdown, installed tray process and shortcut verified. Central live login/database, FRP, public routing and persistent session remain pending.
 
 ## 0.1.0-dev.4 - 2026-12-12
-- Add explicit manual pilot registry, MIKE initialization, stable project routes, unique private ports and digest validation.
+- Add explicit manual pilot registry, owner initialization, stable project routes, unique private ports and digest validation.
 - Add bearer-checked loopback edge, pinned TLS local adapter and FRP client/server configuration generation.
 - Pin FRP 0.72.0 upstream asset digests; actual frps verify passed, frpc launch denied by Windows.
 - Actual independent MCP server read-only MCP fixture round trip passed through direct loopback edge/adapter, no FRP or WAN.
@@ -200,7 +198,7 @@
 All future entries must distinguish implementation, actual verification and release/acceptance. Do not label a feature working solely because code exists.
 
 ### Subsequent dev.4 deployment evidence
-- Update existing VPS and initialize persistent MIKE/independent MCP server pilot configuration; preserve HTTPS503 and prior releases.
+- Update existing VPS and initialize persistent owner/independent MCP server pilot configuration; preserve HTTPS503 and prior releases.
 - Dedicated native-authenticated read origin and adapter direct MCP tests pass. Linux FRP configuration verification passes; isolated WSS traffic fails, Windows client restriction remains. No public endpoint acceptance.
 
 ### Dev.11 operational evidence � 2026-12-13

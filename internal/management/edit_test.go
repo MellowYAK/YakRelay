@@ -50,7 +50,7 @@ func (s *editableFixture) Delete(_ context.Context, sub, slug, rev string) error
 }
 func TestProjectEdits(t *testing.T) {
 	old := Project{Name: "ExampleMCP", Slug: "examplemcp", LocalURL: "http://127.0.0.1:8766/mcp", Revision: revA}
-	s := &editableFixture{fixtureStore{map[string][]Project{"mike-sub": {old, {Name: "Existing", Slug: "existing", LocalURL: old.LocalURL, Revision: revA}}}}}
+	s := &editableFixture{fixtureStore{map[string][]Project{"alice-sub": {old, {Name: "Existing", Slug: "existing", LocalURL: old.LocalURL, Revision: revA}}}}}
 	h := API{Store: s, Auth: fixtureAuth{}, Base: "https://relay.example.invalid"}.Handler()
 	call := func(method, slug, token string, body any, want int) *httptest.ResponseRecorder {
 		b, _ := json.Marshal(body)
@@ -68,26 +68,26 @@ func TestProjectEdits(t *testing.T) {
 	call("PUT", "examplemcp", "bad-token", in, 401)
 	call("PUT", "examplemcp", "other-token", in, 404)
 	call("DELETE", "examplemcp", "other-token", map[string]string{"revision": revA}, 404)
-	w := call("PUT", "examplemcp", "mike-token", in, 200)
+	w := call("PUT", "examplemcp", "alice-token", in, 200)
 	var p Project
-	if json.Unmarshal(w.Body.Bytes(), &p) != nil || p.Name != in.Name || p.PublicURL != "https://relay.example.invalid/mike/examplemcp/mcp" || p.Revision != revA {
+	if json.Unmarshal(w.Body.Bytes(), &p) != nil || p.Name != in.Name || p.PublicURL != "https://relay.example.invalid/alice/examplemcp/mcp" || p.Revision != revA {
 		t.Fatal(w.Body.String())
 	}
 	in.Slug = "existing"
-	call("PUT", "examplemcp", "mike-token", in, 409)
+	call("PUT", "examplemcp", "alice-token", in, 409)
 	in.Slug = "examplemcp"
 	in.LocalURL = "http://192.168.1.1:8767/mcp"
-	call("PUT", "examplemcp", "mike-token", in, 400)
+	call("PUT", "examplemcp", "alice-token", in, 400)
 	in.LocalURL = "http://127.0.0.1:8767/mcp"
 	in.Slug = "examplemcp-read"
-	w = call("PUT", "examplemcp", "mike-token", in, 200)
-	if json.Unmarshal(w.Body.Bytes(), &p) != nil || p.PublicURL != "https://relay.example.invalid/mike/examplemcp-read/mcp" || p.Revision != revB || p.LocalURL != in.LocalURL {
+	w = call("PUT", "examplemcp", "alice-token", in, 200)
+	if json.Unmarshal(w.Body.Bytes(), &p) != nil || p.PublicURL != "https://relay.example.invalid/alice/examplemcp-read/mcp" || p.Revision != revB || p.LocalURL != in.LocalURL {
 		t.Fatal(w.Body.String())
 	}
-	call("DELETE", "examplemcp-read", "mike-token", map[string]string{"revision": revA}, 409)
-	call("DELETE", "examplemcp-read", "mike-token", map[string]string{"revision": revB}, 200)
-	call("DELETE", "examplemcp-read", "mike-token", map[string]string{"revision": revB}, 404)
-	if len(s.items["mike-sub"]) != 1 || s.items["mike-sub"][0].Slug != "existing" {
+	call("DELETE", "examplemcp-read", "alice-token", map[string]string{"revision": revA}, 409)
+	call("DELETE", "examplemcp-read", "alice-token", map[string]string{"revision": revB}, 200)
+	call("DELETE", "examplemcp-read", "alice-token", map[string]string{"revision": revB}, 404)
+	if len(s.items["alice-sub"]) != 1 || s.items["alice-sub"][0].Slug != "existing" {
 		t.Fatal("unexpected deletion")
 	}
 }

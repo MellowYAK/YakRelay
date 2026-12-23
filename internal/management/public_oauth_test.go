@@ -101,7 +101,7 @@ func (oauthIdentityFixture) Exchange(_ context.Context, code, v string) (string,
 	if code == "other" {
 		return "other-sub", nil
 	}
-	return "mike-sub", nil
+	return "alice-sub", nil
 }
 func TestPublicOAuthProjectFlow(t *testing.T) {
 	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -117,7 +117,7 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	p := Project{Name: "Demo", Slug: "demo", LocalURL: origin.URL + "/rpc", Revision: revA}
 	p2 := p
 	p2.Slug = "second"
-	f := &oauthFixture{fixtureStore: &fixtureStore{map[string][]Project{"mike-sub": {p, p2}, "other-sub": {p}}}, access: map[string]OAuthGrant{}, refresh: map[string]OAuthGrant{}}
+	f := &oauthFixture{fixtureStore: &fixtureStore{map[string][]Project{"alice-sub": {p, p2}, "other-sub": {p}}}, access: map[string]OAuthGrant{}, refresh: map[string]OAuthGrant{}}
 	hub := reverse.New()
 	base := "https://relay.example.invalid"
 	o := NewOAuthBroker(base, f, hub, oauthIdentityFixture{})
@@ -127,11 +127,11 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
-		done <- reverse.Run(ctx, srv.URL, "/api/v1/projects/demo/tunnel", revA, p.LocalURL, "native-fixture", srv.Client(), func(context.Context) (string, error) { return "mike-token", nil }, func(string, string) {})
+		done <- reverse.Run(ctx, srv.URL, "/api/v1/projects/demo/tunnel", revA, p.LocalURL, "native-fixture", srv.Client(), func(context.Context) (string, error) { return "alice-token", nil }, func(string, string) {})
 	}()
 	defer func() { cancel(); <-done }()
 	deadline := time.Now().Add(4 * time.Second)
-	for !hub.Connected(reverseKey("mike-sub", "demo"), revA) {
+	for !hub.Connected(reverseKey("alice-sub", "demo"), revA) {
 		if time.Now().After(deadline) {
 			t.Fatal("tunnel unavailable")
 		}
@@ -155,10 +155,10 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 		}
 		return w
 	}
-	res := base + "/mike/demo/mcp"
-	req("GET", "/.well-known/oauth-protected-resource/mike/demo/mcp", "", "", nil, 200)
+	res := base + "/alice/demo/mcp"
+	req("GET", "/.well-known/oauth-protected-resource/alice/demo/mcp", "", "", nil, 200)
 	req("GET", "/.well-known/oauth-authorization-server/oauth", "", "", nil, 200)
-	req("POST", "/mike/demo/mcp", "", "mike-token", nil, 401)
+	req("POST", "/alice/demo/mcp", "", "alice-token", nil, 401)
 	verifier := randomOAuth()
 	auth := url.Values{"client_id": {oauthClientID}, "redirect_uri": {chatGPTCallback}, "response_type": {"code"}, "state": {"client-state"}, "resource": {res}, "scope": {OAuthScope}, "code_challenge": {hashOAuth(verifier)}, "code_challenge_method": {"S256"}}
 	begin := func() (string, *http.Cookie) {
@@ -236,7 +236,7 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	form := url.Values{"grant_type": {"authorization_code"}, "client_id": {oauthClientID}, "resource": {res}, "redirect_uri": {chatGPTCallback}, "code": {code}, "code_verifier": {randomOAuth()}}
 	req("POST", "/oauth/token", form.Encode(), "", nil, 400)
 	form.Set("code_verifier", verifier)
-	form.Set("resource", base+"/mike/second/mcp")
+	form.Set("resource", base+"/alice/second/mcp")
 	req("POST", "/oauth/token", form.Encode(), "", nil, 400)
 	form.Set("resource", res)
 	w = req("POST", "/oauth/token", form.Encode(), "", nil, 200)
@@ -245,8 +245,8 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	access := tokens["access_token"].(string)
 	refresh := tokens["refresh_token"].(string)
 	req("POST", "/oauth/token", form.Encode(), "", nil, 400)
-	req("POST", "/mike/demo/mcp", "", access, nil, 200)
-	req("POST", "/mike/second/mcp", "", access, nil, 401)
+	req("POST", "/alice/demo/mcp", "", access, nil, 200)
+	req("POST", "/alice/second/mcp", "", access, nil, 401)
 	req("POST", "/other/demo/mcp", "", access, nil, 401)
 	form = url.Values{"grant_type": {"refresh_token"}, "client_id": {oauthClientID}, "resource": {res}, "refresh_token": {refresh}}
 	w = req("POST", "/oauth/token", form.Encode(), "", nil, 200)
@@ -254,25 +254,25 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	json.Unmarshal(w.Body.Bytes(), &tokens)
 	rotated := tokens["access_token"].(string)
 	req("POST", "/oauth/revoke", url.Values{"client_id": {oauthClientID}, "token": {rotated}}.Encode(), "", nil, 200)
-	req("POST", "/mike/demo/mcp", "", rotated, nil, 401)
-	hub.Revoke(reverseKey("mike-sub", "demo"))
-	req("POST", "/mike/demo/mcp", "", access, nil, 503)
+	req("POST", "/alice/demo/mcp", "", rotated, nil, 401)
+	hub.Revoke(reverseKey("alice-sub", "demo"))
+	req("POST", "/alice/demo/mcp", "", access, nil, 503)
 	f.mu.Lock()
-	f.items["mike-sub"][0].Revision = revB
+	f.items["alice-sub"][0].Revision = revB
 	f.mu.Unlock()
-	req("POST", "/mike/demo/mcp", "", access, nil, 401)
+	req("POST", "/alice/demo/mcp", "", access, nil, 401)
 }
 
 func TestConsentOfflinePreservesValidGrant(t *testing.T) {
 	p := Project{Name: "Demo", Slug: "demo", LocalURL: "http://127.0.0.1:8000/mcp", Revision: revA}
-	f := &oauthFixture{fixtureStore: &fixtureStore{map[string][]Project{"mike-sub": {p}}}, access: map[string]OAuthGrant{}, refresh: map[string]OAuthGrant{}}
+	f := &oauthFixture{fixtureStore: &fixtureStore{map[string][]Project{"alice-sub": {p}}}, access: map[string]OAuthGrant{}, refresh: map[string]OAuthGrant{}}
 	base := "https://relay.example.invalid"
 	o := NewOAuthBroker(base, f, reverse.New(), oauthIdentityFixture{})
-	g, ok := o.target(context.Background(), base+"/mike/demo/mcp")
+	g, ok := o.target(context.Background(), base+"/alice/demo/mcp")
 	if !ok {
 		t.Fatal("fixture grant unavailable")
 	}
-	q := url.Values{"resource": {base + "/mike/demo/mcp"}, "response_type": {"code"}, "client_id": {oauthClientID}, "redirect_uri": {chatGPTCallback}, "state": {"private-test-state"}, "code_challenge_method": {"S256"}, "code_challenge": {hashOAuth(randomOAuth())}}
+	q := url.Values{"resource": {base + "/alice/demo/mcp"}, "response_type": {"code"}, "client_id": {oauthClientID}, "redirect_uri": {chatGPTCallback}, "state": {"private-test-state"}, "code_challenge_method": {"S256"}, "code_challenge": {hashOAuth(randomOAuth())}}
 	w := httptest.NewRecorder()
 	o.ServeHTTP(w, httptest.NewRequest("GET", base+"/oauth/authorize?"+q.Encode(), nil))
 	body := w.Body.String()

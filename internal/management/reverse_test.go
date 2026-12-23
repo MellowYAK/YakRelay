@@ -28,7 +28,7 @@ func TestDynamicOwnerTunnel(t *testing.T) {
 	defer local.Close()
 	p := Project{Name: "Demo", Slug: "demo", LocalURL: local.URL + "/rpc", Revision: revA}
 	hub := reverse.New()
-	s := httptest.NewTLSServer(API{Store: &fixtureStore{map[string][]Project{"mike-sub": {p}}}, Auth: fixtureAuth{}, Base: "https://relay.example.invalid", Dynamic: hub}.Handler())
+	s := httptest.NewTLSServer(API{Store: &fixtureStore{map[string][]Project{"alice-sub": {p}}}, Auth: fixtureAuth{}, Base: "https://relay.example.invalid", Dynamic: hub}.Handler())
 	defer s.Close()
 	request := func(method, path, token string) (int, string) {
 		r, _ := http.NewRequest(method, s.URL+path, nil)
@@ -45,13 +45,13 @@ func TestDynamicOwnerTunnel(t *testing.T) {
 	if code, _ := request("GET", "/api/v1/projects/demo/tunnel", "other-token"); code != 409 {
 		t.Fatal(code)
 	}
-	if code, b := request("GET", "/api/v1/projects", "mike-token"); code != 200 || !strings.Contains(b, "dynamic_ready") {
+	if code, b := request("GET", "/api/v1/projects", "alice-token"); code != 200 || !strings.Contains(b, "dynamic_ready") {
 		t.Fatal(code, b)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
-		done <- reverse.Run(ctx, s.URL, "/api/v1/projects/demo/tunnel", revA, p.LocalURL, "fixture-native", s.Client(), func(context.Context) (string, error) { return "mike-token", nil }, func(string, string) {})
+		done <- reverse.Run(ctx, s.URL, "/api/v1/projects/demo/tunnel", revA, p.LocalURL, "fixture-native", s.Client(), func(context.Context) (string, error) { return "alice-token", nil }, func(string, string) {})
 	}()
 	defer func() {
 		cancel()
@@ -62,13 +62,13 @@ func TestDynamicOwnerTunnel(t *testing.T) {
 		}
 	}()
 	deadline := time.Now().Add(4 * time.Second)
-	for !hub.Connected(reverseKey("mike-sub", "demo"), revA) {
+	for !hub.Connected(reverseKey("alice-sub", "demo"), revA) {
 		if time.Now().After(deadline) {
 			t.Fatal("owner tunnel failed")
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	if code, b := request("POST", "/api/v1/projects/demo/connection", "mike-token"); code != 200 || !strings.Contains(b, "private_mcp_verified") {
+	if code, b := request("POST", "/api/v1/projects/demo/connection", "alice-token"); code != 200 || !strings.Contains(b, "private_mcp_verified") {
 		t.Fatal(code, b)
 	}
 	if code, _ := request("POST", "/api/v1/projects/demo/connection", "other-token"); code != 404 {

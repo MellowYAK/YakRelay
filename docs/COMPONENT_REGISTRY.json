@@ -558,22 +558,11 @@
         "deploy/systemd/yakrelay-dev.service",
         "docs/LINUX_SERVER_UPDATE.md",
         "tests/server-update-fixture.sh",
-        "Deploy-Server.ps1",
-        "Deploy-Server.cmd",
-        "Rollback-Server.ps1",
-        "Rollback-Server.cmd",
-        "scripts/server-deploy-common.ps1",
-        "scripts/server-release.sh",
-        "scripts/setup-server-access.ps1",
-        "scripts/Setup-Server-Access.cmd",
-        "deploy/server.example.json",
         "deploy/systemd/yakrelay-management.service",
         "deploy/systemd/yakrelay-keycloak.service",
         "deploy/systemd/yakrelay-mcp-private.service",
         "deploy/caddy/Caddyfile.example",
         "deploy/caddy/yakrelay-edge.conf",
-        "docs/DEPLOY_SERVER.md",
-        "tests/server-release-fixture.sh",
         "desktop/windows/Updater.cs"
       ],
       "implementation_status": "PARTIAL",
@@ -586,20 +575,16 @@
         "scripts/serverctl.sh:restart_and_check",
         "scripts/serverctl.sh:get_pointer",
         "scripts/serverctl.sh:set_pointer",
-        "deploy/systemd/yakrelay-dev.service:ExecStart",
-        "scripts/server-release.sh:restart_all",
-        "scripts/server-release.sh:recover",
-        "scripts/server-deploy-common.ps1:Send-Bundle"
+        "deploy/systemd/yakrelay-dev.service:ExecStart"
       ],
       "versions": {
         "product": "0.1.0-dev.7",
         "go": "1.26.12"
       },
       "verification_evidence": [
-        "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3",
-        "docs/VALIDATION.md#owner-deployment-tooling-2026-12-23"
+        "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
       ],
-      "verification_scope": "Non-root development install, systemd lifecycle/crash recovery and user journal; live GitHub commit update/rollback/re-update/no-op and automatic startup-failure recovery with unchanged synthetic config/state hashes; isolated broken-build fixture; no host reboot, version-number upgrade or real database recovery. Owner deployment tooling: live read-only status verified; deployment and rollback not yet run against the live server."
+      "verification_scope": "Non-root development install, systemd lifecycle/crash recovery and user journal; live GitHub commit update/rollback/re-update/no-op and automatic startup-failure recovery with unchanged synthetic config/state hashes; isolated broken-build fixture; no host reboot, version-number upgrade or real database recovery."
     },
     {
       "component_id": "OPS-03",

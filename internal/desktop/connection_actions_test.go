@@ -30,21 +30,21 @@ func TestDashboardConnectionControls(t *testing.T) {
 		t.Fatal(e)
 	}
 	defer listener.Close()
-	p := management.Project{Name: "ExampleMCP", Slug: "examplemcp", Revision: rev, LocalURL: "http://" + listener.Addr().String() + "/mcp", PublicURL: base + "/mike/examplemcp/mcp", Connection: &management.ConnectionStatus{State: "offline", Approved: true, RelayPort: 20002, Pin: strings.Repeat("a", 64), SSHAccount: "yakrelay-device-desktop"}}
+	p := management.Project{Name: "ExampleMCP", Slug: "examplemcp", Revision: rev, LocalURL: "http://" + listener.Addr().String() + "/mcp", PublicURL: base + "/alice/examplemcp/mcp", Connection: &management.ConnectionStatus{State: "offline", Approved: true, RelayPort: 20002, Pin: strings.Repeat("a", 64), SSHAccount: "yakrelay-device-desktop"}}
 	p.Connection.Revision = rev
 	p.Connection.LocalURL = p.LocalURL
 	p.Connection.BridgeDigest = strings.Repeat("b", 64)
-	dir := filepath.Join(root, "YakRelayClient", "connections", "relay.example.invalid", "mike", "examplemcp")
+	dir := filepath.Join(root, "YakRelayClient", "connections", "relay.example.invalid", "alice", "examplemcp")
 	if e = os.MkdirAll(dir, 0700); e != nil {
 		t.Fatal(e)
 	}
-	b, _ := json.Marshal(transportConfig{Base: base, Account: "mike", Project: p.Slug, Revision: rev, LocalURL: p.LocalURL, AdapterPort: 18012})
+	b, _ := json.Marshal(transportConfig{Base: base, Account: "alice", Project: p.Slug, Revision: rev, LocalURL: p.LocalURL, AdapterPort: 18012})
 	if e = os.WriteFile(filepath.Join(dir, "connection.json"), b, 0600); e != nil {
 		t.Fatal(e)
 	}
 	s := New()
 	s.base = base
-	s.user = management.User{Name: "MIKE", Slug: "mike"}
+	s.user = management.User{Name: "ALICE", Slug: "alice"}
 	s.access = "fixture-access"
 	s.expires = time.Now().Add(time.Minute)
 	started := make(chan struct{}, 4)
@@ -67,7 +67,7 @@ func TestDashboardConnectionControls(t *testing.T) {
 				x.State = "private_mcp_verified"
 				v = x
 			}
-		case "/mike/examplemcp/mcp":
+		case "/alice/examplemcp/mcp":
 			if r.Header.Get("Authorization") != "" {
 				t.Error("management token leaked to public MCP")
 			}

@@ -13,7 +13,7 @@ import (
 
 func TestProjectManagementForms(t *testing.T) {
 	const revision = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-	p := management.Project{Name: "ExampleMCP", Slug: "examplemcp", LocalURL: "http://127.0.0.1:8766/mcp", PublicURL: "https://relay.example.invalid/mike/examplemcp/mcp", Revision: revision, State: "pending_transport"}
+	p := management.Project{Name: "ExampleMCP", Slug: "examplemcp", LocalURL: "http://127.0.0.1:8766/mcp", PublicURL: "https://relay.example.invalid/alice/examplemcp/mcp", Revision: revision, State: "pending_transport"}
 	edits, deletes := 0, 0
 	remote := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer fixture-access" {
@@ -53,7 +53,7 @@ func TestProjectManagementForms(t *testing.T) {
 	s.client = remote.Client()
 	s.access = "fixture-access"
 	s.expires = time.Now().Add(time.Minute)
-	s.user = management.User{Name: "MIKE", Slug: "mike"}
+	s.user = management.User{Name: "ALICE", Slug: "alice"}
 	h := s.Handler()
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", "http://"+Address+s.Path(), nil))

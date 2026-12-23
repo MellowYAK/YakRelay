@@ -1,7 +1,0 @@
-{
-  "host": "relay.example.com",
-  "port": 22,
-  "user": "root",
-  "host_key": "ssh-ed25519 REPLACE_WITH_THE_SERVER_PUBLIC_HOST_KEY",
-  "identity_file": "%USERPROFILE%\\.ssh\\yakrelay_deploy_ed25519"
-}

@@ -12,7 +12,7 @@ import (
 
 func TestAdmission(t *testing.T) {
 	proof := "synthetic-device-proof-12345678901234567890"
-	g, e := New(Config{Device: "mike-desktop", DeviceSHA256: fmt.Sprintf("%x", sha256.Sum256([]byte(proof))), ProxyName: "mike-examplemcp-20001", Port: 20001})
+	g, e := New(Config{Device: "alice-desktop", DeviceSHA256: fmt.Sprintf("%x", sha256.Sum256([]byte(proof))), ProxyName: "alice-examplemcp-20001", Port: 20001})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -28,7 +28,7 @@ func TestAdmission(t *testing.T) {
 		return out
 	}
 	login := func(p string) response {
-		return call("Login", map[string]any{"user": "mike-desktop", "client_id": "mike-desktop", "run_id": "attacker-chosen", "pool_count": 1, "metas": map[string]string{"yakrelay_device_proof": p}})
+		return call("Login", map[string]any{"user": "alice-desktop", "client_id": "alice-desktop", "run_id": "attacker-chosen", "pool_count": 1, "metas": map[string]string{"yakrelay_device_proof": p}})
 	}
 	if !login("bad").Reject {
 		t.Fatal("invalid proof")
@@ -42,8 +42,8 @@ func TestAdmission(t *testing.T) {
 	if strings.Contains(string(b), proof) {
 		t.Fatal("proof retained")
 	}
-	user := map[string]string{"user": "mike-desktop", "run_id": run}
-	proxy := map[string]any{"user": user, "proxy_name": "mike-desktop.mike-examplemcp-20001", "proxy_type": "tcp", "remote_port": 20001}
+	user := map[string]string{"user": "alice-desktop", "run_id": run}
+	proxy := map[string]any{"user": user, "proxy_name": "alice-desktop.alice-examplemcp-20001", "proxy_type": "tcp", "remote_port": 20001}
 	if call("NewProxy", proxy).Reject {
 		t.Fatal("valid proxy denied")
 	}
@@ -81,7 +81,7 @@ func TestAdmission(t *testing.T) {
 		t.Fatal("stale run accepted")
 	}
 	g.until = time.Now().Add(-time.Second)
-	if !call("Ping", map[string]any{"user": map[string]string{"user": "mike-desktop", "run_id": g.run}}).Reject {
+	if !call("Ping", map[string]any{"user": map[string]string{"user": "alice-desktop", "run_id": g.run}}).Reject {
 		t.Fatal("expired run accepted")
 	}
 }

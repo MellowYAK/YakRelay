@@ -23,7 +23,6 @@ Source baseline: 4b983d872799c978cad734c41d25d67adc35bc11. Windows dev.40 and Li
 | Pairing-code guard and expiry | dev.40 | internal/desktop/desktop.go, native_oauth.go, application_link_test.go | No pairing code as Bearer during approval; local 11-minute limit is not provider expiry |
 | Client sign-in attempts | dev.44 | internal/desktop/desktop.go (startLogin, callback), login_test.go | One-time state and separate PKCE per tab, 30-minute limit matching the server, rejection never reveals the dashboard address |
 | Consistent client version and replacement | dev.44 | desktop/windows/Tray.cs, scripts/build-client-windows.ps1 | Tray version generated from VERSION; replaces another running version only after confirmation |
-| Owner deployment and rollback | dev.43 | Deploy-Server.ps1, Rollback-Server.ps1, scripts/server-release.sh, scripts/server-deploy-common.ps1, tests/server-release-fixture.sh | Pinned host key, checksums, single deployment at a time, automatic recovery; never touches data, configuration, Keycloak or Caddy |
 | Client update from GitHub Releases | dev.45 | desktop/windows/Updater.cs, Tray.cs | Fixed repository, SHA-256 checked, install only after a click, earlier version kept; packages are not signed |
 | Packaging and diagnostics | dev.32–40 | internal/diagnostic/, scripts/build-client-windows.ps1, scripts/install-client-windows.ps1, scripts/serverctl.sh, .github/workflows/validate.yml | Filter secrets, preserve installed releases, focused tests and rollback |
 

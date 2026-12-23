@@ -37,7 +37,7 @@ type store struct {
 
 func (s *store) User(_ context.Context, id string) (management.User, error) {
 	if id == "owner" {
-		return management.User{Slug: "mike", Name: "MIKE"}, nil
+		return management.User{Slug: "alice", Name: "ALICE"}, nil
 	}
 	return management.User{Slug: "other", Name: "OTHER"}, nil
 }
@@ -86,8 +86,8 @@ func TestOAuthGateway(t *testing.T) {
 	tls.Listener = ln
 	tls.StartTLS()
 	defer tls.Close()
-	r := pilot.Route{User: "mike", Project: "examplemcp", Device: "desktop", Origin: raw, RelayPort: port, TokenSHA256: hash(bridge), AdapterCertSHA256: fmt.Sprintf("%x", sha256.Sum256(tls.Certificate().Raw))}
-	reg := pilot.Registry{Schema: 1, Users: []pilot.User{{ID: "mike", Name: "MIKE"}}, Routes: []pilot.Route{r}}
+	r := pilot.Route{User: "alice", Project: "examplemcp", Device: "desktop", Origin: raw, RelayPort: port, TokenSHA256: hash(bridge), AdapterCertSHA256: fmt.Sprintf("%x", sha256.Sum256(tls.Certificate().Raw))}
+	reg := pilot.Registry{Schema: 1, Users: []pilot.User{{ID: "alice", Name: "ALICE"}}, Routes: []pilot.Route{r}}
 	s := &store{origin: raw, revision: strings.Repeat("a", 32)}
 	cfg := Config{Base: "https://relay.example.invalid", Issuer: "https://relay.example.invalid/auth/realms/yakrelay", Registry: reg, BridgeToken: bridge, ApprovedRevision: s.revision, Store: s, Auth: auth{}}
 	h, e := New(cfg)
