@@ -1,4 +1,4 @@
-# Builds the server from this folder and deploys it over SSH. See docs/DEPLOY_SERVER_HE.md.
+# Builds the server from this folder and deploys it over SSH. See docs/DEPLOY_SERVER.md.
 [CmdletBinding()]
 param([switch]$Yes, [switch]$Status)
 . (Join-Path $PSScriptRoot 'scripts\server-deploy-common.ps1')

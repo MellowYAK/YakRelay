@@ -2,15 +2,12 @@
 
 ## 0.1.0-dev.45 - 2026-12-23
 - Tray: check GitHub Releases for a newer version shortly after start and every 6 hours, and offer to install it. Installing needs one click, verifies the published SHA-256 and the package checksums, keeps the previous version and restarts the client. Automatic checking can be turned off in the tray menu.
-- Owner Git tool: build a client package and publish it as a GitHub release, as separate actions from Push, in the window and the command line. A published version is never replaced, and publishing waits for the GitHub checks.
 
 ## 0.1.0-dev.44 - 2026-12-23
 - Sign-in: allow 30 minutes, matching the server, instead of 5. Changing a required password no longer outlasts the local limit. Several sign-in tabs can be open at once, each with its own one-time state and PKCE verifier. A rejected return shows the reason instead of "invalid login state", and the log records it.
 - Tray: show the installed version. Earlier releases displayed dev.40 regardless of version.
 - Tray: opening an updated client while another version runs offers to replace it.
 - Tray: add "Copy dashboard address" for opening the dashboard in another browser.
-
-- Owner Git window (2026-12-23, no product code change): YakRelay-Git.cmd shows local and GitHub versions, changed files, waiting commits and history, with Pull, Commit, Push and a combined Commit & Push. No force push, no overwriting of local changes, and secrets, private configuration, logs and binaries are refused. It never deploys the server or builds the client. YakRelay-Git-CLI.cmd offers the same actions and checks without questions, for scripts and agents.
 
 ## 0.1.0-dev.43 - 2026-12-18
 - Owner deployment tooling (2026-12-23, no product code change): Deploy-Server and Rollback-Server build locally and update the server over SSH with checksums, history and automatic recovery.

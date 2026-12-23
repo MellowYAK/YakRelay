@@ -279,22 +279,10 @@ Sign-in: the client accepted a return for 5 minutes and kept one pending attempt
 
 Go vet and all package tests passed, including parallel tabs, replay, expiry, unknown state, bounded attempts and no dashboard key in rejections. The Windows package build checks the tray version against VERSION. NOT_RUN: tray menu and replacement dialog in a live session, and the affected user's sign-in. No server change is needed for this release.
 
-## Owner Git window
-
-2026-12-23 · source 60f191c · YakIndex revision 12 refreshed through the installed CLI, source checkpoint 726c850c-42fc-4344-9e0f-5b9f26417bae taken before the change.
-
-Compiled with the .NET Framework C# compiler already used for the tray. The Git engine was exercised on Windows against throwaway local repositories only: exact file selection, Hebrew message and paths, staged deletion, refusal of a private key, token, .env, private configuration, log and binary files, refusal to push a secret that a later commit removed, Pull refusal over uncommitted and ignored files, conflict detection without changes, clean merge, wrong remote, other branch and unreachable remote. All passed. The window was opened through the desktop shortcut and read both versions and commits from GitHub. No product source, server or client package changed. Go vet and all Go package tests passed.
-
-The owner then committed and pushed the tool's five source files with the window's Commit & Push button; the window log and origin/main both show the commit now numbered 4a00297.
-
-Command line: running it in a UTF-8 console exposed a byte order mark that .NET placed before the text sent to git, which hid a version and could reject the first file of a commit. Fixed in the engine; the same 33 checks passed in a default and in a UTF-8 console (25 passed before the fix). Status, history and refusal of wrong usage, --force and unchanged files were run on this repository, and the command line uploaded its own source.
-
-NOT_RUN: Pull and the separate Commit and Push buttons in the window, an expired GitHub sign-in, and full owner acceptance. The secret scan recognizes known key formats only. Gates G0-G4 remain open.
-
 ## dev45
 
-2026-12-23. The updater was run on Windows against the live GitHub releases without installing: from dev.28 it chose dev.44, downloaded and unpacked it with a matching SHA-256; from dev.44 it reported nothing newer; a wrong SHA-256, a draft and a release without a digest were refused. The Git engine's 33 checks passed again in both console types. The package command ran go vet and all Go package tests and built the client, tray and archive; the tray reports dev.45. Building or publishing the already published dev.44, and publishing a package built from unsaved changes, were refused.
+2026-12-23. The updater was run on Windows against the live GitHub releases without installing: from dev.28 it chose dev.44, downloaded and unpacked it with a matching SHA-256; from dev.44 it reported nothing newer; a wrong SHA-256, a draft and a release without a digest were refused. Go vet and all Go package tests passed, and the client, tray and archive were built; the tray reports dev.45.
 
 History: on the owner's request, nine commits after 98e1822 were replaced on main, and the v0.1.0-dev.44 tag moved with them, to remove a credit line from the messages. File contents, authors and dates are identical. The dev.44 package was built as b212b91, now 60f191c.
 
-NOT_RUN: publishing a release through the tool, the combined release action, installing an update from the tray and restarting into it, and the update menu in a live session. Packages are unsigned. Gates G0-G4 remain open.
+NOT_RUN: installing an update from the tray and restarting into it, and the update menu in a live session. Packages are unsigned. Gates G0-G4 remain open.
