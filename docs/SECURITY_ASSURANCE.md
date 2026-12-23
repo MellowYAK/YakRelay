@@ -14,6 +14,9 @@ The existing relay terminates TLS and can observe forwarded payloads. Local tele
 ## dev.45 client updates
 The tray asks GitHub for this repository's releases over HTTPS and sends no account, project or usage data; GitHub sees the device's IP address. The download must match the SHA-256 GitHub reports and the package checksum list, and it is installed only after a click. Packages are not signed: someone who controls the GitHub account could publish a harmful update that passes these checks. Signed release artifacts and verified update provenance (condition 4 below) remain open.
 
+## dev.46 server usage line
+After a grant is verified, the server writes one line per MCP request to its own service log: account, project, fixed AI client identity, HTTP and JSON-RPC method, tool name, byte counts, status and duration. Arguments, results, tokens, headers and addresses are not written. Method and tool names must match a short fixed character set; anything else becomes "other", so a caller cannot forge log lines. Tool names chosen by an application may still describe what a user does. Refused requests get no usage line. The log stays on the server under its normal journal retention.
+
 ## Open release conditions (all existing G0-G4 remain open)
 1. Local device-owned per-tool permission policy and explicit user control, independently of server decisions; evaluate compatibility with standard MCP. Independent remote-caller identity and replay protection need a protocol design; standard clients cannot be claimed compatible until tested.
 2. Cross-account, token audience, expiry/revocation, OAuth callback, redirect, SSRF, malformed messages, concurrency and resource-exhaustion negative fixtures; race and parser fuzzing; test Windows and Linux.

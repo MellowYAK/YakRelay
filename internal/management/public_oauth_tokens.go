@@ -112,6 +112,8 @@ func (o *OAuthBroker) forward(w http.ResponseWriter, r *http.Request) {
 		reject()
 		return
 	}
+	w, r, done := recordUsage(w, r, g)
+	defer done()
 	if !o.online(g) {
 		log.Print("public_oauth event=mcp_tunnel_offline")
 		http.Error(w, "Project device disconnected", 503)

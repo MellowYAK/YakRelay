@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.0-dev.46 - 2026-12-23
+- Server: record one usage line for each authorized MCP request, in the server's own log: account, project, AI client, method, tool name, bytes in and out, status and duration. Arguments, results, tokens and headers are never written, and an unusual name is written as "other". Forwarding does not change.
+
 ## 0.1.0-dev.45 - 2026-12-23
 - Tray: check GitHub Releases for a newer version shortly after start and every 6 hours, and offer to install it. Installing needs one click, verifies the published SHA-256 and the package checksums, keeps the previous version and restarts the client. Automatic checking can be turned off in the tray menu.
 - Sign-in: when the server accepts the password but the dashboard cannot open, say which step stopped and why. Earlier versions returned to the sign-in page, which looked like a loop.

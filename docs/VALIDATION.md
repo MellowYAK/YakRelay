@@ -282,3 +282,7 @@ NOT_RUN: installing an update from the tray and restarting into it, and the upda
 2026-12-23, by owner decision. The source address limit on `/api/v1` was removed from the live Caddy configuration after a backup and `caddy validate`; the reload succeeded and the four services stayed active. Over public HTTPS, seven `/api/v1` route and method combinations, including the tunnel, returned 401 without a token and with an invalid token. `/auth/admin/` still returned 503.
 
 NOT_RUN: a sign-in by a user on another network. Source checkpoint fdd09250-b55a-4a40-a4b8-1cb262ec4b17 (YakIndex revision 15) predates the change.
+
+## dev46
+
+2026-12-23. Source checkpoint 74ae6b3, YakIndex automatic checkpoint 4edce479-dcdc-4f18-b2f8-53e7b1c449fa (revision 20). Go vet and all Go package tests passed on Windows, and pinned govulncheck v1.11.0 reported no known vulnerabilities. New tests cover forged and malformed names, unchanged request and response bytes, streaming flush, absence of secrets, and one line per authorized request in the full OAuth flow, with none for refused requests. The Linux race test runs in CI for this commit. NOT_RUN: independent review. Gates G0-G4 remain open.

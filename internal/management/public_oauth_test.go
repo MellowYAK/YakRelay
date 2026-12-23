@@ -1,14 +1,17 @@
 package management
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"github.com/MellowYAK/YakRelay/internal/reverse"
 	"html"
 	"io"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -245,6 +248,9 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	access := tokens["access_token"].(string)
 	refresh := tokens["refresh_token"].(string)
 	req("POST", "/oauth/token", form.Encode(), "", nil, 400)
+	var usage bytes.Buffer
+	log.SetOutput(&usage)
+	defer log.SetOutput(os.Stderr)
 	req("POST", "/alice/demo/mcp", "", access, nil, 200)
 	req("POST", "/alice/second/mcp", "", access, nil, 401)
 	req("POST", "/other/demo/mcp", "", access, nil, 401)
@@ -261,6 +267,10 @@ func TestPublicOAuthProjectFlow(t *testing.T) {
 	f.items["alice-sub"][0].Revision = revB
 	f.mu.Unlock()
 	req("POST", "/alice/demo/mcp", "", access, nil, 401)
+	lines := usage.String()
+	if strings.Count(lines, "event=mcp_usage account=alice project=demo client="+oauthClientID) != 2 || strings.Count(lines, "event=mcp_usage") != 2 || strings.Contains(lines, access) {
+		t.Fatal("usage must be recorded once per authorized request only")
+	}
 }
 
 func TestConsentOfflinePreservesValidGrant(t *testing.T) {
