@@ -1,6 +1,7 @@
 """Sets a new password for one existing YakRelay account. Runs on the server as root,
 started by Reset-Password.ps1. The password is typed at a hidden prompt and goes only to
-Keycloak on loopback: it is not an argument, not logged and not written to a file."""
+Keycloak on loopback: it is not an argument, not logged and not written to a file.
+With --sign-out-all, started by Sign-Out-All.ps1, it ends every sign-in instead."""
 import getpass
 import json
 import re
@@ -105,7 +106,21 @@ def reset(account):
         print(f"\nNew password: {password}\nIt is shown only here, once. Copy it before closing this window.")
 
 
+def sign_out_all():
+    request("POST", f"/admin/realms/{REALM}/logout-all", admin_token(), body={})
+    print("DONE: every user was signed out and has to sign in again. Accounts and passwords did not change.")
+
+
 def main():
+    if sys.argv[1:] == ["--sign-out-all"]:
+        try:
+            sign_out_all()
+            return 0
+        except Stop as e:
+            print(f"FAILED: {e}. Nobody was signed out.")
+        except (OSError, ValueError) as e:
+            print(f"FAILED: {type(e).__name__} {getattr(e, 'code', '')}. Run Login-Status and try again.")
+        return 1
     try:
         if len(sys.argv) != 2:
             raise Stop("an account name is required")

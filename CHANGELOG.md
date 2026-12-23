@@ -5,7 +5,7 @@
 - Sign-in: when the server accepts the password but the dashboard cannot open, say which step stopped and why. Earlier versions returned to the sign-in page, which looked like a loop.
 - Server: record the result of the account step of each client sign-in, without tokens. Login-Status shows the steps to the owner.
 - Edge: `/api/v1` is no longer limited by source address, so accounts can sign in from any network. Every route there still requires a valid sign-in.
-- Owner tooling: Reset-Password sets a new password for one existing account.
+- Owner tooling: Reset-Password sets a new password for one existing account. Sign-Out-All ends every user sign-in.
 
 ## 0.1.0-dev.44 - 2026-12-23
 - Sign-in: allow 30 minutes, matching the server, instead of 5. Changing a required password no longer outlasts the local limit. Several sign-in tabs can be open at once, each with its own one-time state and PKCE verifier. A rejected return shows the reason instead of "invalid login state", and the log records it.

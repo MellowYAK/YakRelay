@@ -29,6 +29,10 @@ Units under `deploy/systemd` are templates. Deployment does not install or chang
 
 `Login-Status.cmd` shows, for the last 24 hours, which step each client sign-in reached: password, return to the client, and YakRelay account. It also reports when a network rule in Caddy blocks a user after a correct password. Use `-Hours 72` for a longer period. It is read-only and prints no passwords, tokens or codes. Account names in the third step need server version dev.45 or later.
 
+## Signing everyone out
+
+`Sign-Out-All.cmd` ends every user sign-in in the `yakrelay` realm after one confirmation. Users sign in again with their current password. Clients that are running lose their connections until then. Accounts, passwords, reservations and the access that MCP clients already received are not changed.
+
 ## Resetting a password
 
 `Reset-Password.cmd` asks for an account name. Then press Enter to get a random password, shown once in that window, or type one twice at a hidden prompt. It changes only that account in the `yakrelay` realm. The password is not logged or stored on the computer; the previous one stops working. It uses the Keycloak administrator settings that are already on the server.

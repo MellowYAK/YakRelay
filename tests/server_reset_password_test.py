@@ -37,6 +37,12 @@ class Fake(http.server.BaseHTTPRequestHandler):
         return self.rfile.read(int(self.headers["Content-Length"])).decode()
 
     def do_POST(self):
+        if self.path.startswith("/auth/admin/"):
+            self.body()
+            if self.headers["Authorization"] != "Bearer t":
+                return self.answer(401)
+            Fake.changes.append(self.path)
+            return self.answer(200, {})
         form = urllib.parse.parse_qs(self.body())
         ok = form["username"] == ["admin"] and form["password"] == ["p=w"]
         self.answer(200, {"access_token": "t"}) if ok else self.answer(401, {})
@@ -91,6 +97,12 @@ class ResetTest(unittest.TestCase):
         self.assertRegex(value, r"^[a-z2-9]{5}(-[a-z2-9]{5}){3}$")
         self.assertEqual(self.output.count(value), 1)
         self.assertNotEqual(tool.generated(), value)
+
+    def test_signs_everyone_out_of_the_yakrelay_realm_only(self):
+        self.assertEqual(self.run_tool("--sign-out-all", [], "wrong"), 1)
+        self.assertEqual(Fake.changes, [])
+        self.assertEqual(self.run_tool("--sign-out-all", []), 0)
+        self.assertEqual(Fake.changes, ["/auth/admin/realms/yakrelay/logout-all"])
 
     def test_asks_again(self):
         typed = ["\u05e9" * 16, GOOD, "mismatch-x", "tiny-pw", "tiny-pw", GOOD, GOOD]
