@@ -99,4 +99,17 @@ internal static class GitText
     public const string BlockedNested = "מאגר Git נפרד";
     public const string BlockedLink = "קישור לקובץ אחר";
     public const string BlockedUnreadable = "לא ניתן לקרוא את הקובץ";
+
+    // Command line
+    public const string CliNeedsMerge = "יש עדכונים שונים במחשב וב-GitHub, והם לא מתנגשים. לא השתנה דבר. כדי לשלב אותם: pull --merge";
+    public const string CliNotChanged = "הקובץ לא השתנה או לא נמצא: {0}";
+    public const string CliUsage =
+        "YakRelay-Git-CLI.cmd <command>\n" +
+        "  status\n" +
+        "  history [count]\n" +
+        "  pull [--merge]\n" +
+        "  commit      (-m <text> | -F <file>) (--all | <path>...)\n" +
+        "  push\n" +
+        "  commit-push (-m <text> | -F <file>) (--all | <path>...)\n" +
+        "  help";
 }

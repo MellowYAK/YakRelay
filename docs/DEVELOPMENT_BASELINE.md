@@ -24,7 +24,7 @@ Source baseline: 4b983d872799c978cad734c41d25d67adc35bc11. Windows dev.40 and Li
 | Client sign-in attempts | dev.44 | internal/desktop/desktop.go (startLogin, callback), login_test.go | One-time state and separate PKCE per tab, 30-minute limit matching the server, rejection never reveals the dashboard address |
 | Consistent client version and replacement | dev.44 | desktop/windows/Tray.cs, scripts/build-client-windows.ps1 | Tray version generated from VERSION; replaces another running version only after confirmation |
 | Owner deployment and rollback | dev.43 | Deploy-Server.ps1, Rollback-Server.ps1, scripts/server-release.sh, scripts/server-deploy-common.ps1, tests/server-release-fixture.sh | Pinned host key, checksums, single deployment at a time, automatic recovery; never touches data, configuration, Keycloak or Caddy |
-| Owner Git window | dev.44 | YakRelay-Git.cmd, scripts/start-git-tool.ps1, desktop/windows/GitEngine.cs, GitText.cs, GitWindow.cs | Fixed repository and main only; never forces, never overwrites local changes; scans files and all outgoing commits; separate from server deployment and client build |
+| Owner Git window and command line | dev.44 | YakRelay-Git.cmd, YakRelay-Git-CLI.cmd, scripts/start-git-tool.ps1, desktop/windows/GitEngine.cs, GitText.cs, GitWindow.cs, GitCli.cs | Fixed repository and main only; never forces, never overwrites local changes; scans files and all outgoing commits; separate from server deployment and client build |
 | Packaging and diagnostics | dev.32–40 | internal/diagnostic/, scripts/build-client-windows.ps1, scripts/install-client-windows.ps1, scripts/serverctl.sh, .github/workflows/validate.yml | Filter secrets, preserve installed releases, focused tests and rollback |
 
 ## Evidence and limits

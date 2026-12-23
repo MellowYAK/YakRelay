@@ -287,4 +287,6 @@ Compiled with the .NET Framework C# compiler already used for the tray. The Git 
 
 The owner then committed and pushed the tool's five source files with the window's Commit & Push button; the window log and origin/main both show e9ae76e.
 
+Command line: running it in a UTF-8 console exposed a byte order mark that .NET placed before the text sent to git, which hid a version and could reject the first file of a commit. Fixed in the engine; the same 33 checks passed in a default and in a UTF-8 console (25 passed before the fix). Status, history and refusal of wrong usage, --force and unchanged files were run on this repository, and the command line uploaded its own source.
+
 NOT_RUN: Pull and the separate Commit and Push buttons in the window, an expired GitHub sign-in, and full owner acceptance. The secret scan recognizes known key formats only. Gates G0-G4 remain open.

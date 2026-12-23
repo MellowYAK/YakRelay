@@ -6,7 +6,7 @@
 - Tray: opening an updated client while another version runs offers to replace it.
 - Tray: add "Copy dashboard address" for opening the dashboard in another browser.
 
-- Owner Git window (2026-12-23, no product code change): YakRelay-Git.cmd shows local and GitHub versions, changed files, waiting commits and history, with Pull, Commit, Push and a combined Commit & Push. No force push, no overwriting of local changes, and secrets, private configuration, logs and binaries are refused. It never deploys the server or builds the client.
+- Owner Git window (2026-12-23, no product code change): YakRelay-Git.cmd shows local and GitHub versions, changed files, waiting commits and history, with Pull, Commit, Push and a combined Commit & Push. No force push, no overwriting of local changes, and secrets, private configuration, logs and binaries are refused. It never deploys the server or builds the client. YakRelay-Git-CLI.cmd offers the same actions and checks without questions, for scripts and agents.
 
 ## 0.1.0-dev.43 - 2026-12-18
 - Owner deployment tooling (2026-12-23, no product code change): Deploy-Server and Rollback-Server build locally and update the server over SSH with checksums, history and automatic recovery.

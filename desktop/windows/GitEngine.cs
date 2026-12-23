@@ -213,22 +213,25 @@ public sealed class GitEngine
         }
         if (blocked.Count > 0) throw new GitToolException(GitText.CommitBlocked + List(blocked));
 
-        var added = PathList(selected.FindAll(delegate(FileChange f) { return f.Untracked; }));
-        var all = PathList(selected);
+        var newFiles = selected.FindAll(delegate(FileChange f) { return f.Untracked; });
         var file = Path.GetTempFileName();
+        var added = Path.GetTempFileName();
+        var all = Path.GetTempFileName();
         try
         {
             File.WriteAllText(file, message + "\n", new UTF8Encoding(false));
-            if (added.Length > 0) Check(Run(LocalTimeout, added, "add", "--pathspec-from-file=-", "--pathspec-file-nul"));
+            File.WriteAllBytes(added, PathList(newFiles));
+            File.WriteAllBytes(all, PathList(selected));
+            if (newFiles.Count > 0) Check(Run(LocalTimeout, null, "add", "--pathspec-from-file=" + added, "--pathspec-file-nul"));
             // --only commits exactly the listed files, even when something else was already staged.
-            var result = Run(LocalTimeout, all, "commit", "--only", "-F", file, "--pathspec-from-file=-", "--pathspec-file-nul");
+            var result = Run(LocalTimeout, null, "commit", "--only", "-F", file, "--pathspec-from-file=" + all, "--pathspec-file-nul");
             if (result.Code != 0)
             {
-                if (added.Length > 0) Run(LocalTimeout, added, "reset", "-q", "--pathspec-from-file=-", "--pathspec-file-nul");
+                if (newFiles.Count > 0) Run(LocalTimeout, null, "reset", "-q", "--pathspec-from-file=" + added, "--pathspec-file-nul");
                 Check(result);
             }
         }
-        finally { File.Delete(file); }
+        finally { File.Delete(file); File.Delete(added); File.Delete(all); }
         log(string.Format(GitText.CommitDone, Text("rev-parse", "--short", "HEAD"), selected.Count));
     }
 
@@ -457,11 +460,12 @@ public sealed class GitEngine
 
     private Dictionary<string, string> VersionsOf(List<string> commits)
     {
-        var input = new StringBuilder();
+        // .NET may put a byte order mark before the input, depending on the console. The empty first line absorbs it.
+        var input = new StringBuilder("\n");
         foreach (var id in commits) input.Append(id).Append(":VERSION\n");
         var raw = Check(Run(LocalTimeout, Encoding.ASCII.GetBytes(input.ToString()), "cat-file", "--batch")).Raw;
         var result = new Dictionary<string, string>();
-        var at = 0;
+        var at = Array.IndexOf(raw, (byte)'\n') + 1;
         foreach (var id in commits)
         {
             var end = Array.IndexOf(raw, (byte)'\n', at);
