@@ -4,6 +4,7 @@ Keycloak on loopback: it is not an argument, not logged and not written to a fil
 import getpass
 import json
 import re
+import secrets
 import sys
 import urllib.error
 import urllib.parse
@@ -56,17 +57,23 @@ def admin_token():
         raise Stop(f"Keycloak refused the administrator sign-in (HTTP {e.code})") from None
 
 
+def generated():
+    # Letters and digits that are easy to tell apart, in groups: about 98 random bits.
+    return "-".join("".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(5)) for _ in range(4))
+
+
 def read_password():
+    """Returns the password and whether it was generated here."""
     while True:
-        first = getpass.getpass("New password (hidden while you type): ")
+        first = getpass.getpass("Press Enter to get a new random password, or type one (hidden): ")
         if not first:
-            raise Stop("no password was entered")
+            return generated(), True
         if not all(" " <= c <= "~" for c in first):
             print("The password has characters outside English letters, digits and symbols. "
                   "Check the keyboard language and try again.")
             continue
         if getpass.getpass("The same password again: ") == first:
-            return first
+            return first, False
         print("The two passwords are different. Try again.")
 
 
@@ -83,7 +90,7 @@ def reset(account):
     if policy:
         print(f"Password rule on the server: {policy}")
     while True:
-        password = read_password()
+        password, random = read_password()
         try:
             # A new token each time: the previous one may expire while the user types.
             request("PUT", f"/admin/realms/{REALM}/users/{found[0]['id']}/reset-password", admin_token(),
@@ -94,6 +101,8 @@ def reset(account):
                 raise Stop(f"Keycloak did not accept the change (HTTP {e.code})") from None
             print("Keycloak rejected this password because it does not meet the rule. Try again.")
     print(f"DONE: the password of {account} was changed. The old password no longer works.")
+    if random:
+        print(f"\nNew password: {password}\nIt is shown only here, once. Copy it before closing this window.")
 
 
 def main():

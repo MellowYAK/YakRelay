@@ -31,7 +31,7 @@ Units under `deploy/systemd` are templates. Deployment does not install or chang
 
 ## Resetting a password
 
-`Reset-Password.cmd` asks for an account name and then for a new password, typed twice at a hidden prompt. It changes only that account in the `yakrelay` realm. The password is not shown, logged or stored on the computer; the previous one stops working. It uses the Keycloak administrator settings that are already on the server.
+`Reset-Password.cmd` asks for an account name. Then press Enter to get a random password, shown once in that window, or type one twice at a hidden prompt. It changes only that account in the `yakrelay` realm. The password is not logged or stored on the computer; the previous one stops working. It uses the Keycloak administrator settings that are already on the server.
 
 ## Server layout
 

@@ -74,6 +74,7 @@ class ResetTest(unittest.TestCase):
             with mock.patch.object(tool.getpass, "getpass", side_effect=typed), \
                     mock.patch.object(sys, "argv", ["x", account]), contextlib.redirect_stdout(out):
                 code = tool.main()
+        self.output = out.getvalue()
         for value in typed:
             if isinstance(value, str) and value:
                 self.assertNotIn(value, out.getvalue())
@@ -84,6 +85,13 @@ class ResetTest(unittest.TestCase):
         self.assertEqual(Fake.changes, [("/auth/admin/realms/yakrelay/users/id-2/reset-password",
                                          {"type": "password", "value": GOOD, "temporary": False})])
 
+    def test_generates_a_password(self):
+        self.assertEqual(self.run_tool("bob", [""]), 0)
+        value = Fake.changes[0][1]["value"]
+        self.assertRegex(value, r"^[a-z2-9]{5}(-[a-z2-9]{5}){3}$")
+        self.assertEqual(self.output.count(value), 1)
+        self.assertNotEqual(tool.generated(), value)
+
     def test_asks_again(self):
         typed = ["\u05e9" * 16, GOOD, "mismatch-x", "tiny-pw", "tiny-pw", GOOD, GOOD]
         self.assertEqual(self.run_tool("alice", typed), 0)
@@ -91,7 +99,7 @@ class ResetTest(unittest.TestCase):
 
     def test_no_change(self):
         for account, typed, admin in (("carol", [], "p=w"), ("../x", [], "p=w"), ("bob", [], "wrong"),
-                                      ("bob", [""], "p=w"), ("bob", [KeyboardInterrupt()], "p=w")):
+                                      ("bob", [KeyboardInterrupt()], "p=w")):
             self.assertEqual(self.run_tool(account, typed, admin), 1)
         self.assertEqual(Fake.changes, [])
 
