@@ -258,3 +258,11 @@ Go vet and all 12 Go test packages passed. Additional two-route TLS forwarding a
 # dev.43 Claude OAuth source checkpoint (2026-12-18)
 
 Git source before edit: 19f619a. YakIndex MCP projects_list returned an internal error; installed CLI returned Unsupported database schema. Owner explicitly authorized a documented checkpoint exception. No index checkpoint or version record was created. Anthropic's published callback is https://claude.ai/api/mcp/auth_callback. Source now has distinct fixed client IDs and callback checks in registration, authorization, code exchange, refresh, revocation and MCP access. Registration logs fixed outcome/category; existing request tracing records route, method, status and duration without bodies or credentials. Local `go test ./...` and `go vet ./...` passed; pinned govulncheck v1.11.0 reported no known vulnerabilities. Windows race run was blocked because the toolchain lacks CGO. Independent review and Linux race test remain open. No live Claude sign-in or server deployment is claimed.
+
+## Owner deployment tooling (2026-12-23)
+
+Source before the change: 98e1822 on main, clean tree. No Go product code changed, so the version stays 0.1.0-dev.43. YakIndex was unavailable: its MCP was not reachable in this session, its engine was not listening, and the installed CLI returned no output. No checkpoint, refresh or capability record is claimed; 98e1822 is the restore point.
+
+Windows: go vet and all Go package tests passed. Two Linux builds of the same source were byte-identical. PowerShell and Bash syntax checks passed. The server ED25519 host key matched the fingerprint recorded by the owner. `tests/server-release-fixture.sh` runs on the disposable Linux CI runner with a simulated systemctl; its result is in the Actions run for the commit.
+
+NOT_RUN: login to the live server, comparison of the unit templates with the installed units, export of the `yakrelay-mcp-private` unit and Caddyfile templates, first live deployment, live rollback, and owner acceptance. Management and Keycloak templates come from the original dev.7 provisioning. Database schema code is unchanged between the last recorded server deployment (dev.35, f10980f) and this source. Gates G0-G4 remain open.

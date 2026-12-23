@@ -19,6 +19,7 @@ Source baseline: 4b983d872799c978cad734c41d25d67adc35bc11. Windows dev.40 and Li
 | Live status and copy readiness | dev.38 | internal/desktop/desktop.go, connection_actions.go | Copy only when origin and tunnel verified; do not imply remote consent |
 | Start/Stop and protected credential storage | dev.39 | internal/desktop/saved.go, saved_windows.go, saved_windows_test.go, connection_actions_test.go | DPAPI, bind to account/target/revision, stopped restore, explicit forget; never plaintext |
 | Pairing-code guard and expiry | dev.40 | internal/desktop/desktop.go, native_oauth.go, application_link_test.go | No pairing code as Bearer during approval; local 11-minute limit is not provider expiry |
+| Owner deployment and rollback | dev.43 | Deploy-Server.ps1, Rollback-Server.ps1, scripts/server-release.sh, scripts/server-deploy-common.ps1, tests/server-release-fixture.sh | Pinned host key, checksums, single deployment at a time, automatic recovery; never touches data, configuration, Keycloak or Caddy |
 | Packaging and diagnostics | dev.32–40 | internal/diagnostic/, scripts/build-client-windows.ps1, scripts/install-client-windows.ps1, scripts/serverctl.sh, .github/workflows/validate.yml | Filter secrets, preserve installed releases, focused tests and rollback |
 
 ## Evidence and limits

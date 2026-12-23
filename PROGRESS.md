@@ -119,3 +119,7 @@ Deployed f10980f on the Windows client and Linux development server. Disconnect 
 ## 0.1.0-dev.36 (2026-12-14)
 
 The local Windows client accepts one loopback HTTP MCP link. It reuses an unambiguous reservation or generates a name, requests access, launches compatible sign-in and keeps upstream credentials on the device. The running Linux server remains on dev.35 with the same protocol. See [validation](docs/VALIDATION.md#dev36).
+
+## Owner deployment tooling (2026-12-23)
+
+Local build, SSH deployment, history and rollback written for the existing server layout. No product code changed. First live deployment and owner acceptance are pending. See [validation](docs/VALIDATION.md#owner-deployment-tooling-2026-12-23).

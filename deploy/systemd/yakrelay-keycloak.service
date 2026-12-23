@@ -1,0 +1,27 @@
+[Unit]
+Description=YakRelay isolated Keycloak
+After=network.target postgresql@16-main.service
+Requires=postgresql@16-main.service
+[Service]
+User=keycloak
+Group=keycloak
+WorkingDirectory=/opt/keycloak-26.8.2
+# Protected file that exists only on the server. Never commit it.
+EnvironmentFile=/etc/yakrelay-central/bootstrap.env
+Environment="JAVA_OPTS_KC_HEAP=-Xms64m -Xmx256m -XX:MaxMetaspaceSize=192m -XX:MaxDirectMemorySize=32m -XX:ReservedCodeCacheSize=64m"
+ExecStart=/opt/keycloak-26.8.2/bin/kc.sh start --optimized
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=180
+MemoryHigh=512M
+MemoryMax=704M
+MemorySwapMax=512M
+CPUQuota=85%
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/keycloak-26.8.2/data /var/lib/keycloak
+UMask=0077
+[Install]
+WantedBy=multi-user.target

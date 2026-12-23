@@ -6,7 +6,7 @@
 
 Self-hosted connectivity for Model Context Protocol servers, built for developers who want to keep their tools on their own machines.
 
-[Getting started](#getting-started) · [Architecture](#how-it-works) · [Windows client](docs/WINDOWS_CLIENT.md) · [Server deployment](docs/LINUX_SERVER_UPDATE.md) · [Roadmap](#development-status)
+[Getting started](#getting-started) · [Architecture](#how-it-works) · [Windows client](docs/WINDOWS_CLIENT.md) · [Server deployment](docs/DEPLOYMENT.md#deploying-to-the-existing-server) · [Roadmap](#development-status)
 
 **Development preview · 0.1.0-dev.34 · Apache-2.0**
 

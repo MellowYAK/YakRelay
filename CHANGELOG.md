@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.1.0-dev.43 - 2026-12-18
+- Owner deployment tooling (2026-12-23, no product code change): Deploy-Server and Rollback-Server build locally and update the server over SSH with checksums, history and automatic recovery.
 - Add a distinct, fixed Claude OAuth client and its published callback to the public MCP broker. Preserve the existing ChatGPT client, project owner checks, PKCE S256 and native origin authorization.
 - Record registration acceptance or a fixed rejection category with the existing request ID, HTTP status and duration. Request bodies, redirect URLs, codes and tokens are excluded from logs.
 - Local management tests and Go vet passed. Live Claude sign-in and server deployment remain pending the security release gate.

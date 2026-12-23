@@ -16,3 +16,11 @@ go build -o yakrelay-server ./cmd/yakrelay-server
 ```
 
 Development-only source installer and updater: see [Linux server update](LINUX_SERVER_UPDATE.md). Production installers, Docker Compose, public endpoint routing and database migration remain pending. No public deployment before security gates pass.
+
+## Deploying to the existing server
+
+The owner deploys from Windows with `Deploy-Server.cmd` and reverts with `Rollback-Server.cmd`. Both use only OpenSSH and the local Go toolchain. See [the owner guide (Hebrew)](DEPLOY_SERVER_HE.md).
+
+`scripts/server-release.sh` runs on the server as root. It reuses the `releases/`, `current` and `previous` layout of `serverctl.sh` and restarts only active services that execute that binary: `yakrelay-dev` (user unit), `yakrelay-management` and `yakrelay-mcp-private`. Release directories are named with 40 hex characters derived from the build ID, so `serverctl.sh status` and `rollback` still work. `serverctl.sh update` refuses to run over such a release.
+
+Units under `deploy/systemd` are templates. Deployment does not install or change units, Caddy, Keycloak or any configuration.

@@ -556,7 +556,20 @@
         "scripts/serverctl.sh",
         "deploy/systemd/yakrelay-dev.service",
         "docs/LINUX_SERVER_UPDATE.md",
-        "tests/server-update-fixture.sh"
+        "tests/server-update-fixture.sh",
+        "Deploy-Server.ps1",
+        "Deploy-Server.cmd",
+        "Rollback-Server.ps1",
+        "Rollback-Server.cmd",
+        "scripts/server-deploy-common.ps1",
+        "scripts/server-release.sh",
+        "scripts/setup-server-access.ps1",
+        "scripts/Setup-Server-Access.cmd",
+        "deploy/server.example.json",
+        "deploy/systemd/yakrelay-management.service",
+        "deploy/systemd/yakrelay-keycloak.service",
+        "docs/DEPLOY_SERVER_HE.md",
+        "tests/server-release-fixture.sh"
       ],
       "implementation_status": "PARTIAL",
       "verification_status": "PARTIAL_LINUX_VPS_HEADLESS_TESTED",
@@ -568,16 +581,20 @@
         "scripts/serverctl.sh:restart_and_check",
         "scripts/serverctl.sh:get_pointer",
         "scripts/serverctl.sh:set_pointer",
-        "deploy/systemd/yakrelay-dev.service:ExecStart"
+        "deploy/systemd/yakrelay-dev.service:ExecStart",
+        "scripts/server-release.sh:restart_all",
+        "scripts/server-release.sh:recover",
+        "scripts/server-deploy-common.ps1:Send-Bundle"
       ],
       "versions": {
         "product": "0.1.0-dev.7",
         "go": "1.26.12"
       },
       "verification_evidence": [
-        "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3"
+        "docs/VALIDATION.md#linux-vps-headless-acceptance--2026-12-12-010-dev3",
+        "docs/VALIDATION.md#owner-deployment-tooling-2026-12-23"
       ],
-      "verification_scope": "Non-root development install, systemd lifecycle/crash recovery and user journal; live GitHub commit update/rollback/re-update/no-op and automatic startup-failure recovery with unchanged synthetic config/state hashes; isolated broken-build fixture; no host reboot, version-number upgrade or real database recovery."
+      "verification_scope": "Non-root development install, systemd lifecycle/crash recovery and user journal; live GitHub commit update/rollback/re-update/no-op and automatic startup-failure recovery with unchanged synthetic config/state hashes; isolated broken-build fixture; no host reboot, version-number upgrade or real database recovery. Owner deployment tooling: see its evidence entry; not yet run against the live server."
     },
     {
       "component_id": "OPS-03",

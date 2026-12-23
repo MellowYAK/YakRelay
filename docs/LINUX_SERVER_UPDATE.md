@@ -1,5 +1,7 @@
 # Linux development server: install, update, rollback
 
+For routine deployment from the owner's Windows computer, see [DEPLOYMENT.md](DEPLOYMENT.md#deploying-to-the-existing-server). This page covers first installation and on-server updates from GitHub.
+
 Development only. No public MCP relay or account database yet. Run as a dedicated non-root user. Prerequisites: Git, Bash, GNU coreutils, tar, flock, supported Go 1.26.12 on PATH (see go.mod and https://go.dev/dl/). Trust the official GitHub repository; main is a development branch, not a signed release.
 
 ## Dedicated service account and administrator access
